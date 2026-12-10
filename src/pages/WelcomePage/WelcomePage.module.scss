@@ -148,3 +148,79 @@
     color: v.color(accent-text);
   }
 }
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: v.space(2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.legend {
+  @include v.eyebrow;
+  margin: 0 0 v.space(2);
+  padding: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: v.space(2);
+  padding: v.space("2-5") v.space(3);
+  border: 1px solid v.color(border-strong);
+  border-radius: v.radius(md);
+  background: v.color(surface-raised);
+  cursor: pointer;
+
+  &:has(:checked) {
+    border-color: v.color(accent-fill);
+  }
+}
+
+.choiceInput {
+  accent-color: v.color(accent-fill);
+}
+
+.choiceName {
+  font-weight: v.font-weight(semibold);
+  color: v.color(text);
+}
+
+.effect {
+  margin: v.space(3) 0 0;
+  font-size: v.font-size(sm);
+  color: v.color(text);
+}
+
+.testMode {
+  margin: v.space(2) 0 0;
+  font-size: v.font-size(sm);
+  color: v.color(success-text);
+}
+
+.liveMode {
+  margin: v.space(2) 0 0;
+  font-size: v.font-size(sm);
+  color: v.color(warning-text);
+}
+
+.overrideNote {
+  margin: v.space(2) 0 0;
+  font-size: v.font-size(sm);
+  color: v.color(text-secondary);
+}
+
+.saveError {
+  margin: 0;
+  font-size: v.font-size(sm);
+  color: v.color(danger-text);
+}
+
+.status {
+  margin: 0;
+  font-size: v.font-size(sm);
+  color: v.color(text-secondary);
+}

@@ -9,9 +9,10 @@ const API = "http://127.0.0.1:8000";
 const LEARN_PATHS = [
   { path: "/learn/about", name: "Product" },
   { path: "/learn/how-it-works", name: "How it works" },
+  { path: "/learn/glossary", name: "Glossary" },
   { path: "/learn/statistics", name: "Statistics" },
   { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Onboarding" },
+  { path: "/learn/onboarding", name: "Check connection" },
 ];
 
 function recordApiCalls(page: Page): string[] {
@@ -109,5 +110,60 @@ test.describe("Compatibility matrix: moving between pages", () => {
       await page.reload();
       await expectOperatorLayout(page);
     }
+  });
+});
+
+test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => {
+  test("swaps Settings tab for Auto when live entry is allowed for this user (#878)", async ({
+    page,
+  }) => {
+    await mockApi(page, { canArmLiveEntry: true });
+    await page.goto("/");
+
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    await expect(nav.getByRole("link", { name: "Auto", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
+
+    await page.goto("/more");
+    const experts = page.getByRole("region", { name: "For experts" });
+    await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
+  });
+
+  test("hides a deal from Deals and restores it from Settings (#876)", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/deals/AERO/hyperliquid/lighter");
+
+    await page.getByRole("button", { name: "Hide this deal" }).click();
+    await expect(page.getByText("This deal is hidden from your Deals list.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Manage hidden deals" }).first().click();
+    await expect(page).toHaveURL(/\/settings#hidden-deals$/);
+    const hiddenSection = page.getByRole("region", { name: "Hidden deals" });
+    await expect(hiddenSection.getByText("AERO")).toBeVisible();
+
+    await hiddenSection
+      .getByRole("button", { name: "Unhide AERO (hyperliquid to lighter)" })
+      .click();
+    await expect(hiddenSection.getByText("No hidden deals.")).toBeVisible();
+  });
+
+  test("toggles Telegram deal-ready notifications in Settings when available (#875)", async ({
+    page,
+  }) => {
+    await mockApi(page, { telegramAlertsAvailable: true });
+    await page.route("https://telegram.org/js/telegram-web-app.js", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: 'window.Telegram = { WebApp: { initData: "user=%7B%22id%22%3A42%7D" } };',
+      })
+    );
+    await page.goto("/settings");
+    const toggle = page.getByRole("switch", { name: "Tell me when a deal is ready" });
+    await expect(toggle).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+
+    await toggle.click();
+    await expect(toggle).toBeChecked();
   });
 });

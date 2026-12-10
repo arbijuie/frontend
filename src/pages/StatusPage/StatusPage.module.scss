@@ -1,0 +1,14 @@
+.openDeals {
+  @include v.card;
+  display: flex;
+  align-items: center;
+  min-height: v.size(touch-target);
+  margin-bottom: v.space(3);
+  color: v.color(text);
+  font-weight: v.font-weight(semibold);
+  text-decoration: none;
+
+  &:hover {
+    border-color: v.color(border-strong);
+  }
+}

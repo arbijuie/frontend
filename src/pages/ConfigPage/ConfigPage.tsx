@@ -23,103 +23,152 @@ import type { ConfigResponse } from "../../api/types";
 import type { MePreferencesUpdateRequest, RunbookPreferenceValue } from "../../api/me-preferences";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { POLL_INTERVAL_MS } from "../../api/config";
-import HelpTooltip from "../../components/HelpTooltip/HelpTooltip";
-
-const FIELD_LABELS: Record<string, string> = {
-  min_score_bps: "Min Score (bps)",
-  min_volume_24h: "Min Volume 24h ($)",
-  min_open_interest: "Min Open Interest ($)",
-  min_persistence_hours: "Min Persistence (h)",
-  expected_hold_hours: "Expected Hold (h)",
-  default_order_size_usd: "Default Order Size ($)",
-  max_entry_slippage_bps: "Max Entry Slippage (bps)",
-  portfolio_usd: "Portfolio ($)",
-  max_position_pct: "Max Position Pct",
-  max_volume_fraction: "Max Volume Fraction",
-  basis_weight: "Basis Weight",
-  basis_bonus_cap_bps: "Basis Bonus Cap (bps)",
-  basis_divergence_threshold_bps: "Basis Divergence Threshold (bps)",
-  max_basis_divergence_hours: "Max Basis Divergence Hours",
-  basis_expansion_penalty_bps_per_hour: "Basis Expansion Penalty (bps/h)",
-  hold_window_instability_scale: "Hold Window Instability Scale",
-  stale_data_s: "Stale Data Threshold (s)",
-  anti_churn_cooldown_s: "Anti-Churn Cooldown (s)",
-  anti_churn_score_multiplier: "Anti-Churn Score Multiplier",
-  max_reasonable_apr: "Max Funding Diff APR (%)",
-  max_entry_adl_level: "Max Entry ADL Level",
-  require_isolated_margin: "Require Isolated Margin",
-  allow_unknown_margin_mode: "Allow Unknown Margin Mode",
-  correlation_threshold: "Correlation Threshold",
-  max_correlated_positions: "Max Correlated Positions",
-  basis_entry_bps: "Basis Entry Threshold (bps)",
-  basis_exit_bps: "Basis Exit Threshold (bps)",
-  basis_max_hold_multiplier: "Basis Max Hold Multiplier",
-  basis_funding_penalty_weight: "Basis Funding Penalty Weight",
-  cash_and_carry_entry_bps: "Cash & Carry Entry Threshold (bps)",
-  borrow_rate_apr: "Borrow Rate APR (%)",
-  lending_yield_apr: "Lending Yield APR (%)",
-};
-
-const FIELD_GROUPS: { title: string; fields: string[] }[] = [
-  {
-    title: "Screener Filters",
-    fields: ["min_score_bps", "min_volume_24h", "min_open_interest", "min_persistence_hours"],
-  },
-  {
-    title: "Anti-Churn",
-    fields: ["anti_churn_cooldown_s", "anti_churn_score_multiplier"],
-  },
-  {
-    title: "Scoring Model",
-    fields: [
-      "expected_hold_hours",
-      "basis_weight",
-      "basis_bonus_cap_bps",
-      "basis_divergence_threshold_bps",
-      "max_basis_divergence_hours",
-      "basis_expansion_penalty_bps_per_hour",
-      "hold_window_instability_scale",
-      "max_reasonable_apr",
-      "max_entry_adl_level",
-      "require_isolated_margin",
-      "allow_unknown_margin_mode",
-      "correlation_threshold",
-      "max_correlated_positions",
-    ],
-  },
-  {
-    title: "Runtime",
-    fields: [
-      "default_order_size_usd",
-      "max_entry_slippage_bps",
-      "portfolio_usd",
-      "max_position_pct",
-      "max_volume_fraction",
-      "stale_data_s",
-    ],
-  },
-];
+import {
+  FIELD_LABELS,
+  fieldHelp,
+  fieldLabel,
+  splitBasicAndExpertFields,
+} from "../../lib/settingsLabels";
 
 type ProfilePreset = Exclude<MePreferencesUpdateRequest["preset"], undefined>;
 
-const CONFIG_FIELD_HELP: Record<string, string> = {
-  allow_unknown_margin_mode:
-    "Lets a Hyperliquid leg through when its margin mode cannot be read. Only matters while Require Isolated Margin is on.",
-};
-
-function groupEditableFields(editableFields: string[]) {
-  const categorized = new Set(FIELD_GROUPS.flatMap((g) => g.fields));
-  const uncategorized = editableFields.filter((f) => !categorized.has(f));
-  const groups = FIELD_GROUPS.map((group) => ({
-    title: group.title,
-    fields: group.fields.filter((f) => editableFields.includes(f)),
-  })).filter((group) => group.fields.length > 0);
-
-  if (uncategorized.length > 0) {
-    groups.push({ title: "Other", fields: uncategorized });
-  }
-  return groups;
+interface FieldListProps {
+  fields: readonly string[];
+  draft: Draft;
+  idPrefix: string;
+  showTechnicalName: boolean;
+  onChange: (field: string, value: string | boolean) => void;
 }
+
+const ConfigFieldGrid = ({
+  fields,
+  draft,
+  idPrefix,
+  showTechnicalName,
+  onChange,
+}: FieldListProps) => (
+  <div className={pageStyles.grid}>
+    {fields.map((field) => {
+      const value = draft[field];
+      const isBoolean = typeof value === "boolean";
+      const inputId = `${idPrefix}-${field}`;
+      const help = fieldHelp(field);
+      const helpId = help ? `${inputId}-help` : undefined;
+      const labelText = fieldLabel(field);
+
+      if (isBoolean) {
+        const checked = value as boolean;
+        return (
+          <div key={`${idPrefix}-${field}`} className={pageStyles.booleanField}>
+            <div className={pageStyles.booleanRow}>
+              <input
+                id={inputId}
+                type="checkbox"
+                checked={checked}
+                aria-describedby={helpId}
+                onChange={(e) => onChange(field, e.target.checked)}
+              />
+              <div className={pageStyles.label}>
+                <div className={pageStyles.labelRow}>
+                  <label htmlFor={inputId}>{labelText}</label>
+                  <span className={pageStyles.stateBadge}>{checked ? "On" : "Off"}</span>
+                </div>
+                {showTechnicalName && <code className={pageStyles.techName}>{field}</code>}
+              </div>
+            </div>
+            {help && (
+              <p id={helpId} className={pageStyles.fieldHelp}>
+                {help}
+              </p>
+            )}
+          </div>
+        );
+      }
+
+      return (
+        <div key={`${idPrefix}-${field}`} className={pageStyles.field}>
+          <div className={pageStyles.label}>
+            <label htmlFor={inputId}>{labelText}</label>
+            {showTechnicalName && <code className={pageStyles.techName}>{field}</code>}
+          </div>
+          <input
+            id={inputId}
+            className={pageStyles.input}
+            type="number"
+            step="any"
+            value={value as string}
+            aria-describedby={helpId}
+            onChange={(e) => onChange(field, e.target.value)}
+          />
+          {help && (
+            <p id={helpId} className={pageStyles.fieldHelp}>
+              {help}
+            </p>
+          )}
+        </div>
+      );
+    })}
+  </div>
+);
+
+interface SplitFieldEditorProps {
+  editableFields: readonly string[];
+  draft: Draft;
+  idPrefix: string;
+  onChange: (field: string, value: string | boolean) => void;
+}
+
+const SplitFieldEditor = ({
+  editableFields,
+  draft,
+  idPrefix,
+  onChange,
+}: SplitFieldEditorProps) => {
+  const { basicFields, expertGroups } = useMemo(
+    () => splitBasicAndExpertFields(editableFields),
+    [editableFields]
+  );
+  const expertCount = expertGroups.reduce((sum, group) => sum + group.fields.length, 0);
+
+  return (
+    <>
+      {basicFields.length > 0 && (
+        <div className={pageStyles.fieldGroup}>
+          <div className={pageStyles.groupLabel}>Basic</div>
+          <ConfigFieldGrid
+            fields={basicFields}
+            draft={draft}
+            idPrefix={idPrefix}
+            showTechnicalName={false}
+            onChange={onChange}
+          />
+        </div>
+      )}
+
+      {expertGroups.length > 0 && (
+        <details className={pageStyles.expertDetails}>
+          <summary className={pageStyles.expertSummary}>
+            For experts: advanced settings ({expertCount})
+          </summary>
+          <div className={pageStyles.expertContent}>
+            {expertGroups.map((group) => (
+              <div key={`${idPrefix}-${group.title}`} className={pageStyles.fieldGroup}>
+                <div className={pageStyles.groupLabel}>{group.title}</div>
+                <ConfigFieldGrid
+                  fields={group.fields}
+                  draft={draft}
+                  idPrefix={idPrefix}
+                  showTechnicalName={true}
+                  onChange={onChange}
+                />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </>
+  );
+};
 
 function isRunbookPreferenceValue(value: unknown): value is RunbookPreferenceValue {
   return typeof value === "number" || typeof value === "boolean";
@@ -205,7 +254,7 @@ function buildProfileOverridePayload(
 }
 
 const ConfigPage = () => {
-  usePageTitle("Settings");
+  usePageTitle("Full config");
   const baseId = useId();
 
   const [draftOverrides, setDraftOverrides] = useState<Partial<Draft>>({});
@@ -247,7 +296,6 @@ const ConfigPage = () => {
   }, [previewOpen, updateConfig.isPending]);
 
   const editableFields = useMemo(() => (data ? editableFieldsFromConfig(data) : []), [data]);
-  const fieldGroups = useMemo(() => groupEditableFields(editableFields), [editableFields]);
 
   const profileEditableFields = useMemo(
     () =>
@@ -257,10 +305,6 @@ const ConfigPage = () => {
           )
         : [],
     [mePreferences]
-  );
-  const profileFieldGroups = useMemo(
-    () => groupEditableFields(profileEditableFields),
-    [profileEditableFields]
   );
   const savedProfilePreset = mePreferences?.selected_preset ?? null;
   const selectedProfilePreset =
@@ -523,7 +567,7 @@ const ConfigPage = () => {
 
   return (
     <div className={layoutStyles.page}>
-      <h1 className={layoutStyles.title}>Settings</h1>
+      <h1 className={layoutStyles.title}>Full config</h1>
 
       {error && (
         <div className={layoutStyles.errorBox} role="alert">
@@ -593,58 +637,12 @@ const ConfigPage = () => {
 
           {profileDraft && (
             <div className={pageStyles.editorCard}>
-              {profileFieldGroups.map((group) => (
-                <div key={`profile-${group.title}`} className={pageStyles.fieldGroup}>
-                  <div className={pageStyles.groupLabel}>{group.title}</div>
-                  <div className={pageStyles.grid}>
-                    {group.fields.map((field) => {
-                      const value = profileDraft[field];
-                      const isBoolean = typeof value === "boolean";
-                      const inputId = `${baseId}-profile-${field}`;
-                      const labelText = FIELD_LABELS[field] ?? field;
-                      const help = CONFIG_FIELD_HELP[field];
-                      const labelBlock = (
-                        <div className={pageStyles.label}>
-                          <label htmlFor={inputId}>{labelText}</label>
-                          {help && <HelpTooltip label={labelText} text={help} />}
-                        </div>
-                      );
-                      return (
-                        <div
-                          key={`profile-${field}`}
-                          className={isBoolean ? pageStyles.booleanField : pageStyles.field}
-                        >
-                          {isBoolean ? (
-                            <>
-                              <input
-                                id={inputId}
-                                type="checkbox"
-                                checked={value as boolean}
-                                onChange={(e) =>
-                                  setProfileFieldOverride(field, e.target.checked)
-                                }
-                              />
-                              {labelBlock}
-                            </>
-                          ) : (
-                            <>
-                              {labelBlock}
-                              <input
-                                id={inputId}
-                                className={pageStyles.input}
-                                type="number"
-                                step="any"
-                                value={value as string}
-                                onChange={(e) => setProfileFieldOverride(field, e.target.value)}
-                              />
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+              <SplitFieldEditor
+                editableFields={profileEditableFields}
+                draft={profileDraft}
+                idPrefix={`${baseId}-profile`}
+                onChange={setProfileFieldOverride}
+              />
 
               {profilePresetKeys.length > 0 && (
                 <div className={pageStyles.revertRow}>
@@ -755,56 +753,12 @@ const ConfigPage = () => {
           </p>
           {draft && (
             <div className={pageStyles.editorCard}>
-              {fieldGroups.map((group) => (
-                <div key={group.title} className={pageStyles.fieldGroup}>
-                  <div className={pageStyles.groupLabel}>{group.title}</div>
-                  <div className={pageStyles.grid}>
-                    {group.fields.map((field) => {
-                      const value = draft[field];
-                      const isBoolean = typeof value === "boolean";
-                      const inputId = `${baseId}-${field}`;
-                      const labelText = FIELD_LABELS[field] ?? field;
-                      const help = CONFIG_FIELD_HELP[field];
-                      const labelBlock = (
-                        <div className={pageStyles.label}>
-                          <label htmlFor={inputId}>{labelText}</label>
-                          {help && <HelpTooltip label={labelText} text={help} />}
-                        </div>
-                      );
-                      return (
-                        <div
-                          key={field}
-                          className={isBoolean ? pageStyles.booleanField : pageStyles.field}
-                        >
-                          {isBoolean ? (
-                            <>
-                              <input
-                                id={inputId}
-                                type="checkbox"
-                                checked={value as boolean}
-                                onChange={(e) => setFieldOverride(field, e.target.checked)}
-                              />
-                              {labelBlock}
-                            </>
-                          ) : (
-                            <>
-                              {labelBlock}
-                              <input
-                                id={inputId}
-                                className={pageStyles.input}
-                                type="number"
-                                step="any"
-                                value={value as string}
-                                onChange={(e) => setFieldOverride(field, e.target.value)}
-                              />
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+              <SplitFieldEditor
+                editableFields={editableFields}
+                draft={draft}
+                idPrefix={baseId}
+                onChange={setFieldOverride}
+              />
 
               <div className={pageStyles.persistToggle}>
                 <label>
@@ -813,7 +767,7 @@ const ConfigPage = () => {
                     checked={persist}
                     onChange={(e) => setPersist(e.target.checked)}
                   />{" "}
-                  Persist to .env (uncheck for session-only changes)
+                  Save permanently to .env (uncheck for this session only)
                 </label>
               </div>
 

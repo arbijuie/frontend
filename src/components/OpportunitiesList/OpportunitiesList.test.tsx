@@ -269,6 +269,47 @@ describe("OpportunitiesList", () => {
     expect(screen.queryByText(/show all/i)).toBeNull();
   });
 
+  it("hides a deal whose prices differ by more than 20% and keeps a normal pair", () => {
+    const danger = makeItem({ symbol: "PRL" });
+    const calm = makeItem({ symbol: "BTC" });
+    danger.microstructure_by_exchange = {
+      hyperliquid: { mid: "1.98" },
+      lighter: { mid: "0.087" },
+    } as unknown as OpportunityItem["microstructure_by_exchange"];
+    calm.microstructure_by_exchange = {
+      hyperliquid: { mid: "100" },
+      lighter: { mid: "101" },
+    } as unknown as OpportunityItem["microstructure_by_exchange"];
+
+    renderList([danger, calm]);
+
+    expect(screen.getAllByTestId("opportunity-card").map((item) => item.textContent)).toEqual([
+      "BTC",
+    ]);
+  });
+
+  it("shows at most three ready cards and keeps on watch collapsed", () => {
+    renderList(
+      [
+        makeItem({ symbol: "AAA", status: "ready", combined_score: 40, correlated_with: [] }),
+        makeItem({ symbol: "BBB", status: "ready", combined_score: 30, correlated_with: [] }),
+        makeItem({ symbol: "CCC", status: "ready", combined_score: 20, correlated_with: [] }),
+        makeItem({ symbol: "DDD", status: "ready", combined_score: 10, correlated_with: [] }),
+        makeItem({ symbol: "EEE", status: "watching" }),
+        makeItem({ symbol: "FFF", status: "blocked" }),
+      ],
+      { readyLimit: 3, showBlocked: false }
+    );
+
+    expect(screen.getAllByTestId("opportunity-card").map((item) => item.textContent)).toEqual([
+      "AAA",
+      "BBB",
+      "CCC",
+    ]);
+    expect(screen.getByRole("button", { name: "Show on watch deals (1)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /blocked deals/i })).toBeNull();
+  });
+
   it("filters by search term across the symbol", () => {
     renderList([makeItem({ symbol: "AERO" }), makeItem({ symbol: "DOGE" })], {
       search: "aer",

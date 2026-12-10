@@ -7,7 +7,7 @@ import RecheckButton from "./RecheckButton";
 import { CheckList, StepStatusBadge, StepSummary, VenueList } from "./OnboardingChecks";
 import { API_URL, hasRuntimeAuth } from "../../api/config";
 import { isFinalPublicError } from "../../api/public";
-import { useHealthz, usePublicOpportunities, usePublicStatus } from "../../hooks/usePublicData";
+import { useLiveness, usePublicOpportunities, usePublicStatus } from "../../hooks/usePublicData";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
@@ -66,11 +66,11 @@ const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 /**
  * Guided onboarding (issue #306): prerequisites, public access and venue connectivity, then
- * the first runtime signal. The checks read only `GET /healthz`, `/public/status` and
+ * the first runtime signal. The checks read only `GET /liveness`, `/public/status` and
  * `/public/opportunities`; the page itself sends no requests to operator or control endpoints.
  */
 const OnboardingPage = () => {
-  usePageTitle("Onboarding");
+  usePageTitle("Check connection");
   const [current, setCurrent] = useState(0);
   const [reached, setReached] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -85,7 +85,7 @@ const OnboardingPage = () => {
   // Step 3 polls until each source shows its first result; other steps re-check on demand.
   const waitingForSignal = current === LAST_STEP;
   const online = useOnlineStatus();
-  const healthz = useHealthz();
+  const liveness = useLiveness();
   const status = usePublicStatus({
     enabled: reached >= 1,
     refetchIntervalMs: (data, error) =>
@@ -104,14 +104,14 @@ const OnboardingPage = () => {
   const venues = venueCheck(status.error ? null : status.data);
   const signal = runtimeSignal(status, opportunities, apiAddress);
   const stepChecks = [
-    [networkCheck(online), healthCheck(healthz, apiAddress)],
+    [networkCheck(online), healthCheck(liveness, apiAddress)],
     [channelCheck(status, apiAddress), venues.check],
     signal.checks,
   ];
   const statuses: StepStatus[] = stepChecks.map((checks, index) =>
     index > reached ? "not_started" : stepStatus(checks)
   );
-  const stepReads = [[healthz], [status], [status, opportunities]][current];
+  const stepReads = [[liveness], [status], [status, opportunities]][current];
 
   const checks = stepChecks[current];
   const currentStatus = statuses[current];
@@ -167,7 +167,7 @@ const OnboardingPage = () => {
   return (
     <div className={pageStyles.page}>
       <PageHeader
-        title="Onboarding"
+        title="Check connection"
         subtitle="Three short checks, from prerequisites to the first live signal. Read-only: nothing is changed."
       />
 

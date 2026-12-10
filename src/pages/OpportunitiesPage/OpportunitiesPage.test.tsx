@@ -4,7 +4,11 @@ import OpportunitiesPage from "./OpportunitiesPage";
 
 const mockUseOpportunities = vi.fn();
 const mockUseStatus = vi.fn();
+const mockUseMePreferences = vi.fn();
+const mockUseTelegramSubscription = vi.fn();
+const mockUpdateTelegramSubMutate = vi.fn();
 const mockOpportunitiesList = vi.fn();
+const mockUpdateMePreferencesMutate = vi.fn();
 
 vi.mock("../../hooks/usePageTitle", () => ({
   usePageTitle: vi.fn(),
@@ -24,6 +28,25 @@ vi.mock("../../hooks/useStatus", () => ({
 
 vi.mock("../../hooks/useConfig", () => ({
   useConfig: () => ({ data: null }),
+}));
+
+vi.mock("../../hooks/useMePreferences", () => ({
+  useMePreferences: () => mockUseMePreferences(),
+}));
+
+vi.mock("../../hooks/useUpdateMePreferences", () => ({
+  useUpdateMePreferences: () => ({
+    mutate: mockUpdateMePreferencesMutate,
+    isPending: false,
+  }),
+}));
+
+vi.mock("../../hooks/useTelegramSubscription", () => ({
+  useTelegramSubscription: () => mockUseTelegramSubscription(),
+  useUpdateTelegramSubscription: () => ({
+    mutate: mockUpdateTelegramSubMutate,
+    isPending: false,
+  }),
 }));
 
 vi.mock("../../hooks/useOpportunities", () => ({
@@ -50,19 +73,44 @@ vi.mock("../../components/StatsGrid/StatsGrid", () => ({
   default: () => <div data-testid="stats-grid" />,
 }));
 
-vi.mock("../../components/OpportunitiesList/OpportunitiesList", () => ({
-  default: (props: unknown) => {
-    mockOpportunitiesList(props);
-    return <div data-testid="opportunities-list" />;
-  },
-}));
+vi.mock("../../components/OpportunitiesList/OpportunitiesList", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../components/OpportunitiesList/OpportunitiesList")
+  >("../../components/OpportunitiesList/OpportunitiesList");
+  return {
+    ...actual,
+    default: (props: unknown) => {
+      mockOpportunitiesList(props);
+      return <div data-testid="opportunities-list" />;
+    },
+  };
+});
 
 vi.mock("../../components/OpportunityCardSkeleton/OpportunityCardSkeleton", () => ({
   default: () => <div data-testid="skeleton" />,
 }));
 
 vi.mock("../../components/EmptyState/EmptyState", () => ({
-  default: ({ title }: { title: string }) => <div>{title}</div>,
+  default: ({
+    title,
+    description,
+    actionHref,
+    actionLabel,
+    children,
+  }: {
+    title: string;
+    description?: string;
+    actionHref?: string;
+    actionLabel?: string;
+    children?: React.ReactNode;
+  }) => (
+    <div>
+      <div>{title}</div>
+      {description && <div>{description}</div>}
+      {children}
+      {actionHref && actionLabel ? <a href={actionHref}>{actionLabel}</a> : null}
+    </div>
+  ),
 }));
 
 vi.mock("../../components/FloatingRefreshButton/FloatingRefreshButton", () => ({
@@ -97,12 +145,52 @@ function renderPage(initialUrl = "/") {
   );
 }
 
+function openExperts() {
+  fireEvent.click(screen.getByText(/For experts/i));
+}
+
+function feed(opportunities: unknown[], extra: Record<string, unknown> = {}) {
+  return {
+    data: {
+      count: opportunities.length,
+      ready_count: opportunities.filter((item) => (item as { status?: string }).status === "ready")
+        .length,
+      updated_at: "2026-01-01T00:00:00Z",
+      opportunities,
+    },
+    error: null,
+    loading: false,
+    fetching: false,
+    refetch: vi.fn().mockResolvedValue({ data: null }),
+    transportState: "connected",
+    reconnectAttempt: 0,
+    authRetryAttempt: 0,
+    authStatus: "ok",
+    authRetryAfterSeconds: null,
+    authDetail: null,
+    retryConnection: vi.fn(),
+    ...extra,
+  };
+}
+
 describe("OpportunitiesPage", () => {
   beforeEach(() => {
     mockUseOpportunities.mockReset();
     mockUseStatus.mockReset();
+    mockUseMePreferences.mockReset();
+    mockUseTelegramSubscription.mockReset();
+    mockUpdateTelegramSubMutate.mockReset();
     mockOpportunitiesList.mockReset();
     mockUseStatus.mockReturnValue({ data: null });
+    mockUseMePreferences.mockReturnValue({ data: { hidden_deals: [] } });
+    mockUseTelegramSubscription.mockReturnValue({
+      data: null,
+      loading: false,
+      error: null,
+      available: false,
+      canManage: false,
+      subscribed: false,
+    });
     mockUseOpportunities.mockReturnValue({
       data: {
         count: 1,
@@ -128,11 +216,14 @@ describe("OpportunitiesPage", () => {
     renderPage();
 
     expect(mockUseOpportunities).toHaveBeenNthCalledWith(1, { strategyTypes: undefined });
+    expect(screen.queryByLabelText("Filter deals by strategy")).toBeNull();
+    openExperts();
     expect(screen.getByText("strategy: all")).toBeTruthy();
   });
 
   it("applies selected strategy filter via hook options", () => {
     renderPage();
+    openExperts();
 
     fireEvent.change(screen.getByLabelText("Filter deals by strategy"), {
       target: { value: "cash_and_carry" },
@@ -149,6 +240,7 @@ describe("OpportunitiesPage", () => {
     expect(mockUseOpportunities).toHaveBeenNthCalledWith(1, {
       strategyTypes: ["basis_convergence"],
     });
+    openExperts();
     expect(screen.getByText("strategy: basis_convergence")).toBeTruthy();
   });
 
@@ -160,6 +252,7 @@ describe("OpportunitiesPage", () => {
 
   it("shows Reset filters once a filter changes, and clears it back to defaults on click", () => {
     renderPage("/?strategy=basis_convergence");
+    openExperts();
 
     expect(screen.getByRole("button", { name: /reset filters/i })).toBeTruthy();
 
@@ -222,6 +315,7 @@ describe("OpportunitiesPage", () => {
     });
 
     renderPage();
+    openExperts();
 
     expect(screen.getByText("runtime strategies: Cash and carry, Basis convergence")).toBeTruthy();
   });
@@ -265,7 +359,7 @@ describe("OpportunitiesPage", () => {
         count: 1,
         ready_count: 1,
         updated_at: "2026-01-01T00:00:00Z",
-        opportunities: [{}],
+        opportunities: [{ symbol: "BTC", status: "ready" }],
       },
       error: null,
       loading: false,
@@ -282,11 +376,188 @@ describe("OpportunitiesPage", () => {
     });
 
     renderPage();
+    openExperts();
 
     const lastProps = mockOpportunitiesList.mock.calls[mockOpportunitiesList.mock.calls.length - 1]?.[0] as
       | { onExecute?: unknown }
       | undefined;
     expect(lastProps?.onExecute).toBeUndefined();
     expect(screen.getByText(/profile:\s*personalized/i)).toBeTruthy();
+    expect(screen.getByText(/This list is a preview for your chosen style/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use shared list" }));
+    expect(mockUpdateMePreferencesMutate).toHaveBeenCalledWith({
+      preset: null,
+      runbook_overrides: {},
+    });
+  });
+
+  it("shows three ready deals without expert controls until the disclosure is opened", () => {
+    mockUseOpportunities.mockReturnValue(
+      feed([
+        { symbol: "AAA", status: "ready" },
+        { symbol: "BBB", status: "ready" },
+        { symbol: "CCC", status: "ready" },
+      ])
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Ready to enter now: 3")).toBeTruthy();
+    expect(screen.queryByLabelText("Filter deals by strategy")).toBeNull();
+    expect(screen.queryByLabelText("Sort deals by")).toBeNull();
+    expect(screen.queryByLabelText("Search by symbol")).toBeNull();
+    expect(screen.queryByTestId("stats-grid")).toBeNull();
+
+    openExperts();
+
+    expect(screen.getByLabelText("Filter deals by strategy")).toBeTruthy();
+    expect(screen.getByLabelText("Sort deals by")).toBeTruthy();
+    expect(screen.getByLabelText("Search by symbol")).toBeTruthy();
+    expect(screen.getByTestId("stats-grid")).toBeTruthy();
+    const props = mockOpportunitiesList.mock.calls.at(-1)?.[0] as {
+      readyLimit?: number;
+      showControls?: boolean;
+    };
+    expect(props.readyLimit).toBe(3);
+    expect(props.showControls).toBe(false);
+  });
+
+  it("keeps a wrong-token deal out of the list while the hook payload still has it", () => {
+    const legs = [
+      { side: "long", venue: "lighter" },
+      { side: "short", venue: "extended" },
+    ];
+    const prl = {
+      symbol: "PRL",
+      status: "ready",
+      strategy_type: "funding_arbitrage",
+      basis_bps: 8,
+      legs,
+      microstructure_by_exchange: {
+        lighter: { mid: "1.98" },
+        extended: { mid: "0.087" },
+      },
+    };
+    const btc = {
+      symbol: "BTC",
+      status: "ready",
+      strategy_type: "funding_arbitrage",
+      basis_bps: 8,
+      legs,
+      microstructure_by_exchange: {
+        lighter: { mid: "100" },
+        extended: { mid: "101" },
+      },
+    };
+    mockUseOpportunities.mockReturnValue(feed([prl, btc]));
+
+    renderPage();
+
+    expect(screen.getByText("Ready to enter now: 1")).toBeTruthy();
+    const passed = mockOpportunitiesList.mock.calls.at(-1)?.[0] as {
+      items: { symbol: string }[];
+    };
+    expect(passed.items.map((item) => item.symbol)).toEqual(["BTC"]);
+    const payload = mockUseOpportunities.mock.results.at(-1)?.value as {
+      data: { opportunities: { symbol: string }[] };
+    };
+    expect(payload.data.opportunities.map((item) => item.symbol)).toEqual(["PRL", "BTC"]);
+  });
+
+  it("shows the empty state with a watch count, one reason, and a health link", () => {
+    mockUseOpportunities.mockReturnValue(
+      feed([
+        {
+          status: "watching",
+          reasons: [
+            { code: "real_fee_unavailable", message: "fee bps score", severity: "watching" },
+          ],
+        },
+        {
+          status: "watching",
+          reasons: [{ code: "real_fee_unavailable", message: "fee", severity: "watching" }],
+        },
+        {
+          status: "blocked",
+          reasons: [{ code: "score_below_min", message: "score 1bps", severity: "blocked" }],
+        },
+      ])
+    );
+
+    renderPage();
+
+    expect(screen.getByText("No deals ready yet")).toBeTruthy();
+    expect(
+      screen.getByText("2 on watch. Real fee data is missing for this exchange.")
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Check health" }).getAttribute("href")).toBe("/status");
+    expect(screen.queryByText(/configured thresholds/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /notify/i })).toBeNull();
+    expect(mockOpportunitiesList).not.toHaveBeenCalled();
+  });
+
+  it("renders the list empty state instead of a blank page when a filter matches zero deals", () => {
+    mockUseOpportunities.mockReturnValue(feed([]));
+    render(
+      <MemoryRouter initialEntries={["/?status=watching"]}>
+        <OpportunitiesPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("opportunities-list")).toBeTruthy();
+  });
+
+  it("filters user-hidden deals from the feed and links to unhide them", () => {
+    mockUseMePreferences.mockReturnValue({
+      data: { hidden_deals: ["BTC:hyperliquid:lighter"] },
+    });
+    mockUseOpportunities.mockReturnValue(
+      feed([
+        {
+          symbol: "BTC",
+          status: "ready",
+          legs: [
+            { side: "long", venue: "hyperliquid" },
+            { side: "short", venue: "lighter" },
+          ],
+        },
+        {
+          symbol: "ETH",
+          status: "ready",
+          legs: [
+            { side: "long", venue: "hyperliquid" },
+            { side: "short", venue: "lighter" },
+          ],
+        },
+      ])
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Ready to enter now: 1")).toBeTruthy();
+    const passed = mockOpportunitiesList.mock.calls.at(-1)?.[0] as {
+      items: { symbol: string }[];
+    };
+    expect(passed.items.map((item) => item.symbol)).toEqual(["ETH"]);
+    expect(screen.getByRole("link", { name: "Manage hidden deals" }).getAttribute("href")).toBe(
+      "/settings#hidden-deals"
+    );
+  });
+
+  it("offers Notify me in Telegram on empty state when the user can manage alerts", () => {
+    mockUseTelegramSubscription.mockReturnValue({
+      data: { available: true, can_manage: true, subscribed: false },
+      loading: false,
+      error: null,
+      available: true,
+      canManage: true,
+      subscribed: false,
+    });
+    mockUseOpportunities.mockReturnValue(feed([]));
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Notify me in Telegram" }));
+    expect(mockUpdateTelegramSubMutate).toHaveBeenCalledWith(true, expect.any(Object));
   });
 });

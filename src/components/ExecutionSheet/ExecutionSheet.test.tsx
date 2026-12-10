@@ -123,7 +123,7 @@ function makeOpportunity(overrides: Partial<OpportunityItem> = {}): OpportunityI
 }
 
 function openButton(): HTMLButtonElement {
-  return screen.getByRole("button", { name: "Open Both Legs" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "Enter in test mode" }) as HTMLButtonElement;
 }
 
 describe("ExecutionSheet", () => {
@@ -147,11 +147,12 @@ describe("ExecutionSheet", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("heading", { name: "Open Arbitrage Position" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Enter in test mode" })).toBeTruthy();
     expect(screen.getByText("ETH")).toBeTruthy();
     expect(screen.getByText("+16.50% APR")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^\$1(?:,|\u00A0)000$/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open Both Legs" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enter in test mode" })).toBeTruthy();
+    expect(screen.getByText("No real money is used")).toBeTruthy();
   });
 
   it("calls open mutation with correct parameters on submit", async () => {
@@ -170,7 +171,7 @@ describe("ExecutionSheet", () => {
       </MemoryRouter>
     );
 
-    const submitBtn = screen.getByRole("button", { name: "Open Both Legs" });
+    const submitBtn = screen.getByRole("button", { name: "Enter in test mode" });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -204,19 +205,26 @@ describe("ExecutionSheet", () => {
 
   it("requires an explicit real-money confirmation before opening a live deal", () => {
     mockPreflight.mode.exec_dry_run = false;
+    const onClose = vi.fn();
     try {
       render(
         <MemoryRouter>
-          <ExecutionSheet opportunity={makeOpportunity()} onClose={vi.fn()} />
+          <ExecutionSheet opportunity={makeOpportunity()} onClose={onClose} />
         </MemoryRouter>
       );
-      const open = openButton();
-      expect(screen.getByRole("region", { name: "Real money warning" }).textContent).toContain(
-        "You can lose money"
-      );
+      const sheet = screen.getByRole("dialog", {
+        name: "Real money — read before you open this deal",
+      });
+      expect(sheet.textContent).toContain("You can lose money");
+      expect(sheet.textContent).toContain("Deal size");
+      const open = screen.getByRole("button", { name: "Use real money" }) as HTMLButtonElement;
       expect(open.disabled).toBe(true);
-      fireEvent.click(screen.getByRole("checkbox", { name: /I understand the risks/ }));
+      expect(screen.queryByRole("button", { name: "Enter in test mode" })).toBeNull();
+      fireEvent.click(screen.getByRole("checkbox", { name: "I understand the risks" }));
       expect(open.disabled).toBe(false);
+      fireEvent.click(screen.getByRole("button", { name: "Stay in test mode" }));
+      expect(onClose).toHaveBeenCalled();
+      expect(mockMutateAsync).not.toHaveBeenCalled();
     } finally {
       mockPreflight.mode.exec_dry_run = true;
     }
@@ -229,6 +237,11 @@ describe("ExecutionSheet", () => {
       </MemoryRouter>
     );
     expect(screen.queryByRole("region", { name: "Real money warning" })).toBeNull();
+    expect(
+      screen.queryByRole("dialog", { name: /read before you open this deal/ })
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use real money" })).toBeNull();
+    expect(screen.getByText("No real money is used")).toBeTruthy();
   });
 });
 

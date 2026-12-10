@@ -1,17 +1,20 @@
+import { useContext } from "react";
 import { Link } from "react-router-dom";
+import { QueryClientContext } from "@tanstack/react-query";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./MorePage.module.scss";
 import PageHeader from "../../components/PageHeader/PageHeader";
 import { usePageTitle } from "../../hooks/usePageTitle";
-import { MORE_SECTIONS } from "../../lib/navigation";
+import { useMePreferences } from "../../hooks/useMePreferences";
+import { getMoreSections, MORE_SECTIONS, type MoreSection } from "../../lib/navigation";
 
-const MorePage = () => {
+const MorePageSections = ({ sections }: { sections: readonly MoreSection[] }) => {
   usePageTitle("More");
 
   return (
     <div className={`${pageStyles.page} ${styles.page}`}>
       <PageHeader title="More" />
-      {MORE_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <section key={section.title} className={styles.section} aria-label={section.title}>
           <h2 className={styles.sectionTitle}>{section.title}</h2>
           <ul className={styles.list}>
@@ -31,6 +34,19 @@ const MorePage = () => {
       ))}
     </div>
   );
+};
+
+const MorePageWithPreferences = () => {
+  const { data } = useMePreferences();
+  return <MorePageSections sections={getMoreSections(Boolean(data?.can_arm_live_entry))} />;
+};
+
+const MorePage = () => {
+  const hasQueryClient = useContext(QueryClientContext) != null;
+  if (!hasQueryClient) {
+    return <MorePageSections sections={MORE_SECTIONS} />;
+  }
+  return <MorePageWithPreferences />;
 };
 
 export default MorePage;

@@ -10,6 +10,7 @@ import { useModalKeyboard } from "../../hooks/useModalKeyboard";
 import ExchangeBadge from "../ExchangeBadge/ExchangeBadge";
 import { describeApiError } from "../../lib/api-errors";
 import { formatUsd } from "../../lib/operations";
+import { bpsToPercent } from "../../lib/dealFormat";
 import { checkPrices } from "../../lib/priceCheck";
 
 interface ExecutionSheetProps {
@@ -155,7 +156,7 @@ function ExecutionSheetContent({
           <div className={styles.titleGroup}>
             <Zap className={styles.iconZap} size={20} color="var(--color-accent-text, #3b82f6)" />
             <h2 id={dialogId} className={styles.title}>
-              Open Arbitrage Position
+              {isRealMoney ? "Real money" : dryRun ? "Enter in test mode" : "Enter this deal"}
             </h2>
           </div>
           <button
@@ -186,12 +187,12 @@ function ExecutionSheetContent({
           <span>Execution mode:</span>
           {execEnabled ? (
             dryRun ? (
-              <span className={styles.modeDryRun}>Dry-Run (Simulated)</span>
+              <span className={styles.modeDryRun}>Test mode</span>
             ) : (
-              <span className={styles.modeLive}>LIVE Execution</span>
+              <span className={styles.modeLive}>Real money</span>
             )
           ) : (
-            <span className={styles.modeDisabled}>Execution Disabled</span>
+            <span className={styles.modeDisabled}>Trading is off</span>
           )}
         </div>
 
@@ -340,32 +341,50 @@ function ExecutionSheetContent({
               </div>
             )}
 
-            {isRealMoney && (
+            {isRealMoney ? (
               <RealMoneyConfirm
                 action="open this deal"
                 checked={realMoneyOk}
                 onChange={setRealMoneyOk}
+                limits={[
+                  { label: "Deal size", value: formatUsd(parsedSize) },
+                  {
+                    label: "Expected income",
+                    value: `${opportunity.funding_diff_apr.toFixed(2)}% / year`,
+                  },
+                  {
+                    label: "Costs to enter and exit",
+                    value: bpsToPercent(opportunity.total_cost_bps),
+                  },
+                ]}
+                onUseRealMoney={() => void handleOpen()}
+                onStayInTestMode={onClose}
+                pending={openMutation.isPending}
+                confirmEnabled={preflightReady && disabledReason === null}
               />
+            ) : (
+              <>
+                {dryRun === true && <p className={styles.practiceNote}>No real money is used</p>}
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    className={styles.submitButton}
+                    onClick={handleOpen}
+                    disabled={openMutation.isPending || !canSubmit}
+                  >
+                    {openMutation.isPending ? "Executing arbitrage..." : "Enter in test mode"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.cancelButton}
+                    onClick={onClose}
+                    disabled={openMutation.isPending}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
             )}
-
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.submitButton}
-                onClick={handleOpen}
-                disabled={openMutation.isPending || !canSubmit}
-              >
-                {openMutation.isPending ? "Executing arbitrage..." : "Open Both Legs"}
-              </button>
-              <button
-                type="button"
-                className={styles.cancelButton}
-                onClick={onClose}
-                disabled={openMutation.isPending}
-              >
-                Cancel
-              </button>
-            </div>
           </>
         )}
       </div>

@@ -1,5 +1,6 @@
 import styles from "./OpportunitiesPage.module.scss";
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
+import { Link } from "react-router-dom";
 import type { OpportunityItem } from "../../api/types";
 import ExecutionSheet from "../../components/ExecutionSheet/ExecutionSheet";
 import { useOpportunities } from "../../hooks/useOpportunities";
@@ -7,7 +8,15 @@ import { useOpportunitiesUrlState } from "../../hooks/useOpportunitiesUrlState";
 import { OPPORTUNITY_STRATEGY_LABEL, OPPORTUNITY_STRATEGY_TYPES } from "../../api/opportunities";
 import { useStatus } from "../../hooks/useStatus";
 import { useConfig } from "../../hooks/useConfig";
-import OpportunitiesList from "../../components/OpportunitiesList/OpportunitiesList";
+import { useMePreferences } from "../../hooks/useMePreferences";
+import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
+import {
+  useTelegramSubscription,
+  useUpdateTelegramSubscription,
+} from "../../hooks/useTelegramSubscription";
+import OpportunitiesList, {
+  OpportunityFilters,
+} from "../../components/OpportunitiesList/OpportunitiesList";
 import StatsGrid from "../../components/StatsGrid/StatsGrid";
 import OpportunityCardSkeleton from "../../components/OpportunityCardSkeleton/OpportunityCardSkeleton";
 import EmptyState from "../../components/EmptyState/EmptyState";
@@ -19,7 +28,8 @@ import { useTransientFlag } from "../../hooks/useTransientFlag";
 import { POLL_INTERVAL_MS } from "../../api/config";
 import { hasTelegramWebAppContext } from "../../api/telegram-session";
 import WelcomeHint from "../../components/WelcomeHint/WelcomeHint";
-import { dealsSummary } from "../../lib/dealsSummary";
+import { emptyDealsCopy, excludeDangerPrices } from "../../lib/dealsSummary";
+import { filterHiddenDeals } from "../../lib/hiddenDeals";
 import { tradingOpenGate } from "../../lib/tradingOpenGate";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import TransportIndicator from "../../components/TransportIndicator/TransportIndicator";
@@ -40,6 +50,9 @@ export default function OpportunitiesPage() {
     isDefault,
     resetToDefaults,
   } = useOpportunitiesUrlState();
+  const [expertsOpen, setExpertsOpen] = useState(false);
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
+  const activeSearch = searchDraft ?? search;
 
   const usesLiveTransport = strategyFilter === "all";
   const strategyTypes = strategyFilter === "all" ? undefined : [strategyFilter];
@@ -65,6 +78,11 @@ export default function OpportunitiesPage() {
     staleTime: 0,
     refetchInterval: POLL_INTERVAL_MS,
   });
+  const mePreferences = useMePreferences();
+  const updateMePreferences = useUpdateMePreferences();
+  const telegramSubscription = useTelegramSubscription();
+  const updateTelegramSubscription = useUpdateTelegramSubscription();
+  const [notifyError, setNotifyError] = useState<string | null>(null);
   const openGate = tradingOpenGate({
     status: status ?? null,
     execEnabled: config?.exec_enabled ?? null,
@@ -89,13 +107,36 @@ export default function OpportunitiesPage() {
           .map((strategyType) => OPPORTUNITY_STRATEGY_LABEL[strategyType])
           .join(", ")
       : "initializing";
-  const emptyDescription = selectedStrategyInactive
-    ? `Selected strategy ${OPPORTUNITY_STRATEGY_LABEL[strategyFilter]} is not active in runtime. Active strategies: ${runtimeStrategiesLabel}.`
-    : "The screener is running but nothing currently meets the configured thresholds.";
   const showTelegramLaunchHint =
     Boolean(error && error.includes("401")) && !hasTelegramWebAppContext();
-  const hasReadyDeals = Boolean(data?.opportunities.some((item) => item.status === "ready"));
+  const hiddenDeals = mePreferences.data?.hidden_deals ?? [];
+  const nonDanger = data ? excludeDangerPrices(data.opportunities) : [];
+  const visible = filterHiddenDeals(nonDanger, hiddenDeals);
+  const hiddenFromFeedCount = nonDanger.length - visible.length;
+  const readyCount = visible.filter((item) => item.status === "ready").length;
+  const browsingAll =
+    statusFilter === "all" && sortKey === "priority" && activeSearch.trim() === "";
+  const showTraderEmpty = Boolean(data) && readyCount === 0 && browsingAll;
+  const showList = Boolean(data) && (readyCount > 0 || !browsingAll);
+  const emptyCopy = emptyDealsCopy(visible);
   const canExecuteFromFeed = openGate.allowed && !personalized;
+  const canNotifyInTelegram =
+    telegramSubscription.available && telegramSubscription.canManage;
+
+  const subscribeTelegramAlerts = () => {
+    setNotifyError(null);
+    updateTelegramSubscription.mutate(true, {
+      onError: (err) => {
+        setNotifyError(err instanceof Error ? err.message : "Could not turn on Telegram alerts");
+      },
+    });
+  };
+
+  const toggleExperts = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    if (expertsOpen) setSearchDraft(null);
+    setExpertsOpen((open) => !open);
+  };
 
   const handleRefresh = async () => {
     prevUpdatedAt.current = data?.updated_at ?? null;
@@ -111,35 +152,11 @@ export default function OpportunitiesPage() {
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Deals</h1>
-          <div className={styles.filterRow}>
-            <label htmlFor="opportunities-strategy-filter" className={styles.filterLabel}>
-              Strategy
-            </label>
-            <select
-              id="opportunities-strategy-filter"
-              className={styles.filterSelect}
-              value={strategyFilter}
-              onChange={(event) => setStrategyFilter(event.target.value as StrategyFilter)}
-              aria-label="Filter deals by strategy"
-            >
-              <option value="all">All strategies</option>
-              {OPPORTUNITY_STRATEGY_TYPES.map((strategyType) => (
-                <option key={strategyType} value={strategyType}>
-                  {OPPORTUNITY_STRATEGY_LABEL[strategyType]}
-                </option>
-              ))}
-            </select>
-            {!isDefault && (
-              <button
-                type="button"
-                className={styles.resetButton}
-                onClick={resetToDefaults}
-                aria-label="Reset filters to defaults"
-              >
-                Reset filters
-              </button>
-            )}
-          </div>
+          {data && readyCount > 0 && (
+            <p className={styles.plainSummary} role="status">
+              Ready to enter now: {readyCount}
+            </p>
+          )}
           <div className={styles.liveRow}>
             {usesWsTransport ? (
               <TransportIndicator
@@ -165,15 +182,23 @@ export default function OpportunitiesPage() {
               </div>
             )}
           </div>
-          {data && !hasReadyDeals && (
-            <p className={styles.plainSummary} role="status">
-              {dealsSummary(data.opportunities)}
-            </p>
-          )}
           {selectedStrategyInactive && (
             <div className={styles.strategyWarning} role="status">
               Selected strategy is not active in runtime. Switch to an active strategy or restart
               runtime with the desired strategy set.
+            </div>
+          )}
+          {personalized && (
+            <div className={styles.strategyWarning} role="status">
+              This list is a preview for your chosen style. Open from the shared list.{" "}
+              <button
+                type="button"
+                className={styles.resetButton}
+                onClick={() => updateMePreferences.mutate({ preset: null, runbook_overrides: {} })}
+                disabled={updateMePreferences.isPending}
+              >
+                Use shared list
+              </button>
             </div>
           )}
         </div>
@@ -182,28 +207,76 @@ export default function OpportunitiesPage() {
       <WelcomeHint />
 
       {(config || status || data) && (
-        <details className={styles.systemSection}>
-          <summary className={styles.systemSummary}>
+        <details className={styles.systemSection} open={expertsOpen}>
+          <summary className={styles.systemSummary} onClick={toggleExperts}>
             <span>For experts: system numbers and controls</span>
-            <span>▼</span>
+            <span>{expertsOpen ? "▲" : "▼"}</span>
           </summary>
-          <div className={styles.systemContent}>
-            <div className={styles.summaryRow}>
-              <span className={styles.summaryPill}>count: {data?.count ?? "—"}</span>
-              <span className={styles.summaryPill}>ready: {data?.ready_count ?? "—"}</span>
-              <span className={styles.summaryPill}>strategy: {strategyFilter}</span>
-              <span className={styles.summaryPill}>
-                profile: {personalized ? "personalized" : "runtime"}
-              </span>
-              <span className={styles.summaryPill}>
-                runtime strategies: {runtimeStrategiesLabel}
-              </span>
-              <span className={styles.summaryPill}>raw: {rawCandidates ?? "—"}</span>
-              <span className={styles.summaryPill}>post-cost: {postCostCandidates ?? "—"}</span>
+          {expertsOpen && (
+            <div className={styles.systemContent}>
+              <div className={styles.filterRow}>
+                <label htmlFor="opportunities-strategy-filter" className={styles.filterLabel}>
+                  Strategy
+                </label>
+                <select
+                  id="opportunities-strategy-filter"
+                  className={styles.filterSelect}
+                  value={strategyFilter}
+                  onChange={(event) => setStrategyFilter(event.target.value as StrategyFilter)}
+                  aria-label="Filter deals by strategy"
+                >
+                  <option value="all">All strategies</option>
+                  {OPPORTUNITY_STRATEGY_TYPES.map((strategyType) => (
+                    <option key={strategyType} value={strategyType}>
+                      {OPPORTUNITY_STRATEGY_LABEL[strategyType]}
+                    </option>
+                  ))}
+                </select>
+                {!isDefault && (
+                  <button
+                    type="button"
+                    className={styles.resetButton}
+                    onClick={() => {
+                      setSearchDraft(null);
+                      resetToDefaults();
+                    }}
+                    aria-label="Reset filters to defaults"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+              <OpportunityFilters
+                search={search}
+                onSearchChange={setSearch}
+                onDraftChange={setSearchDraft}
+                sortKey={sortKey}
+                onSortKeyChange={setSortKey}
+              />
+              {data && (
+                <StatsGrid
+                  items={visible}
+                  statusFilter={statusFilter}
+                  onStatusFilterChange={setStatusFilter}
+                />
+              )}
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryPill}>count: {data?.count ?? "—"}</span>
+                <span className={styles.summaryPill}>ready: {data?.ready_count ?? "—"}</span>
+                <span className={styles.summaryPill}>strategy: {strategyFilter}</span>
+                <span className={styles.summaryPill}>
+                  profile: {personalized ? "personalized" : "runtime"}
+                </span>
+                <span className={styles.summaryPill}>
+                  runtime strategies: {runtimeStrategiesLabel}
+                </span>
+                <span className={styles.summaryPill}>raw: {rawCandidates ?? "—"}</span>
+                <span className={styles.summaryPill}>post-cost: {postCostCandidates ?? "—"}</span>
+              </div>
+              {config && <RuntimeKnobsCard config={config} />}
+              {status && <PipelineDiagnosticsHint status={status} />}
             </div>
-            {config && <RuntimeKnobsCard config={config} />}
-            {status && <PipelineDiagnosticsHint status={status} />}
-          </div>
+          )}
         </details>
       )}
 
@@ -235,30 +308,70 @@ export default function OpportunitiesPage() {
         </>
       )}
 
-      {data && data.opportunities.length === 0 && (
-        <EmptyState title="No deals right now" description={emptyDescription} />
+      {showTraderEmpty && (
+        <EmptyState
+          title={emptyCopy.title}
+          description={emptyCopy.description}
+          actionHref="/status"
+          actionLabel="Check health"
+        >
+          {notifyError && (
+            <div className={styles.errorBox} role="alert">
+              {notifyError}
+            </div>
+          )}
+          {canNotifyInTelegram &&
+            (telegramSubscription.subscribed ? (
+              <>
+                <p className={styles.notifyStatus} role="status">
+                  Telegram alerts are on — we will message you when a deal is ready.
+                </p>
+                <Link to="/settings#notifications" className={styles.notifyLink}>
+                  Manage in Settings
+                </Link>
+              </>
+            ) : (
+              <button
+                type="button"
+                className={styles.notifyButton}
+                disabled={updateTelegramSubscription.isPending}
+                onClick={subscribeTelegramAlerts}
+              >
+                {updateTelegramSubscription.isPending ? "Turning on…" : "Notify me in Telegram"}
+              </button>
+            ))}
+        </EmptyState>
       )}
 
-      {data && data.opportunities.length > 0 && (
-        <>
-          <StatsGrid
-            items={data.opportunities}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-          />
-          <OpportunitiesList
-            items={data.opportunities}
-            updatedAt={data.updated_at ?? null}
-            now={now}
-            sortKey={sortKey}
-            onSortKeyChange={setSortKey}
-            statusFilter={statusFilter}
-            onStatusFilterChange={setStatusFilter}
-            search={search}
-            onSearchChange={setSearch}
-            onExecute={canExecuteFromFeed ? setSelectedOpportunity : undefined}
-          />
-        </>
+      {showList && data && (
+        <OpportunitiesList
+          items={visible}
+          updatedAt={data.updated_at ?? null}
+          now={now}
+          sortKey={sortKey}
+          onSortKeyChange={setSortKey}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          search={activeSearch}
+          onSearchChange={setSearch}
+          showControls={false}
+          readyLimit={browsingAll ? 3 : undefined}
+          showBlocked={!browsingAll}
+          onExecute={canExecuteFromFeed ? setSelectedOpportunity : undefined}
+        />
+      )}
+
+      {data && hiddenDeals.length > 0 && (
+        <div className={styles.hiddenNote} role="status">
+          <span>
+            {hiddenFromFeedCount > 0
+              ? `${hiddenFromFeedCount} hidden ${hiddenFromFeedCount === 1 ? "deal" : "deals"} excluded from this list.`
+              : `${hiddenDeals.length} hidden ${hiddenDeals.length === 1 ? "deal" : "deals"} saved.`}
+          </span>
+          <Link to="/settings#hidden-deals" className={styles.notifyLink}>
+            Manage hidden deals
+          </Link>
+        </div>
       )}
 
       <FloatingRefreshButton

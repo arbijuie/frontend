@@ -1,6 +1,6 @@
 // Check evaluation for the guided onboarding (issue #306). Pure functions over the public
-// reads (`/healthz`, `/public/status`, `/public/opportunities`) so the page stays declarative.
-import type { HealthzResponse, PublicApiError } from "../api/public";
+// reads (`/liveness`, `/public/status`, `/public/opportunities`) so the page stays declarative.
+import type { LivenessResponse, PublicApiError } from "../api/public";
 import type { PublicOpportunitiesResponse, PublicStatusResponse } from "../api/types";
 import {
   dataFreshness,
@@ -153,13 +153,13 @@ export function networkCheck(online: boolean): OnboardingCheck {
 }
 
 export function healthCheck(
-  read: PublicRead<HealthzResponse>,
+  read: PublicRead<LivenessResponse>,
   apiAddress: string
 ): OnboardingCheck {
-  const base = { id: "healthz", label: "API health check" };
+  const base = { id: "liveness", label: "API health check" };
   const { data, error } = read;
   if (error) {
-    // `/healthz` never needs auth on the API itself; a 401/403/404 comes from a proxy that
+    // `/liveness` never needs auth on the API itself; a 401/403/404 comes from a proxy that
     // hides it. Step 2 reads the public data directly, so this is not a dead end.
     if (error.status === 401 || error.status === 403 || error.status === 404) {
       return {

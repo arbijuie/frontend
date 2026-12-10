@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import AutomationPage from "./AutomationPage";
 import { useAutomation, useAutomationControl } from "../../hooks/useAutomation";
 import type { AutomationModeItem, AutomationOverviewResponse } from "../../api/types";
@@ -6,6 +7,22 @@ import type { AutomationModeItem, AutomationOverviewResponse } from "../../api/t
 vi.mock("../../hooks/useAutomation", () => ({
   useAutomation: vi.fn(),
   useAutomationControl: vi.fn(),
+}));
+
+let mockConfigData: Record<string, unknown> = {
+  default_order_size_usd: 500,
+  max_correlated_positions: 3,
+  min_score_bps: 8,
+};
+
+vi.mock("../../hooks/useConfig", () => ({
+  useConfig: () => ({
+    data: mockConfigData,
+    loading: false,
+    error: null,
+    fetching: false,
+    refetch: vi.fn(),
+  }),
 }));
 
 vi.mock("./AutomationDecisionLogs", () => ({
@@ -56,6 +73,7 @@ function makeOverview(
       guardrail_entry_blocks: [],
       guardrail_last_evaluated_at: null,
       open_positions: 1,
+      can_arm_live_entry: false,
     },
     recent_entries: [
       {
@@ -93,22 +111,67 @@ function mockHooks(data: AutomationOverviewResponse | null, mutate = vi.fn()) {
   return mutate;
 }
 
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <AutomationPage />
+    </MemoryRouter>
+  );
+}
+
+function autoSwitch(): HTMLInputElement {
+  return screen.getByRole("switch", {
+    name: "Enter and exit deals automatically",
+  }) as HTMLInputElement;
+}
+
 describe("AutomationPage", () => {
-  it("shows both capabilities with their state and recent activity", () => {
-    mockHooks(makeOverview());
-
-    render(<AutomationPage />);
-
-    expect(screen.getByRole("heading", { level: 2, name: "Auto-entry" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Auto-exit" })).toBeTruthy();
-    expect(screen.getByTestId("entry-state").textContent).toBe("Ready to act");
-    expect(document.body.textContent).toMatch(/expected edge 0\.4[23]%/);
-    expect(screen.queryByRole("alert")).toBeNull();
+  beforeEach(() => {
+    mockConfigData = {
+      default_order_size_usd: 500,
+      max_correlated_positions: 3,
+      min_score_bps: 8,
+    };
   });
 
-  it("explains guardrails that hold automation back", () => {
+  it("shows one switch, test mode, style and three limits", () => {
+    mockHooks(makeOverview());
+    renderPage();
+
+    expect(autoSwitch().checked).toBe(true);
+    expect(screen.queryByRole("heading", { level: 2, name: "Auto-entry" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: "Auto-exit" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Test" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Real money" }).getAttribute("aria-pressed")).toBe(
+      "false"
+    );
+    expect(screen.getByRole("link", { name: "Style" }).getAttribute("href")).toBe("/settings#style");
+    const limits = screen.getByRole("group", { name: "Limits" });
+    expect(limits.textContent).toContain("Deal size");
+    expect(limits.textContent).toContain("$500.00");
+    expect(limits.textContent).toContain("Correlated deals cap");
+    expect(limits.textContent).toContain("3");
+    expect(limits.textContent).toContain("Minimum income");
+    expect(limits.textContent).toContain("0.08%");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    const logs = screen.getByText("Entry and exit decision logs").closest("details");
+    expect(logs?.open).toBe(false);
+  });
+
+  it("moves entry and exit logs under a disclosure", () => {
+    mockHooks(makeOverview());
+    renderPage();
+
+    fireEvent.click(screen.getByText("Entry and exit decision logs"));
+    expect(document.body.textContent).toMatch(/expected edge 0\.4[23]%/);
+    expect(screen.getByText("Decision logs mock")).toBeTruthy();
+  });
+
+  it("explains why the switch cannot arm and links to health", () => {
     const overview = makeOverview({
-      entry: makeMode({ state: "blocked", blockers: ["guardrail_margin"] }),
+      entry: makeMode({ state: "paused", paused: true }),
+      exit: makeMode({ kind: "exit", state: "paused", paused: true }),
     });
     overview.posture = {
       ...overview.posture,
@@ -119,127 +182,184 @@ describe("AutomationPage", () => {
       guardrail_entry_blocks: ["margin"],
     };
     mockHooks(overview);
-
-    render(<AutomationPage />);
+    renderPage();
 
     const banner = screen.getByRole("alert");
     expect(banner.textContent).toContain("acceptance evidence missing");
     expect(banner.textContent).toContain("3 failed openings in a row");
     expect(banner.textContent).toContain('Safety rule "Margin" stops new deals.');
-    expect(screen.getByText("Held back by: Guardrail margin")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Health" }).getAttribute("href")).toBe("/status");
+    expect(autoSwitch().disabled).toBe(true);
+    expect(screen.queryByRole("heading", { name: "Auto-entry" })).toBeNull();
   });
 
-  it("pauses only with a reason and sends the control", () => {
+  it("pauses both modes from the one switch", () => {
     const mutate = mockHooks(makeOverview());
-    render(<AutomationPage />);
+    renderPage();
 
-    const pause = screen.getByRole("button", { name: "Pause auto-entry" }) as HTMLButtonElement;
-    expect(pause.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Auto-entry pause reason"), {
-      target: { value: "  incident review " },
-    });
-    expect(pause.disabled).toBe(false);
-    fireEvent.click(pause);
-
+    fireEvent.click(autoSwitch());
     expect(mutate).toHaveBeenCalledWith({
-      target: "entry",
+      target: "all",
       action: "pause",
-      reason: "incident review",
+      reason: "Turned off from Auto",
     });
   });
 
-  it("resumes a paused capability and shows who paused it", () => {
+  it("resumes both modes in test mode without the real-money sheet", () => {
     const mutate = mockHooks(
       makeOverview({
-        exit: makeMode({
-          kind: "exit",
-          paused: true,
-          state: "paused",
-          paused_at: "2026-10-02T11:00:00Z",
-          paused_by: "10.0.0.1",
-          pause_reason: "hold positions",
-        }),
+        entry: makeMode({ paused: true, state: "paused" }),
+        exit: makeMode({ kind: "exit", paused: true, state: "paused" }),
       })
     );
-    render(<AutomationPage />);
+    renderPage();
 
-    expect(screen.getByText(/by 10.0.0.1: hold positions/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Resume auto-exit" }));
-
-    expect(mutate).toHaveBeenCalledWith({ target: "exit", action: "resume", reason: "" });
+    fireEvent.click(autoSwitch());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mutate).toHaveBeenCalledWith({ target: "all", action: "resume", reason: "" });
   });
 
   it("renders an empty state before the first answer", () => {
     mockHooks(null);
-
-    render(<AutomationPage />);
-
+    renderPage();
     expect(screen.getByText("No auto-trading data yet")).toBeTruthy();
   });
 
-  it("asks for real-money confirmation before resuming auto-entry in live mode", () => {
+  it("asks for real-money confirmation before arming auto in live mode", () => {
     const overview = makeOverview({
       entry: makeMode({ paused: true, state: "paused", paused_by: "op", pause_reason: "news" }),
+      exit: makeMode({ kind: "exit", paused: true, state: "paused" }),
     });
     overview.posture = { ...overview.posture, exec_enabled: true, exec_dry_run: false };
     const mutate = mockHooks(overview);
-    render(<AutomationPage />);
+    renderPage();
 
-    const resume = screen.getByRole("button", { name: "Resume auto-entry" }) as HTMLButtonElement;
-    expect(resume.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /I understand the risks/ }));
-    fireEvent.click(resume);
-    expect(mutate).toHaveBeenCalledWith({ target: "entry", action: "resume", reason: "" });
+    fireEvent.click(autoSwitch());
+    const confirm = screen.getByRole("button", { name: "Use real money" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByRole("dialog").textContent).toContain("Deal size");
+    fireEvent.click(screen.getByRole("checkbox", { name: "I understand the risks" }));
+    expect(confirm.disabled).toBe(false);
+    fireEvent.click(confirm);
+    expect(mutate).toHaveBeenCalledWith({ target: "all", action: "resume", reason: "" });
   });
 
-  it("uses plain words for every state", () => {
-    const states: [AutomationModeItem["state"], string][] = [
-      ["armed", "Ready to act"],
-      ["blocked", "Held back"],
-      ["paused", "Paused"],
-      ["disabled", "Turned off"],
-    ];
-    for (const [state, label] of states) {
-      mockHooks(makeOverview({ entry: makeMode({ state }) }));
-      const { unmount } = render(<AutomationPage />);
-      expect(screen.getByTestId("entry-state").textContent).toBe(label);
-      unmount();
-    }
+  it("stays in test mode when real-money arming is cancelled", () => {
+    const overview = makeOverview({
+      entry: makeMode({ paused: true, state: "paused" }),
+      exit: makeMode({ kind: "exit", paused: true, state: "paused" }),
+    });
+    overview.posture = { ...overview.posture, exec_dry_run: false };
+    const mutate = mockHooks(overview);
+    renderPage();
+
+    fireEvent.click(autoSwitch());
+    fireEvent.click(screen.getByRole("button", { name: "Stay in test mode" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(mutate).not.toHaveBeenCalled();
   });
 
-  it("shows whether a capability is turned on as Yes or No", () => {
-    mockHooks(makeOverview({ entry: makeMode({ enabled: false, state: "disabled" }) }));
-    render(<AutomationPage />);
+  it("mounts the real-money sheet when switching from test to real money", () => {
+    const mutate = mockHooks(makeOverview());
+    renderPage();
 
-    expect(screen.getByText("Turned on: No")).toBeTruthy();
-    expect(screen.getByText("Turned on: Yes")).toBeTruthy();
-    expect(screen.queryByText(/enabled:/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Real money" }));
+    const confirm = screen.getByRole("button", { name: "Use real money" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(screen.getByRole("dialog").textContent).toContain("Correlated deals cap");
+    expect(screen.getByRole("dialog").textContent).toContain("Minimum income");
+    fireEvent.click(screen.getByRole("checkbox", { name: "I understand the risks" }));
+    fireEvent.click(confirm);
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("cannot turn real money on");
+    expect(screen.getByRole("button", { name: "Test" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("names the mode as practice or real money", () => {
+  it("does not mount the sheet while auto stays in test mode", () => {
     mockHooks(makeOverview());
-    const { unmount } = render(<AutomationPage />);
-    expect(screen.getByText("Practice mode")).toBeTruthy();
-    expect(screen.queryByText(/mode: dry-run/)).toBeNull();
-    unmount();
-
-    const live = makeOverview();
-    live.posture = { ...live.posture, exec_dry_run: false };
-    mockHooks(live);
-    render(<AutomationPage />);
-    expect(screen.getByText("Real money")).toBeTruthy();
-    expect(screen.queryByText(/mode: live/)).toBeNull();
+    renderPage();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use real money" })).toBeNull();
   });
 
-  it("capitalises every fact label in the mode card", () => {
-    mockHooks(makeOverview());
-    render(<AutomationPage />);
+  it("keeps the switch off when auto-trading is turned off in settings", () => {
+    mockHooks(
+      makeOverview({
+        entry: makeMode({ enabled: false, state: "disabled" }),
+        exit: makeMode({ kind: "exit", enabled: false, state: "disabled" }),
+      })
+    );
+    renderPage();
 
-    expect(screen.getAllByText(/^Last run:/).length).toBe(2);
-    expect(screen.getAllByText(/^Actions:/).length).toBe(2);
-    expect(screen.getAllByText(/^Last action:/).length).toBe(2);
-    expect(screen.queryByText(/^last run:/)).toBeNull();
-    expect(screen.queryByText(/^actions:/)).toBeNull();
-    expect(screen.queryByText(/^last action:/)).toBeNull();
+    expect(autoSwitch().checked).toBe(false);
+    expect(autoSwitch().disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Can't turn on: auto-trading is turned off in settings."
+    );
+    expect(screen.getByRole("link", { name: "Health" }).getAttribute("href")).toBe("/status");
+  });
+
+  it("keeps the switch active and pauseable when only auto-entry is running", () => {
+    const mutate = mockHooks(
+      makeOverview({
+        entry: makeMode({ enabled: true, paused: false, state: "armed" }),
+        exit: makeMode({ kind: "exit", enabled: false, paused: false, state: "disabled" }),
+      })
+    );
+    renderPage();
+
+    expect(autoSwitch().checked).toBe(true);
+    expect(autoSwitch().disabled).toBe(false);
+    fireEvent.click(autoSwitch());
+    expect(mutate).toHaveBeenCalledWith({
+      target: "all",
+      action: "pause",
+      reason: "Turned off from Auto",
+    });
+  });
+
+  it("explains that clicking Test while live cannot disable real money", () => {
+    const overview = makeOverview();
+    overview.posture = { ...overview.posture, exec_dry_run: false };
+    const mutate = mockHooks(overview);
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Test" }));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("Still in real money mode");
+    expect(screen.getByRole("button", { name: "Real money" }).getAttribute("aria-pressed")).toBe(
+      "true"
+    );
+  });
+
+  it("shows No cap when max_correlated_positions is 0 and surfaces entry blockers", () => {
+    mockConfigData = {
+      default_order_size_usd: 500,
+      max_correlated_positions: 0,
+      min_score_bps: 8,
+    };
+    mockHooks(
+      makeOverview({
+        entry: makeMode({
+          state: "blocked",
+          blockers: ["execution_restore_failed"],
+        }),
+      })
+    );
+    renderPage();
+
+    expect(screen.getByRole("group", { name: "Limits" }).textContent).toContain("No cap");
+    expect(screen.getByRole("alert").textContent).toContain("Execution restore failed");
+  });
+
+  it("closes the real-money sheet on Escape", () => {
+    mockHooks(makeOverview());
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Real money" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

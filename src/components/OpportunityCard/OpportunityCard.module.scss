@@ -37,6 +37,12 @@
   font-size: v.font-size(xs);
 }
 
+.sideLabel {
+  font-size: v.font-size(xs);
+  font-weight: v.font-weight(semibold);
+  color: v.color(text-secondary);
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

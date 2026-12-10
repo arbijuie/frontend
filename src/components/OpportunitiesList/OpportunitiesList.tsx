@@ -5,6 +5,7 @@ import type { OpportunityItem } from "../../api/types";
 import OpportunityCard from "../OpportunityCard/OpportunityCard";
 import SymbolSearch from "../SymbolSearch/SymbolSearch";
 import EmptyState from "../EmptyState/EmptyState";
+import { isDangerPrice } from "../../lib/dealsSummary";
 import { SORT_OPTIONS, type SortKey, type StatusFilter } from "../../lib/opportunitiesUrlState";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -103,31 +104,19 @@ function CollapsedGroup({
   );
 }
 
-interface OpportunitiesListProps {
-  items: OpportunityItem[];
-  updatedAt: string | null;
-  now: Date;
-  sortKey: SortKey;
-  onSortKeyChange: (key: SortKey) => void;
-  statusFilter: StatusFilter;
-  onStatusFilterChange: (filter: StatusFilter) => void;
-  search: string;
-  onSearchChange: (search: string) => void;
-  onExecute?: (item: OpportunityItem) => void;
-}
-
-const OpportunitiesList = ({
-  items,
-  updatedAt,
-  now,
-  sortKey,
-  onSortKeyChange,
-  statusFilter,
-  onStatusFilterChange,
+export function OpportunityFilters({
   search,
   onSearchChange,
-  onExecute,
-}: OpportunitiesListProps) => {
+  onDraftChange,
+  sortKey,
+  onSortKeyChange,
+}: {
+  search: string;
+  onSearchChange: (search: string) => void;
+  onDraftChange?: (search: string) => void;
+  sortKey: SortKey;
+  onSortKeyChange: (key: SortKey) => void;
+}) {
   const [searchDraft, setSearchDraft] = useState(search);
   const [prevSearchProp, setPrevSearchProp] = useState(search);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,6 +125,10 @@ const OpportunitiesList = ({
     setPrevSearchProp(search);
     setSearchDraft(search);
   }
+
+  useEffect(() => {
+    onDraftChange?.(searchDraft);
+  }, [searchDraft, onDraftChange]);
 
   useEffect(() => {
     return () => {
@@ -155,16 +148,78 @@ const OpportunitiesList = ({
     }, SEARCH_DEBOUNCE_MS);
   };
 
-  const totalCount = items.length;
+  return (
+    <div className={styles.controls}>
+      <div className={styles.topRow}>
+        <SymbolSearch value={searchDraft} onChange={handleSearchChange} />
+        <select
+          className={styles.sortSelect}
+          value={sortKey}
+          onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
+          aria-label="Sort deals by"
+        >
+          {SORT_OPTIONS.map((opt) => (
+            <option key={opt.key} value={opt.key}>
+              Sort: {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+interface OpportunitiesListProps {
+  items: OpportunityItem[];
+  updatedAt: string | null;
+  now: Date;
+  sortKey: SortKey;
+  onSortKeyChange: (key: SortKey) => void;
+  statusFilter: StatusFilter;
+  onStatusFilterChange: (filter: StatusFilter) => void;
+  search: string;
+  onSearchChange: (search: string) => void;
+  onExecute?: (item: OpportunityItem) => void;
+  /** Expert search and sort. The Deals page renders these in its own disclosure. */
+  showControls?: boolean;
+  /** Caps ready cards on the default Deals view. */
+  readyLimit?: number;
+  /** Default view keeps blocked deals out of the collapsed groups. */
+  showBlocked?: boolean;
+}
+
+const OpportunitiesList = ({
+  items,
+  updatedAt,
+  now,
+  sortKey,
+  onSortKeyChange,
+  statusFilter,
+  onStatusFilterChange,
+  search,
+  onSearchChange,
+  onExecute,
+  showControls = true,
+  readyLimit,
+  showBlocked = true,
+}: OpportunitiesListProps) => {
+  const [controlDraft, setControlDraft] = useState(search);
+  const listed = items.filter((item) => !isDangerPrice(item));
+  const query = showControls ? controlDraft : search;
+
+  const totalCount = listed.length;
   const bySearch =
-    searchDraft.trim() === ""
-      ? items
-      : items.filter((i) => i.symbol.toLowerCase().includes(searchDraft.trim().toLowerCase()));
+    query.trim() === ""
+      ? listed
+      : listed.filter((i) => i.symbol.toLowerCase().includes(query.trim().toLowerCase()));
   const byStatus =
     statusFilter === "all" ? bySearch : bySearch.filter((i) => i.status === statusFilter);
   const sorted = sortItems(byStatus, sortKey);
-  const emptyMessage = buildEmptyMessage(searchDraft, statusFilter);
+  const emptyMessage = buildEmptyMessage(query, statusFilter);
   const groupByStatus = statusFilter === "all" && sortKey === "priority";
+  const readyItems = sorted.filter((i) => i.status === "ready");
+  const shownReady =
+    readyLimit != null && query.trim() === "" ? readyItems.slice(0, readyLimit) : readyItems;
   const renderCards = (list: OpportunityItem[]) =>
     list.map((item) => {
       const longVenue = item.legs?.find((leg) => leg.side === "long")?.venue ?? "unknown";
@@ -180,27 +235,19 @@ const OpportunitiesList = ({
       );
     });
   const hiddenByFilter =
-    sorted.length === 0 && statusFilter !== "all" && searchDraft.trim() === "" && totalCount > 0;
+    sorted.length === 0 && statusFilter !== "all" && query.trim() === "" && totalCount > 0;
 
   return (
     <div>
-      <div className={styles.controls}>
-        <div className={styles.topRow}>
-          <SymbolSearch value={searchDraft} onChange={handleSearchChange} />
-          <select
-            className={styles.sortSelect}
-            value={sortKey}
-            onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
-            aria-label="Sort deals by"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>
-                Sort: {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      {showControls && (
+        <OpportunityFilters
+          search={search}
+          onSearchChange={onSearchChange}
+          onDraftChange={setControlDraft}
+          sortKey={sortKey}
+          onSortKeyChange={onSortKeyChange}
+        />
+      )}
       {hiddenByFilter && (
         <div className={styles.filterHint}>
           <span>
@@ -220,19 +267,21 @@ const OpportunitiesList = ({
         <EmptyState title={emptyMessage.title} description={emptyMessage.description} />
       ) : groupByStatus ? (
         <>
-          {renderCards(sorted.filter((i) => i.status === "ready"))}
+          {renderCards(shownReady)}
           <CollapsedGroup
             title="On watch"
             hint="Almost good enough. We keep checking them."
             items={sorted.filter((i) => i.status === "watching")}
             render={renderCards}
           />
-          <CollapsedGroup
-            title="Blocked"
-            hint="Cannot be opened right now. Open a deal to see why."
-            items={sorted.filter((i) => i.status === "blocked")}
-            render={renderCards}
-          />
+          {showBlocked && (
+            <CollapsedGroup
+              title="Blocked"
+              hint="Cannot be opened right now. Open a deal to see why."
+              items={sorted.filter((i) => i.status === "blocked")}
+              render={renderCards}
+            />
+          )}
         </>
       ) : (
         renderCards(sorted)

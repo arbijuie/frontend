@@ -17,7 +17,7 @@ describe("ProductPage", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Product" })).toBeTruthy();
-    for (const name of ["Steady", "Standard", "Active", "Discovery"]) {
+    for (const name of ["Careful", "Balanced", "Bold", "Discovery"]) {
       expect(screen.getByRole("article", { name })).toBeTruthy();
     }
     expect(screen.getByRole("table")).toBeTruthy();
@@ -37,7 +37,7 @@ describe("ProductPage", () => {
     expect(lead.textContent).toContain("never changes the shared runtime settings");
     expect(screen.queryByText(/operators switch modes/i)).toBeNull();
 
-    for (const name of ["Steady", "Standard", "Active", "Discovery"]) {
+    for (const name of ["Careful", "Balanced", "Bold", "Discovery"]) {
       const card = within(screen.getByRole("article", { name }));
       const link = card.getByRole("link", { name: `Choose in Settings: ${name}` });
       expect(link.getAttribute("href")).toBe("/config");

@@ -74,20 +74,20 @@ export const fetchPublicJournal = (days: number) =>
   getJson<PublicJournalResponse>(`/public/journal?days=${encodeURIComponent(days)}`);
 
 /**
- * Process liveness from `GET /healthz`, which never requires auth. The public-channel proxy
+ * Process liveness from `GET /liveness`, which never requires auth. The public-channel proxy
  * answers it itself with a plain-text `ok`, so `started_at` and `uptime_s` can be missing.
  */
-export interface HealthzResponse {
+export interface LivenessResponse {
   ok: boolean;
   started_at: string | null;
   uptime_s: number | null;
 }
 
-export async function fetchHealthz(): Promise<HealthzResponse> {
-  const body = await (await getResponse("/healthz")).text();
+export async function fetchLiveness(): Promise<LivenessResponse> {
+  const body = await (await getResponse("/liveness")).text();
   try {
     const parsed: unknown = JSON.parse(body);
-    if (parsed && typeof parsed === "object") return parsed as HealthzResponse;
+    if (parsed && typeof parsed === "object") return parsed as LivenessResponse;
   } catch {
     // Plain-text answer from a proxy: reachable, without process details.
   }

@@ -10,7 +10,7 @@ describe("ModeCard", () => {
   it("shows the mode, its preset, risk and tradeoffs without operator controls", () => {
     render(<ModeCard mode={steady} />);
 
-    const card = screen.getByRole("article", { name: "Steady" });
+    const card = screen.getByRole("article", { name: "Careful" });
     expect(card.textContent).toContain("conservative");
     expect(card.textContent).toContain("Lower risk");
     expect(card.textContent).toContain(steady.bestFor);
@@ -27,7 +27,7 @@ describe("ModeCard", () => {
       </MemoryRouter>
     );
 
-    const link = screen.getByRole("link", { name: "Choose in Settings: Steady" });
+    const link = screen.getByRole("link", { name: "Choose in Settings: Careful" });
     expect(link.getAttribute("href")).toBe("/config");
     expect(link.textContent).toBe("Choose in Settings");
     expect(screen.queryByRole("button")).toBeNull();
@@ -51,7 +51,7 @@ describe("ModeCard", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Apply Steady mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply Careful mode" }));
     expect(onApply).toHaveBeenCalledTimes(1);
   });
 

@@ -379,15 +379,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/healthz": {
+    "/liveness": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Healthz */
-        get: operations["get_healthz_healthz_get"];
+        /** Get Liveness */
+        get: operations["get_liveness_liveness_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -466,7 +466,15 @@ export interface paths {
          *     identity.
          */
         get: operations["get_my_telegram_subscription_notifications_telegram_subscriptions_me_get"];
-        put?: never;
+        /**
+         * Update My Telegram Subscription
+         * @description Subscribe or unsubscribe the authenticated Telegram user for 1:1 deal-ready alerts.
+         *
+         *     Identity is always taken from the verified `telegram:<user_id>` principal (never client-
+         *     supplied chat IDs). Returns 503 when user alerts are disabled on the server, and 403 when
+         *     the caller does not have a verified Telegram user principal.
+         */
+        put: operations["update_my_telegram_subscription_notifications_telegram_subscriptions_me_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -627,15 +635,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/readyz": {
+    "/readiness": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Readyz */
-        get: operations["get_readyz_readyz_get"];
+        /** Get Readiness */
+        get: operations["get_readiness_readiness_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1109,6 +1117,11 @@ export interface components {
         };
         /** AutomationPostureItem */
         AutomationPostureItem: {
+            /**
+             * Can Arm Live Entry
+             * @default false
+             */
+            can_arm_live_entry: boolean;
             /** Consecutive Rollbacks */
             consecutive_rollbacks: number;
             /** Entries Stopped */
@@ -1583,8 +1596,6 @@ export interface components {
             backtest_strategy_lock_path: string;
             /** Backtest Time Stop Hold Multiplier */
             backtest_time_stop_hold_multiplier: number;
-            /** Backtest Vooi History Db Path */
-            backtest_vooi_history_db_path: string;
             /** Basis Bonus Cap Bps */
             basis_bonus_cap_bps: number;
             /** Basis Divergence Threshold Bps */
@@ -1629,8 +1640,6 @@ export interface components {
             correlation_window_hours: number;
             /** Default Order Size Usd */
             default_order_size_usd: number;
-            /** Durable Snapshots Db Path */
-            durable_snapshots_db_path: string;
             /** Durable Snapshots Enabled */
             durable_snapshots_enabled: boolean;
             /** Durable Snapshots Prune Interval S */
@@ -5797,9 +5806,19 @@ export interface components {
         };
         /**
          * TelegramSubscriptionMeResponse
-         * @description `GET /notifications/telegram/subscriptions/me` — current principal subscription.
+         * @description `GET` / `PUT /notifications/telegram/subscriptions/me` — current principal subscription.
          */
         TelegramSubscriptionMeResponse: {
+            /**
+             * Available
+             * @default false
+             */
+            available: boolean;
+            /**
+             * Can Manage
+             * @default false
+             */
+            can_manage: boolean;
             /** Chat Id */
             chat_id?: string | null;
             /** Principal Id */
@@ -5808,6 +5827,14 @@ export interface components {
             subscribed: boolean;
             /** Updated At */
             updated_at?: string | null;
+        };
+        /**
+         * TelegramSubscriptionUpdateRequest
+         * @description `PUT /notifications/telegram/subscriptions/me` — toggle 1:1 Telegram deal-ready alerts.
+         */
+        TelegramSubscriptionUpdateRequest: {
+            /** Subscribed */
+            subscribed: boolean;
         };
         /**
          * TelegramWebhookResponse
@@ -5984,10 +6011,17 @@ export interface components {
         };
         /** UserPreferencesResponse */
         UserPreferencesResponse: {
+            /**
+             * Can Arm Live Entry
+             * @default false
+             */
+            can_arm_live_entry: boolean;
             /** Effective Runbook Values */
             effective_runbook_values?: {
                 [key: string]: number | boolean | string;
             };
+            /** Hidden Deals */
+            hidden_deals?: string[];
             /**
              * Invalid Profile
              * @default false
@@ -6049,6 +6083,8 @@ export interface components {
         };
         /** UserPreferencesUpdateRequest */
         UserPreferencesUpdateRequest: {
+            /** Hidden Deals */
+            hidden_deals?: string[] | null;
             /** Preset */
             preset?: ("conservative" | "balanced" | "aggressive" | "exploratory") | null;
             /** Runbook Overrides */
@@ -7054,7 +7090,7 @@ export interface operations {
             };
         };
     };
-    get_healthz_healthz_get: {
+    get_liveness_liveness_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -7227,6 +7263,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TelegramSubscriptionMeResponse"];
+                };
+            };
+        };
+    };
+    update_my_telegram_subscription_notifications_telegram_subscriptions_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramSubscriptionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramSubscriptionMeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7435,7 +7504,7 @@ export interface operations {
             };
         };
     };
-    get_readyz_readyz_get: {
+    get_readiness_readiness_get: {
         parameters: {
             query?: never;
             header?: never;

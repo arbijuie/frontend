@@ -4,10 +4,28 @@ import DealPage from "./DealPage";
 import { useOpportunities } from "../../hooks/useOpportunities";
 import { useStatus } from "../../hooks/useStatus";
 import { useConfig } from "../../hooks/useConfig";
+import { useMePreferences } from "../../hooks/useMePreferences";
+import {
+  useTelegramSubscription,
+  useUpdateTelegramSubscription,
+} from "../../hooks/useTelegramSubscription";
 
 vi.mock("../../hooks/useOpportunities", () => ({ useOpportunities: vi.fn() }));
 vi.mock("../../hooks/useStatus", () => ({ useStatus: vi.fn() }));
 vi.mock("../../hooks/useConfig", () => ({ useConfig: vi.fn() }));
+vi.mock("../../hooks/useMePreferences", () => ({ useMePreferences: vi.fn() }));
+vi.mock("../../hooks/useTelegramSubscription", () => ({
+  useTelegramSubscription: vi.fn(),
+  useUpdateTelegramSubscription: vi.fn(),
+}));
+const mockUpdatePreferencesMutate = vi.fn();
+const mockUpdateTelegramSubMutate = vi.fn();
+vi.mock("../../hooks/useUpdateMePreferences", () => ({
+  useUpdateMePreferences: () => ({
+    mutate: mockUpdatePreferencesMutate,
+    isPending: false,
+  }),
+}));
 vi.mock("../../components/ExecutionSheet/ExecutionSheet", () => ({
   default: () => <div>Execution sheet</div>,
 }));
@@ -15,6 +33,9 @@ vi.mock("../../components/ExecutionSheet/ExecutionSheet", () => ({
 const mocked = vi.mocked(useOpportunities);
 const mockedStatus = vi.mocked(useStatus);
 const mockedConfig = vi.mocked(useConfig);
+const mockedMePreferences = vi.mocked(useMePreferences);
+const mockedTelegramSub = vi.mocked(useTelegramSubscription);
+const mockedUpdateTelegramSub = vi.mocked(useUpdateTelegramSubscription);
 
 function allowTrading() {
   mockedStatus.mockReturnValue({
@@ -30,11 +51,36 @@ function allowTrading() {
     fetchedAt: 0,
   } as never);
   mockedConfig.mockReturnValue({
-    data: { exec_enabled: true },
+    data: { exec_enabled: true, exec_dry_run: true },
     loading: false,
     error: null,
     fetching: false,
     refetch: vi.fn(),
+  } as never);
+  mockedMePreferences.mockReturnValue({
+    data: {
+      selected_preset: null,
+      runbook_overrides: {},
+      hidden_deals: [],
+    },
+    loading: false,
+    error: null,
+    fetching: false,
+    refetch: vi.fn(),
+  } as never);
+  mockedTelegramSub.mockReturnValue({
+    data: null,
+    loading: false,
+    error: null,
+    fetching: false,
+    refetch: vi.fn(),
+    available: false,
+    canManage: false,
+    subscribed: false,
+  } as never);
+  mockedUpdateTelegramSub.mockReturnValue({
+    mutate: mockUpdateTelegramSubMutate,
+    isPending: false,
   } as never);
 }
 
@@ -94,6 +140,10 @@ describe("DealPage", () => {
     );
     expect(screen.getByText("Why it is blocked")).toBeTruthy();
     expect(screen.getByText("Trading is turned off in settings")).toBeTruthy();
+    expect(
+      screen.getByText("What would make it ready: Trading is turned off in settings.")
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Enter in test mode|Open position/ })).toBeNull();
   });
 
   it("estimates income for the chosen deal size", () => {
@@ -111,16 +161,20 @@ describe("DealPage", () => {
       deal({ microstructure_by_exchange: { binance: { mid: "1.98" }, lighter: { mid: "0.087" } } }),
     ]);
     expect(screen.getByRole("alert").textContent).toContain("Probably not the same coin");
-    expect(screen.queryByRole("button", { name: /Open position/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Open position|Enter in test mode/ })).toBeNull();
   });
 
-  it("opens the trade sheet only for a Ready deal when trading is allowed", () => {
+  it("opens the trade sheet only for a Ready dry-run deal", () => {
     const { unmount } = renderAt("/deals/ETH/binance/lighter", [deal()]);
-    expect(screen.queryByRole("button", { name: /Open position/ })).toBeNull();
-    expect(screen.getByText(/once it is Ready/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Open position|Enter in test mode/ })).toBeNull();
+    expect(
+      screen.getByText("What would make it ready: Trading is turned off in settings.")
+    ).toBeTruthy();
     unmount();
     renderAt("/deals/ETH/binance/lighter", [deal({ status: "ready", reasons: [] })]);
-    fireEvent.click(screen.getByRole("button", { name: /Open position/ }));
+    expect(screen.queryByRole("button", { name: /Open position/ })).toBeNull();
+    expect(screen.getByText("No real money is used")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enter in test mode" }));
     expect(screen.getByText("Execution sheet")).toBeTruthy();
   });
 
@@ -160,7 +214,7 @@ describe("DealPage", () => {
         </Routes>
       </MemoryRouter>
     );
-    expect(screen.queryByRole("button", { name: /Open position/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Open position|Enter in test mode/ })).toBeNull();
     expect(screen.getByText(/stopped for safety/i)).toBeTruthy();
   });
 
@@ -169,11 +223,94 @@ describe("DealPage", () => {
     expect(screen.getByText("This deal is no longer in the list")).toBeTruthy();
   });
 
-  it("hides Open position for personalized feed even when deal is Ready", () => {
+  it("hides Open position for personalized feed and offers switching to the shared list", () => {
+    mockUpdatePreferencesMutate.mockReset();
     renderAt("/deals/ETH/binance/lighter", [deal({ status: "ready", reasons: [] })], true);
+    expect(screen.queryByRole("button", { name: /Open position|Enter in test mode/ })).toBeNull();
+    expect(screen.getByText(/This list is a preview\. Open from the shared list\./i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use shared list" }));
+    expect(mockUpdatePreferencesMutate).toHaveBeenCalledWith({
+      preset: null,
+      runbook_overrides: {},
+    });
+  });
+
+  it("names a live ready deal without test-mode copy", () => {
+    allowTrading();
+    mockedConfig.mockReturnValue({
+      data: { exec_enabled: true, exec_dry_run: false },
+      loading: false,
+      error: null,
+      fetching: false,
+      refetch: vi.fn(),
+    } as never);
+    mocked.mockReturnValue({
+      data: {
+        opportunities: [deal({ status: "ready", reasons: [] })],
+        updated_at: "2026-10-19T12:00:00Z",
+      },
+      loading: false,
+      error: null,
+      personalized: false,
+    } as never);
+    render(
+      <MemoryRouter initialEntries={["/deals/ETH/binance/lighter"]}>
+        <Routes>
+          <Route path="/deals/:symbol/:long/:short" element={<DealPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
     expect(screen.queryByRole("button", { name: /Open position/ })).toBeNull();
-    expect(
-      screen.getByText(/Opening is available only from the runtime feed/i)
-    ).toBeTruthy();
+    expect(screen.queryByText("No real money is used")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enter with real money" }));
+    expect(screen.getByText("Execution sheet")).toBeTruthy();
+  });
+
+  it("lets the trader hide a wrong-token deal and unhide it when already hidden", () => {
+    mockUpdatePreferencesMutate.mockReset();
+    renderAt("/deals/ETH/binance/lighter", [
+      deal({ microstructure_by_exchange: { binance: { mid: "1.98" }, lighter: { mid: "0.087" } } }),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide this deal" }));
+    expect(mockUpdatePreferencesMutate).toHaveBeenCalledWith(
+      { hidden_deals: ["ETH:binance:lighter"] },
+      expect.any(Object)
+    );
+  });
+
+  it("shows Notify me when ready on a watched deal only when Telegram alerts can be managed", () => {
+    mockUpdateTelegramSubMutate.mockReset();
+    allowTrading();
+    mockedTelegramSub.mockReturnValue({
+      data: { available: true, can_manage: true, subscribed: false },
+      loading: false,
+      error: null,
+      fetching: false,
+      refetch: vi.fn(),
+      available: true,
+      canManage: true,
+      subscribed: false,
+    } as never);
+    mocked.mockReturnValue({
+      data: {
+        opportunities: [deal({ status: "watching" })],
+        updated_at: "2026-10-19T12:00:00Z",
+      },
+      loading: false,
+      error: null,
+      personalized: false,
+    } as never);
+
+    render(
+      <MemoryRouter initialEntries={["/deals/ETH/binance/lighter"]}>
+        <Routes>
+          <Route path="/deals/:symbol/:long/:short" element={<DealPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Notify me when ready" }));
+    expect(mockUpdateTelegramSubMutate).toHaveBeenCalledWith(true, expect.any(Object));
   });
 });

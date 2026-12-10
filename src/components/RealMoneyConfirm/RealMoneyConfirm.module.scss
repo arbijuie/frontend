@@ -23,3 +23,57 @@
   font-weight: v.font-weight(semibold);
   cursor: pointer;
 }
+
+.limits {
+  display: grid;
+  gap: v.space(2);
+  margin: 0 0 v.space(3);
+
+  dt {
+    font-size: v.font-size(xs);
+    color: v.color(text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: v.font-weight(semibold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: v.z(overlay);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: v.color(overlay-backdrop);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 90dvh;
+  overflow-y: auto;
+  margin: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: v.space(2);
+  margin-top: v.space(3);
+}
+
+.confirm {
+  @include v.button(primary);
+  width: 100%;
+}
+
+.stay {
+  @include v.button(secondary);
+  width: 100%;
+}

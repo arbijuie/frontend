@@ -2,7 +2,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { POLL_INTERVAL_MS } from "../api/config";
 import {
   PublicApiError,
-  fetchHealthz,
+  fetchLiveness,
   fetchPublicCorrelation,
   fetchPublicJournal,
   fetchPublicOpportunities,
@@ -102,11 +102,11 @@ export function usePublicJournal(days: number) {
   );
 }
 
-export function useHealthz(options: { enabled?: boolean } = {}) {
+export function useLiveness(options: { enabled?: boolean } = {}) {
   return toResult(
     useQuery({
-      queryKey: ["public", "healthz"],
-      queryFn: fetchHealthz,
+      queryKey: ["public", "liveness"],
+      queryFn: fetchLiveness,
       enabled: options.enabled ?? true,
       retry: shouldRetry,
     })

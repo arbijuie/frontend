@@ -6,7 +6,9 @@ import { openTradeButton, primaryNav, primaryNavLink } from "./fixtures/selector
 const PAGES = [
   { path: "/", name: "Deals" },
   { path: "/status", name: "Health" },
-  { path: "/config", name: "Settings" },
+  { path: "/settings", name: "Settings" },
+  { path: "/config", name: "Full config" },
+  { path: "/learn/glossary", name: "Glossary" },
   { path: "/backtest", name: "Backtest" },
   { path: "/positions", name: "Positions" },
   { path: "/more", name: "More" },
@@ -51,7 +53,7 @@ test.describe("Keyboard-only navigation", () => {
     await expect(page.getByRole("main")).toBeFocused();
 
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Filter deals by strategy")).toBeFocused();
+    await expect(page.getByRole("link", { name: "Getting started" })).toBeFocused();
   });
 
   test("moves through the bottom menu with the keyboard and announces each change", async ({
@@ -107,7 +109,7 @@ test.describe("Keyboard-only navigation", () => {
     await opener.focus();
     await page.keyboard.press("Enter");
 
-    const dialog = page.getByRole("dialog", { name: "Open Arbitrage Position" });
+    const dialog = page.getByRole("dialog", { name: "Enter in test mode" });
     await expect(dialog).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -136,6 +138,7 @@ test.describe("Keyboard-only navigation", () => {
     page,
   }) => {
     await page.goto("/");
+    await page.getByText("For experts: system numbers and controls").click();
     const group = page.getByRole("group", { name: "Filter deals by status" });
     const allButton = group.getByRole("button", { name: /^Show all deals/ });
     const readyButton = group.getByRole("button", { name: /^Show ready deals/ });
@@ -190,7 +193,7 @@ test.describe("Keyboard-only navigation", () => {
   }) => {
     await page.goto("/config");
 
-    await page.getByLabel("Min Score (bps)", { exact: true }).fill("9");
+    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
     const previewButton = page.getByRole("button", { name: /preview changes/i });
     await previewButton.focus();
     await page.keyboard.press("Enter");
@@ -235,6 +238,7 @@ test.describe("Keyboard-only navigation", () => {
     page,
   }) => {
     await page.goto("/status");
+    await page.getByText("For experts", { exact: true }).click();
 
     const region = page.getByRole("region", { name: "Exchange split table" });
     await expect(region).toBeVisible();
@@ -271,6 +275,7 @@ test.describe("Keyboard-only navigation", () => {
     await expect(firstMenuItem).toBeFocused();
     await expect(firstMenuItem).toHaveCSS("outline-style", "solid");
 
+    await page.getByText("For experts: system numbers and controls").click();
     const search = page.getByLabel("Search by symbol");
     await search.focus();
     await expect(search).toHaveCSS("outline-style", "solid");

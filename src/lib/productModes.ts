@@ -32,7 +32,7 @@ export const RISK_LABEL: Record<ProductModeRisk, string> = {
 export const PRODUCT_MODES: readonly ProductMode[] = [
   {
     key: "steady",
-    label: "Steady",
+    label: "Careful",
     preset: "conservative",
     risk: "lower",
     summary: "Fewer, higher-quality signals on deep, established markets.",
@@ -43,7 +43,7 @@ export const PRODUCT_MODES: readonly ProductMode[] = [
   },
   {
     key: "standard",
-    label: "Standard",
+    label: "Balanced",
     preset: "balanced",
     risk: "moderate",
     summary: "The default profile for regular monitoring.",
@@ -53,7 +53,7 @@ export const PRODUCT_MODES: readonly ProductMode[] = [
   },
   {
     key: "active",
-    label: "Active",
+    label: "Bold",
     preset: "aggressive",
     risk: "higher",
     summary: "Faster reaction to new signals with looser liquidity floors.",

@@ -1,5 +1,6 @@
 import styles from "../../pages/OpportunitiesPage/OpportunitiesPage.module.scss";
 import { useRef } from "react";
+import { Link } from "react-router-dom";
 import { useStatus } from "../../hooks/useStatus";
 import StatusStatCards from "../../components/StatusStatCards/StatusStatCards";
 import StatusDetailsList from "../../components/StatusDetailsList/StatusDetailsList";
@@ -12,6 +13,7 @@ import WsFeedReliabilityList from "../../components/WsFeedReliabilityList/WsFeed
 import RecoveryHealthCard from "../../components/RecoveryHealthCard/RecoveryHealthCard";
 import HealthLight from "../../components/HealthLight/HealthLight";
 import { healthSummary } from "../../lib/healthSummary";
+import { tradingOpenGate } from "../../lib/tradingOpenGate";
 import { useNow } from "../../hooks/useNow";
 import { useTransientFlag } from "../../hooks/useTransientFlag";
 import { getLiveUptimeSeconds } from "../../lib/format";
@@ -20,6 +22,8 @@ import { POLL_INTERVAL_MS } from "../../api/config";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import WsTransportHealthCard from "../../components/WsTransportHealthCard/WsTransportHealthCard";
 import StopTradingCard from "../../components/StopTradingCard/StopTradingCard";
+import pageStyles from "./StatusPage.module.scss";
+import { traderTodos } from "./traderTodos";
 
 const StatusPage = () => {
   usePageTitle("Health");
@@ -43,6 +47,17 @@ const StatusPage = () => {
     }
   };
 
+  const summary = data ? healthSummary(data, now.getTime()) : null;
+  const openGate = tradingOpenGate({
+    status: data ?? null,
+    execEnabled: config?.exec_enabled ?? null,
+    statusLoading: loading && data == null,
+  });
+  const missingFeeData =
+    (data?.screener_drop_counters?.missing_real_fee ?? 0) > 0 ||
+    (data?.screener_reason_code_counts?.real_fee_unavailable ?? 0) > 0;
+  const todos = traderTodos(summary, openGate, missingFeeData);
+
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -58,17 +73,32 @@ const StatusPage = () => {
         </div>
       </div>
 
-      {data && <HealthLight summary={healthSummary(data, now.getTime())} />}
+      {summary && <HealthLight summary={summary} />}
 
-      {config && <RuntimeKnobsCard config={config} />}
+      {todos.length > 0 && (
+        <>
+          <h2 className={styles.sectionTitle}>To do</h2>
+          <ul aria-label="To do">
+            {todos.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
 
-      {data && <PipelineDiagnosticsHint status={data} />}
+      {data && (
+        <>
+          <h2 className={styles.sectionTitle}>Exchange Health</h2>
+          <ExchangeHealthList
+            exchangeStatus={data.exchange_last_ok}
+            activeExchanges={data.active_exchanges}
+          />
+        </>
+      )}
 
-      <h2 className={styles.sectionTitle}>Stop-Trading Latch</h2>
-      <StopTradingCard />
-
-      <h2 className={styles.sectionTitle}>Live Transport</h2>
-      <WsTransportHealthCard />
+      <Link to="/positions" className={pageStyles.openDeals}>
+        My open deals
+      </Link>
 
       <div className={styles.hint} role="status">
         {justChecked ? "Already up to date" : ""}
@@ -81,24 +111,34 @@ const StatusPage = () => {
       )}
       {loading && !data && <div role="status">Loading health…</div>}
 
-      {data && (
-        <>
-          <StatusStatCards status={data} liveUptimeSeconds={liveUptimeSeconds} />
-          <h2 className={styles.sectionTitle}>Details</h2>
-          <StatusDetailsList status={data} />
-          <h2 className={styles.sectionTitle}>Pipeline Diagnostics</h2>
-          <DeepPipelineDiagnostics status={data} />
-          <h2 className={styles.sectionTitle}>Market Data Sources</h2>
-          <WsFeedReliabilityList status={data} />
-          <h2 className={styles.sectionTitle}>Recovery Health</h2>
-          <RecoveryHealthCard status={data} />
-          <h2 className={styles.sectionTitle}>Exchange Health</h2>
-          <ExchangeHealthList
-            exchangeStatus={data.exchange_last_ok}
-            activeExchanges={data.active_exchanges}
-          />
-        </>
-      )}
+      <details className={styles.systemSection}>
+        <summary className={styles.systemSummary}>For experts</summary>
+        <div className={styles.systemContent}>
+          {config && <RuntimeKnobsCard config={config} />}
+
+          {data && <PipelineDiagnosticsHint status={data} />}
+
+          <h2 className={styles.sectionTitle}>Stop-Trading Latch</h2>
+          <StopTradingCard />
+
+          <h2 className={styles.sectionTitle}>Live Transport</h2>
+          <WsTransportHealthCard />
+
+          {data && (
+            <>
+              <StatusStatCards status={data} liveUptimeSeconds={liveUptimeSeconds} />
+              <h2 className={styles.sectionTitle}>Details</h2>
+              <StatusDetailsList status={data} />
+              <h2 className={styles.sectionTitle}>Pipeline Diagnostics</h2>
+              <DeepPipelineDiagnostics status={data} />
+              <h2 className={styles.sectionTitle}>Market Data Sources</h2>
+              <WsFeedReliabilityList status={data} />
+              <h2 className={styles.sectionTitle}>Recovery Health</h2>
+              <RecoveryHealthCard status={data} />
+            </>
+          )}
+        </div>
+      </details>
 
       <FloatingRefreshButton fetching={fetching} onClick={handleRefresh} label="Refresh health" />
     </div>

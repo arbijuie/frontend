@@ -20,7 +20,7 @@ vi.mock("../../hooks/useUpdateMePreferences", () => ({
 
 const mockedUseUpdateMePreferences = vi.mocked(useUpdateMePreferences);
 
-const ALLOWED_PATHS = new Set(["/healthz", "/public/status", "/public/opportunities"]);
+const ALLOWED_PATHS = new Set(["/liveness", "/public/status", "/public/opportunities"]);
 
 type Reply =
   "network" | { status?: number; body?: unknown; text?: string; headers?: Record<string, string> };
@@ -56,7 +56,7 @@ function callsTo(fetchMock: ReturnType<typeof mockFetch>, path: string) {
 
 const isoSecondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
 
-const healthz = { body: { ok: true, started_at: isoSecondsAgo(10_920), uptime_s: 10_920 } };
+const liveness = { body: { ok: true, started_at: isoSecondsAgo(10_920), uptime_s: 10_920 } };
 
 const live = { last_poll_ok: true, ws_connected: true, ws_healthy: true };
 
@@ -133,12 +133,12 @@ describe("OnboardingPage", () => {
   });
 
   describe("step 1: prerequisites", () => {
-    it("passes once /healthz answers and reads nothing else", async () => {
-      const fetchMock = mockFetch({ "/healthz": healthz });
+    it("passes once /liveness answers and reads nothing else", async () => {
+      const fetchMock = mockFetch({ "/liveness": liveness });
       renderPage();
 
-      expect(screen.getByRole("heading", { level: 1, name: "Onboarding" })).toBeTruthy();
-      expect(document.title).toBe("Onboarding · Arbijuie");
+      expect(screen.getByRole("heading", { level: 1, name: "Check connection" })).toBeTruthy();
+      expect(document.title).toBe("Check connection · Arbijuie");
       expect(stepHeading("Prerequisites")).toBeTruthy();
       expect(screen.getByText(API)).toBeTruthy();
 
@@ -151,11 +151,11 @@ describe("OnboardingPage", () => {
       expect(within(third).getByText("Not started")).toBeTruthy();
       expect(nextButton().textContent).toBe("Next");
       expect(nextButton().getAttribute("aria-disabled")).toBeNull();
-      expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([`${API}/healthz`]);
+      expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([`${API}/liveness`]);
     });
 
     it("explains an unreachable API and does not let the user continue", async () => {
-      mockFetch({ "/healthz": "network" });
+      mockFetch({ "/liveness": "network" });
       renderPage();
 
       expect(await screen.findByText("The API cannot be reached")).toBeTruthy();
@@ -172,7 +172,7 @@ describe("OnboardingPage", () => {
 
     it("blocks while the device reports that it is offline", async () => {
       vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-      mockFetch({ "/healthz": healthz });
+      mockFetch({ "/liveness": liveness });
       renderPage();
 
       expect(await screen.findByText("Your device is offline")).toBeTruthy();
@@ -181,7 +181,7 @@ describe("OnboardingPage", () => {
     });
 
     it("accepts the plain-text health answer of the public proxy", async () => {
-      mockFetch({ "/healthz": { text: "ok\n", headers: { "Content-Type": "text/plain" } } });
+      mockFetch({ "/liveness": { text: "ok\n", headers: { "Content-Type": "text/plain" } } });
       renderPage();
 
       expect(
@@ -191,7 +191,7 @@ describe("OnboardingPage", () => {
     });
 
     it("treats a hidden health check as a warning the user can continue past", async () => {
-      mockFetch({ "/healthz": { status: 404 }, "/public/status": statusReply() });
+      mockFetch({ "/liveness": { status: 404 }, "/public/status": statusReply() });
       renderPage();
 
       expect(await screen.findByText("This host does not expose the health check")).toBeTruthy();
@@ -203,7 +203,7 @@ describe("OnboardingPage", () => {
 
   describe("step 2: access and connectivity", () => {
     it("passes when the public channel is open and every venue streams live", async () => {
-      mockFetch({ "/healthz": healthz, "/public/status": statusReply() });
+      mockFetch({ "/liveness": liveness, "/public/status": statusReply() });
       renderPage();
       await goToStep(1);
 
@@ -217,7 +217,7 @@ describe("OnboardingPage", () => {
 
     it("shows the WS degraded fallback when venues run on REST", async () => {
       mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": statusReply({
           active_exchanges: ["hyperliquid", "lighter", "bybit"],
           exchanges: {
@@ -245,7 +245,7 @@ describe("OnboardingPage", () => {
 
     it("needs attention but can continue when no venue has reported yet", async () => {
       mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": statusReply({ active_exchanges: [], exchanges: {} }),
       });
       renderPage();
@@ -259,7 +259,7 @@ describe("OnboardingPage", () => {
     it.each([401, 403])(
       "explains the auth failure (%i) without asking for credentials",
       async (status) => {
-        mockFetch({ "/healthz": healthz, "/public/status": { status } });
+        mockFetch({ "/liveness": liveness, "/public/status": { status } });
         renderPage();
         await goToStep(1);
 
@@ -275,7 +275,7 @@ describe("OnboardingPage", () => {
     );
 
     it("explains a network failure while reading the public status", async () => {
-      mockFetch({ "/healthz": healthz, "/public/status": "network" });
+      mockFetch({ "/liveness": liveness, "/public/status": "network" });
       renderPage();
       await goToStep(1);
 
@@ -285,7 +285,7 @@ describe("OnboardingPage", () => {
 
     it("shows the rate-limit fallback and locks the retry until Retry-After passes", async () => {
       const fetchMock = mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": { status: 429, headers: { "Retry-After": "30" } },
       });
       renderPage();
@@ -303,7 +303,7 @@ describe("OnboardingPage", () => {
 
     it("unlocks the retry when the rate-limit wait ends and recovers", async () => {
       const fetchMock = mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": [{ status: 429, headers: { "Retry-After": "1" } }, statusReply()],
       });
       renderPage();
@@ -326,7 +326,7 @@ describe("OnboardingPage", () => {
     it("polls while waiting for the first screener pass and stops once a signal is seen", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const fetchMock = mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": [
           statusReply({ poll_count_success: 0, poll_count_total: 0, last_updated_at: null }),
           statusReply({ poll_count_success: 3, poll_count_total: 3 }),
@@ -367,7 +367,7 @@ describe("OnboardingPage", () => {
 
     it("warns when the runtime data is stale", async () => {
       mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": statusReply({ last_updated_at: isoSecondsAgo(600) }),
         "/public/opportunities": opportunitiesReply(),
       });
@@ -382,7 +382,7 @@ describe("OnboardingPage", () => {
 
     it("shows the rate-limit fallback for the screener output without Retry-After", async () => {
       mockFetch({
-        "/healthz": healthz,
+        "/liveness": liveness,
         "/public/status": statusReply(),
         "/public/opportunities": { status: 429 },
       });
@@ -400,7 +400,7 @@ describe("OnboardingPage", () => {
 
   it("moves between steps with Back and Next and keeps earlier results", async () => {
     mockFetch({
-      "/healthz": healthz,
+      "/liveness": liveness,
       "/public/status": statusReply(),
       "/public/opportunities": opportunitiesReply(),
     });
@@ -434,7 +434,7 @@ describe("OnboardingPage", () => {
 
   it("lets the user return to a step that was already reached", async () => {
     mockFetch({
-      "/healthz": healthz,
+      "/liveness": liveness,
       "/public/status": statusReply(),
       "/public/opportunities": opportunitiesReply(),
     });
@@ -466,7 +466,7 @@ describe("OnboardingPage", () => {
     );
     setTelegramSessionToken("session-token");
     mockFetch({
-      "/healthz": healthz,
+      "/liveness": liveness,
       "/public/status": statusReply(),
       "/public/opportunities": opportunitiesReply(),
     });
@@ -482,9 +482,9 @@ describe("OnboardingPage", () => {
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
   });
 
-  it("only sends GET requests to /healthz, /public/status and /public/opportunities", async () => {
+  it("only sends GET requests to /liveness, /public/status and /public/opportunities", async () => {
     const fetchMock = mockFetch({
-      "/healthz": healthz,
+      "/liveness": liveness,
       "/public/status": statusReply(),
       "/public/opportunities": opportunitiesReply(),
     });

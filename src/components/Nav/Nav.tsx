@@ -1,16 +1,19 @@
+import { useContext } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import styles from "./Nav.module.scss";
 import { Link, useLocation } from "react-router-dom";
-import { NAV_ITEMS } from "../../lib/navigation";
+import { getNavItems, NAV_ITEMS, type NavItem } from "../../lib/navigation";
+import { useMePreferences } from "../../hooks/useMePreferences";
 
 const startsWithPath = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
-const Nav = () => {
+const NavLinks = ({ items }: { items: readonly NavItem[] }) => {
   const { pathname } = useLocation();
 
   return (
     <nav className={styles.nav} aria-label="Primary">
-      {NAV_ITEMS.map(({ to, label, icon: Icon, matchPrefixes }) => {
+      {items.map(({ to, label, icon: Icon, matchPrefixes }) => {
         const active =
           to === "/"
             ? pathname === "/"
@@ -30,6 +33,19 @@ const Nav = () => {
       })}
     </nav>
   );
+};
+
+const NavWithPreferences = () => {
+  const { data } = useMePreferences();
+  return <NavLinks items={getNavItems(Boolean(data?.can_arm_live_entry))} />;
+};
+
+const Nav = () => {
+  const hasQueryClient = useContext(QueryClientContext) != null;
+  if (!hasQueryClient) {
+    return <NavLinks items={NAV_ITEMS} />;
+  }
+  return <NavWithPreferences />;
 };
 
 export default Nav;

@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import styles from "./ConfigDiffPreview.module.scss";
 import type { DiffRow } from "../../lib/configDraft";
+import { fieldLabel, formatSettingValue } from "../../lib/settingsLabels";
 
 interface ConfigDiffPreviewProps {
   rows: DiffRow[];
@@ -9,10 +10,6 @@ interface ConfigDiffPreviewProps {
   onConfirm: () => void;
   onCancel: () => void;
   submitting: boolean;
-}
-
-function formatValue(value: number | boolean): string {
-  return typeof value === "boolean" ? (value ? "true" : "false") : String(value);
 }
 
 const ConfigDiffPreview = ({
@@ -24,6 +21,7 @@ const ConfigDiffPreview = ({
   submitting,
 }: ConfigDiffPreviewProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     panelRef.current?.focus();
@@ -34,7 +32,8 @@ const ConfigDiffPreview = ({
       ref={panelRef}
       className={styles.panel}
       role="dialog"
-      aria-label="Preview config changes"
+      aria-modal="true"
+      aria-labelledby={titleId}
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !submitting) {
@@ -43,17 +42,26 @@ const ConfigDiffPreview = ({
         }
       }}
     >
-      <div className={styles.title}>Preview changes</div>
+      <div id={titleId} className={styles.title}>
+        Preview config changes
+      </div>
       <div className={styles.persistRow}>
-        Persist: <strong>{persist ? "true (saved to .env)" : "false (session only)"}</strong>
+        Save mode:{" "}
+        <strong>
+          {persist
+            ? "On — save permanently (.env)"
+            : "Off — this session only (resets on restart)"}
+        </strong>
       </div>
       {rows.map((row) => (
         <div key={row.field} className={styles.row}>
-          <span>{fieldLabels[row.field] ?? row.field}</span>
+          <span>{fieldLabels[row.field] ?? fieldLabel(row.field)}</span>
           <span className={styles.values}>
-            <span className={styles.oldValue}>{formatValue(row.oldValue)}</span>
-            <span className={styles.arrow}>→</span>
-            <span className={styles.newValue}>{formatValue(row.newValue)}</span>
+            <span className={styles.oldValue}>{formatSettingValue(row.oldValue)}</span>
+            <span className={styles.arrow} aria-hidden="true">
+              →
+            </span>
+            <span className={styles.newValue}>{formatSettingValue(row.newValue)}</span>
           </span>
         </div>
       ))}

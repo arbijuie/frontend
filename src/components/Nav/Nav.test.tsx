@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Nav from "./Nav";
+import { ME_PREFERENCES_QUERY_KEY } from "../../hooks/useMePreferences";
 import { NAV_ITEMS } from "../../lib/navigation";
 
 function renderNav(initialPath: string) {
@@ -8,6 +10,34 @@ function renderNav(initialPath: string) {
     <MemoryRouter initialEntries={[initialPath]}>
       <Nav />
     </MemoryRouter>
+  );
+}
+
+function renderNavWithLiveEntry(initialPath: string, canArmLiveEntry: boolean) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  queryClient.setQueryData(ME_PREFERENCES_QUERY_KEY, {
+    selected_preset: null,
+    runbook_overrides: {},
+    effective_runbook_values: {},
+    runbook_config_fields: [],
+    runbook_presets: {},
+    tutorial: {
+      welcome_hint_dismissed: false,
+      welcome_completed: true,
+      onboarding_completed: false,
+    },
+    hidden_deals: [],
+    can_arm_live_entry: canArmLiveEntry,
+    updated_at: null,
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Nav />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -21,10 +51,34 @@ describe("Nav", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/status",
-      "/config",
+      "/settings",
       "/more",
     ]);
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length);
+  });
+
+  it("replaces Settings with Auto in the v4 menu when live entry is allowed for this user", () => {
+    renderNavWithLiveEntry("/settings", true);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const links = Array.from(nav.querySelectorAll("a"));
+
+    expect(links.map((link) => link.textContent)).toEqual(["Deals", "Auto", "Health", "More"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/",
+      "/automation",
+      "/status",
+      "/more",
+    ]);
+    // Settings is now reached via More, so More stays highlighted on /settings.
+    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps Settings tab when live entry is not allowed", () => {
+    renderNavWithLiveEntry("/", false);
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const links = Array.from(nav.querySelectorAll("a"));
+
+    expect(links.map((link) => link.textContent)).toEqual(["Deals", "Health", "Settings", "More"]);
   });
 
   it.each(NAV_ITEMS.map((item) => [item.label, item.to]))(

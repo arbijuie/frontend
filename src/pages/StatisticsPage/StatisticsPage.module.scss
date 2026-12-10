@@ -38,6 +38,14 @@
   color: v.color(text-secondary);
 }
 
+.dealHeadline {
+  margin-bottom: v.space(3);
+  font-size: v.font-size(lg);
+  font-weight: v.font-weight(semibold);
+  color: v.color(text);
+  @include v.tabular-nums;
+}
+
 .venues {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

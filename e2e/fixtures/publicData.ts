@@ -171,4 +171,4 @@ export function publicJournal(days: number) {
   };
 }
 
-export const healthz = { ok: true, started_at: "2026-10-10T09:00:00+00:00", uptime_s: 10_800 };
+export const liveness = { ok: true, started_at: "2026-10-10T09:00:00+00:00", uptime_s: 10_800 };

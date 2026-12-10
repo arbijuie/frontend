@@ -2,7 +2,7 @@
  * Plain-English text for screener reason codes, so new traders never see raw codes.
  * Unknown codes fall back to the server message.
  */
-const PLAIN_REASON_TEXT: Record<string, string> = {
+export const PLAIN_REASON_TEXT: Readonly<Record<string, string>> = {
   venue_fee_source_not_integrated: "Real fee data is missing for this exchange",
   real_fee_unavailable: "Real fee data is missing for this exchange",
   score_below_min: "Income too small to enter",
@@ -14,6 +14,10 @@ const PLAIN_REASON_TEXT: Record<string, string> = {
   basis_trend_unstable: "Price gap between exchanges is unstable",
   execution_disabled: "Trading is turned off in settings",
 };
+
+export const PLAIN_REASON_ENTRIES: readonly { code: string; phrase: string }[] = Object.entries(
+  PLAIN_REASON_TEXT
+).map(([code, phrase]) => ({ code, phrase }));
 
 export interface ReasonLike {
   code: string;
@@ -39,4 +43,16 @@ export function plainCode(code: string | null | undefined): string {
 /** Plain text for a list of reasons, with duplicates removed. */
 export function plainReasons(reasons: readonly ReasonLike[]): string[] {
   return Array.from(new Set(reasons.map(plainReason)));
+}
+
+/**
+ * One line for a deal that is not ready: what would have to change, in the same
+ * words as {@link plainReasons}. Empty reason lists stay plain rather than inventing a cause.
+ */
+export function whatWouldMakeReady(reasons: readonly ReasonLike[]): string {
+  const texts = plainReasons(reasons);
+  if (texts.length === 0) {
+    return "What would make it ready: the checks on this deal passing.";
+  }
+  return `What would make it ready: ${texts.join("; ")}.`;
 }

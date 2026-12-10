@@ -55,7 +55,7 @@ test.describe("Public Statistics page", () => {
     await expect(page.getByRole("list", { name: "Screening funnel" })).toContainText(
       "Candidates found120"
     );
-    await expect(page.getByRole("list", { name: "Most common reasons" })).toContainText(
+    await expect(page.getByRole("list", { name: "Common reasons" })).toContainText(
       "Market data is stale"
     );
     await expect(page.getByText(/1 of 2 symbol pairs move together/)).toBeVisible();

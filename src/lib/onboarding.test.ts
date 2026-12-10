@@ -69,7 +69,7 @@ describe("onboarding checks", () => {
 
   it("treats a 5xx health answer as blocking and an ok=false answer as a warning", () => {
     const failed = healthCheck(
-      { data: null, error: new PublicApiError("/healthz", 502) },
+      { data: null, error: new PublicApiError("/liveness", 502) },
       "http://api.test"
     );
     expect(failed).toMatchObject({ outcome: "failed", blocking: true });

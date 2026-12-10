@@ -104,6 +104,8 @@ describe("OpportunityCard", () => {
       <OpportunityCard item={makeItem()} updatedAt={"2026-01-01T00:00:00Z"} now={new Date()} />
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /more details/i }));
+
     expect(screen.getByText(/Income too small to enter/)).toBeTruthy();
     expect(screen.getByText(/Payout rate keeps changing direction/)).toBeTruthy();
   });
@@ -405,6 +407,35 @@ describe("OpportunityCard", () => {
     ).toBeTruthy();
     expect(screen.getByRole("article", { name: /BTC.*hyperliquid.*lighter/i })).toBeTruthy();
     expect(screen.getByRole("article", { name: /BTC.*hyperliquid.*binance/i })).toBeTruthy();
+  });
+
+  it("keeps bps and score under the expert disclosure", () => {
+    const item = makeItem();
+    item.status = "ready";
+    render(
+      <OpportunityCard
+        item={item}
+        updatedAt={"2026-01-01T00:00:00Z"}
+        now={new Date()}
+        onExecute={() => {}}
+      />
+    );
+
+    const article = screen.getByRole("article");
+    const collapsed = article.textContent ?? "";
+    expect(collapsed).toContain("Buy");
+    expect(collapsed).toContain("Sell");
+    expect(collapsed).toContain("% / year");
+    expect(collapsed).toContain("Risk:");
+    expect(screen.getByRole("button", { name: /Open trade/ }).textContent).toContain("Open");
+    expect(collapsed).not.toMatch(/bps/i);
+    expect(collapsed).not.toMatch(/score/i);
+
+    fireEvent.click(screen.getByRole("button", { name: /more details/i }));
+
+    const expanded = article.textContent ?? "";
+    expect(expanded).toMatch(/bps/i);
+    expect(expanded).toMatch(/score/i);
   });
 
   it("hides Open position and warns when the two prices look like different coins", () => {

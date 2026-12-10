@@ -19,6 +19,8 @@ export type MePreferencesResponse = Omit<
   | "runbook_config_fields"
   | "runbook_presets"
   | "tutorial"
+  | "hidden_deals"
+  | "can_arm_live_entry"
   | "updated_at"
   | "invalid_profile"
 > & {
@@ -28,6 +30,8 @@ export type MePreferencesResponse = Omit<
   runbook_config_fields: NonNullable<ApiMePreferencesResponse["runbook_config_fields"]>;
   runbook_presets: NonNullable<ApiMePreferencesResponse["runbook_presets"]>;
   tutorial: NonNullable<ApiMePreferencesResponse["tutorial"]>;
+  hidden_deals?: Exclude<ApiMePreferencesResponse["hidden_deals"], undefined>;
+  can_arm_live_entry?: Exclude<ApiMePreferencesResponse["can_arm_live_entry"], undefined>;
   updated_at: Exclude<ApiMePreferencesResponse["updated_at"], undefined>;
   invalid_profile?: Exclude<ApiMePreferencesResponse["invalid_profile"], undefined>;
 };

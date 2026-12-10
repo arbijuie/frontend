@@ -19,20 +19,22 @@ describe("ConfigDiffPreview", () => {
     expect(screen.getByText("9")).toBeTruthy();
   });
 
-  it("formats boolean values as true/false text", () => {
+  it("formats boolean values as On/Off text", () => {
     render(
       <ConfigDiffPreview
         rows={[{ field: "require_isolated_margin", oldValue: true, newValue: false }]}
         persist={true}
-        fieldLabels={{ require_isolated_margin: "Require Isolated Margin" }}
+        fieldLabels={{ require_isolated_margin: "Use isolated margin only" }}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
         submitting={false}
       />
     );
 
-    expect(screen.getByText("true")).toBeTruthy();
-    expect(screen.getByText("false")).toBeTruthy();
+    expect(screen.getByText("On")).toBeTruthy();
+    expect(screen.getByText("Off")).toBeTruthy();
+    expect(screen.queryByText("true")).toBeNull();
+    expect(screen.queryByText("false")).toBeNull();
   });
 
   it("calls onConfirm and onCancel from their respective buttons", () => {

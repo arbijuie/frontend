@@ -120,3 +120,67 @@
 .decisionReasons {
   color: v.color(text-muted);
 }
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: v.space(3);
+  min-height: v.size(touch-target);
+  margin: v.space(3) 0;
+  font-size: v.font-size(base);
+  font-weight: v.font-weight(semibold);
+}
+
+.switchRow input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.modeChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.space(2);
+  margin-bottom: v.space(3);
+}
+
+.modeOn {
+  @include v.button(primary);
+}
+
+.limits {
+  display: grid;
+  gap: v.space(2);
+  margin: 0 0 v.space(3);
+
+  dt {
+    font-size: v.font-size(xs);
+    color: v.color(text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: v.font-weight(semibold);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.styleLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: v.size(touch-target);
+  margin-bottom: v.space(3);
+}
+
+.logs {
+  margin-top: v.space(4);
+
+  summary {
+    cursor: pointer;
+    min-height: v.size(touch-target);
+    font-weight: v.font-weight(semibold);
+  }
+}
+
+.holdLink {
+  font-weight: v.font-weight(semibold);
+}

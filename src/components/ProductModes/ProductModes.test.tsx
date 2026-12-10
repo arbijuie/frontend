@@ -37,15 +37,15 @@ describe("ProductModes", () => {
 
     const cards = screen.getAllByRole("article");
     expect(cards.map((card) => card.querySelector("h3")?.textContent)).toEqual([
-      "Steady",
-      "Standard",
-      "Active",
+      "Careful",
+      "Balanced",
+      "Bold",
       "Discovery",
     ]);
-    const steady = within(screen.getByRole("article", { name: "Steady" }));
+    const steady = within(screen.getByRole("article", { name: "Careful" }));
     expect(steady.getByText("12 bps")).toBeTruthy();
     expect(steady.getByText("$1,000,000")).toBeTruthy();
-    const active = within(screen.getByRole("article", { name: "Active" }));
+    const active = within(screen.getByRole("article", { name: "Bold" }));
     expect(active.getByText("none")).toBeTruthy();
   });
 
@@ -53,10 +53,10 @@ describe("ProductModes", () => {
     // Live config matches "balanced", but the user chose "conservative".
     renderModes({ selectedPreset: "conservative" });
 
-    const steady = within(screen.getByRole("article", { name: "Steady" }));
+    const steady = within(screen.getByRole("article", { name: "Careful" }));
     expect(steady.getByRole("status").textContent).toBe("Currently active");
-    const standard = within(screen.getByRole("article", { name: "Standard" }));
-    expect(standard.getByRole("button", { name: "Apply Standard mode" })).toBeTruthy();
+    const standard = within(screen.getByRole("article", { name: "Balanced" }));
+    expect(standard.getByRole("button", { name: "Apply Balanced mode" })).toBeTruthy();
     expect(screen.queryByText(/follows the live runtime settings/i)).toBeNull();
   });
 
@@ -64,7 +64,7 @@ describe("ProductModes", () => {
     renderModes({ selectedPreset: null });
 
     const note = screen.getByText(/follows the live runtime settings/i);
-    expect(note.textContent).toContain("match the Standard mode");
+    expect(note.textContent).toContain("match the Balanced mode");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getAllByRole("button", { name: /^Apply .* mode$/ })).toHaveLength(4);
   });
@@ -81,7 +81,7 @@ describe("ProductModes", () => {
     renderModes({ selectedPreset: "balanced", hasOverrides: true });
 
     expect(screen.getByText(/applying a mode clears them/i)).toBeTruthy();
-    const standard = within(screen.getByRole("article", { name: "Standard" }));
+    const standard = within(screen.getByRole("article", { name: "Balanced" }));
     expect(standard.getByText("Currently active")).toBeTruthy();
   });
 
@@ -109,7 +109,7 @@ describe("ProductModes", () => {
 
     const applying = screen.getByRole("button", { name: "Applying..." }) as HTMLButtonElement;
     expect(applying.getAttribute("aria-busy")).toBe("true");
-    const steady = within(screen.getByRole("article", { name: "Steady" }));
+    const steady = within(screen.getByRole("article", { name: "Careful" }));
     expect((steady.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -119,9 +119,9 @@ describe("ProductModes", () => {
     const table = screen.getByRole("table");
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      "SteadyconservativeLower risk",
-      "StandardbalancedModerate risk",
-      "ActiveaggressiveHigher risk",
+      "CarefulconservativeLower risk",
+      "BalancedbalancedModerate risk",
+      "BoldaggressiveHigher risk",
       "DiscoveryexploratoryHighest risk",
     ]);
   });

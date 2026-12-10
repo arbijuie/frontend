@@ -585,6 +585,11 @@
       "AutomationPostureItem": {
         "additionalProperties": false,
         "properties": {
+          "can_arm_live_entry": {
+            "default": false,
+            "title": "Can Arm Live Entry",
+            "type": "boolean"
+          },
           "consecutive_rollbacks": {
             "title": "Consecutive Rollbacks",
             "type": "integer"
@@ -1816,10 +1821,6 @@
             "title": "Backtest Time Stop Hold Multiplier",
             "type": "number"
           },
-          "backtest_vooi_history_db_path": {
-            "title": "Backtest Vooi History Db Path",
-            "type": "string"
-          },
           "basis_bonus_cap_bps": {
             "title": "Basis Bonus Cap Bps",
             "type": "number"
@@ -1907,10 +1908,6 @@
           "default_order_size_usd": {
             "title": "Default Order Size Usd",
             "type": "number"
-          },
-          "durable_snapshots_db_path": {
-            "title": "Durable Snapshots Db Path",
-            "type": "string"
           },
           "durable_snapshots_enabled": {
             "title": "Durable Snapshots Enabled",
@@ -2349,9 +2346,7 @@
           "extended_base_url",
           "backtest_capture_enabled",
           "backtest_db_path",
-          "backtest_vooi_history_db_path",
           "durable_snapshots_enabled",
-          "durable_snapshots_db_path",
           "durable_snapshots_retention_days",
           "durable_snapshots_prune_interval_s",
           "durable_snapshots_recover_on_startup",
@@ -11394,8 +11389,18 @@
         "type": "object"
       },
       "TelegramSubscriptionMeResponse": {
-        "description": "`GET /notifications/telegram/subscriptions/me` \u2014 current principal subscription.",
+        "description": "`GET` / `PUT /notifications/telegram/subscriptions/me` \u2014 current principal subscription.",
         "properties": {
+          "available": {
+            "default": false,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
+            "type": "boolean"
+          },
           "chat_id": {
             "anyOf": [
               {
@@ -11432,6 +11437,21 @@
           "principal_id"
         ],
         "title": "TelegramSubscriptionMeResponse",
+        "type": "object"
+      },
+      "TelegramSubscriptionUpdateRequest": {
+        "additionalProperties": false,
+        "description": "`PUT /notifications/telegram/subscriptions/me` \u2014 toggle 1:1 Telegram deal-ready alerts.",
+        "properties": {
+          "subscribed": {
+            "title": "Subscribed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subscribed"
+        ],
+        "title": "TelegramSubscriptionUpdateRequest",
         "type": "object"
       },
       "TelegramWebhookResponse": {
@@ -11684,6 +11704,11 @@
       },
       "UserPreferencesResponse": {
         "properties": {
+          "can_arm_live_entry": {
+            "default": false,
+            "title": "Can Arm Live Entry",
+            "type": "boolean"
+          },
           "effective_runbook_values": {
             "additionalProperties": {
               "anyOf": [
@@ -11700,6 +11725,13 @@
             },
             "title": "Effective Runbook Values",
             "type": "object"
+          },
+          "hidden_deals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden Deals",
+            "type": "array"
           },
           "invalid_profile": {
             "default": false,
@@ -11822,6 +11854,20 @@
       "UserPreferencesUpdateRequest": {
         "additionalProperties": false,
         "properties": {
+          "hidden_deals": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Deals"
+          },
           "preset": {
             "anyOf": [
               {
@@ -13669,16 +13715,16 @@
         "summary": "Get Execution Preflight"
       }
     },
-    "/healthz": {
+    "/liveness": {
       "get": {
-        "operationId": "get_healthz_healthz_get",
+        "operationId": "get_liveness_liveness_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Get Healthz Healthz Get",
+                  "title": "Response Get Liveness Liveness Get",
                   "type": "object"
                 }
               }
@@ -13686,7 +13732,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Get Healthz"
+        "summary": "Get Liveness"
       }
     },
     "/me/opportunities": {
@@ -13861,6 +13907,43 @@
           }
         },
         "summary": "Get My Telegram Subscription"
+      },
+      "put": {
+        "description": "Subscribe or unsubscribe the authenticated Telegram user for 1:1 deal-ready alerts.\n\nIdentity is always taken from the verified `telegram:<user_id>` principal (never client-\nsupplied chat IDs). Returns 503 when user alerts are disabled on the server, and 403 when\nthe caller does not have a verified Telegram user principal.",
+        "operationId": "update_my_telegram_subscription_notifications_telegram_subscriptions_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelegramSubscriptionUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelegramSubscriptionMeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update My Telegram Subscription"
       }
     },
     "/notifications/telegram/webhook": {
@@ -14131,9 +14214,9 @@
         "summary": "Get Public Status"
       }
     },
-    "/readyz": {
+    "/readiness": {
       "get": {
-        "operationId": "get_readyz_readyz_get",
+        "operationId": "get_readiness_readiness_get",
         "responses": {
           "200": {
             "content": {
@@ -14144,7 +14227,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Get Readyz"
+        "summary": "Get Readiness"
       }
     },
     "/risk/guardrails": {

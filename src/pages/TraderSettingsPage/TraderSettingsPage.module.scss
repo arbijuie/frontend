@@ -1,0 +1,81 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.space(3);
+
+  @include v.bp-up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.note {
+  margin: 0 0 v.space(3);
+  font-size: v.font-size(sm);
+  color: v.color(text-secondary);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: v.space(2);
+  min-height: v.size(touch-target);
+  margin-bottom: v.space(2);
+  font-size: v.font-size(sm);
+  font-weight: v.font-weight(semibold);
+  color: v.color(text);
+  cursor: pointer;
+
+  input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: v.color(accent-fill);
+  }
+}
+
+.hiddenList {
+  @include v.card(v.space(1) v.space("3-5"));
+  list-style: none;
+  margin: 0 0 v.space(3);
+  padding: v.space(1) v.space("3-5");
+}
+
+.hiddenItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.space(2);
+  padding: v.space(2) 0;
+
+  &:not(:last-child) {
+    border-bottom: 0.0625rem solid v.color(border);
+  }
+}
+
+.hiddenLabel {
+  display: flex;
+  flex-direction: column;
+  gap: v.space(1);
+  min-width: 0;
+}
+
+.hiddenSymbol {
+  font-size: v.font-size(sm);
+  font-weight: v.font-weight(semibold);
+  color: v.color(text);
+}
+
+.hiddenRoute {
+  font-size: v.font-size(xs);
+  color: v.color(text-secondary);
+}
+
+.unhideButton {
+  @include v.button-small(secondary);
+  flex-shrink: 0;
+}
+
+.unhideAllButton {
+  @include v.button(secondary);
+  margin-bottom: v.space(3);
+}

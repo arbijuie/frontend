@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Zap } from "lucide-react";
+import { ArrowLeft, Bell, Eye, EyeOff, Zap } from "lucide-react";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./DealPage.module.scss";
 import StatusBadge from "../../components/StatusBadge/StatusBadge";
@@ -12,8 +12,20 @@ import { usePageTitle } from "../../hooks/usePageTitle";
 import { useNow } from "../../hooks/useNow";
 import { useStatus } from "../../hooks/useStatus";
 import { useConfig } from "../../hooks/useConfig";
+import { useMePreferences } from "../../hooks/useMePreferences";
+import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
+import {
+  useTelegramSubscription,
+  useUpdateTelegramSubscription,
+} from "../../hooks/useTelegramSubscription";
 import { checkPrices } from "../../lib/priceCheck";
-import { plainReasons } from "../../lib/plainReasons";
+import {
+  addHiddenDeal,
+  dealKey,
+  isDealHidden,
+  removeHiddenDeal,
+} from "../../lib/hiddenDeals";
+import { plainReasons, whatWouldMakeReady } from "../../lib/plainReasons";
 import { tradingOpenGate } from "../../lib/tradingOpenGate";
 import { formatCountdown, getFundingTargetTime } from "../../lib/format";
 import {
@@ -129,6 +141,12 @@ const DealPage = () => {
   const { data, loading, error, personalized } = useOpportunities();
   const { data: status, loading: statusLoading } = useStatus();
   const { data: config } = useConfig();
+  const mePreferences = useMePreferences();
+  const updateMePreferences = useUpdateMePreferences();
+  const telegramSubscription = useTelegramSubscription();
+  const updateTelegramSubscription = useUpdateTelegramSubscription();
+  const [hideError, setHideError] = useState<string | null>(null);
+  const [notifyError, setNotifyError] = useState<string | null>(null);
   const openGate = tradingOpenGate({
     status: status ?? null,
     execEnabled: config?.exec_enabled ?? null,
@@ -181,8 +199,43 @@ const DealPage = () => {
       ? formatCountdown(getFundingTargetTime(data.updated_at, hours), now).text
       : null;
   const reasons = plainReasons(item.reasons ?? []);
+  const readyLine = item.status === "ready" ? null : whatWouldMakeReady(item.reasons ?? []);
+  const testMode = config?.exec_dry_run !== false;
   const winRate = item.historical_win_rate;
   const closed = item.historical_closed_trades;
+  const hiddenDeals = mePreferences.data?.hidden_deals ?? [];
+  const currentDealKey = dealKey(item.symbol, long, short);
+  const isHidden = isDealHidden(hiddenDeals, currentDealKey);
+  const canPersistHide = mePreferences.data != null;
+  const canNotifyInTelegram =
+    !wrongCoin &&
+    item.status === "watching" &&
+    telegramSubscription.available &&
+    telegramSubscription.canManage;
+
+  const toggleHideDeal = () => {
+    setHideError(null);
+    const nextHiddenDeals = isHidden
+      ? removeHiddenDeal(hiddenDeals, currentDealKey)
+      : addHiddenDeal(hiddenDeals, currentDealKey);
+    updateMePreferences.mutate(
+      { hidden_deals: nextHiddenDeals },
+      {
+        onError: (err) => {
+          setHideError(err instanceof Error ? err.message : "Could not update hidden deals");
+        },
+      }
+    );
+  };
+
+  const subscribeTelegramAlerts = () => {
+    setNotifyError(null);
+    updateTelegramSubscription.mutate(true, {
+      onError: (err) => {
+        setNotifyError(err instanceof Error ? err.message : "Could not turn on Telegram alerts");
+      },
+    });
+  };
 
   return (
     <div className={`${pageStyles.page} ${styles.page}`}>
@@ -190,6 +243,16 @@ const DealPage = () => {
       {error && (
         <div role="alert">
           Could not refresh this deal ({error}). The numbers below may be out of date.
+        </div>
+      )}
+      {hideError && (
+        <div className={pageStyles.errorBox} role="alert">
+          {hideError}
+        </div>
+      )}
+      {notifyError && (
+        <div className={pageStyles.errorBox} role="alert">
+          {notifyError}
         </div>
       )}
 
@@ -202,6 +265,25 @@ const DealPage = () => {
           Buy on <strong>{long}</strong>, sell on <strong>{short}</strong>
         </p>
       </header>
+
+      {isHidden && (
+        <div className={styles.hiddenBanner} role="status">
+          <span>This deal is hidden from your Deals list.</span>
+          <div className={styles.hiddenBannerActions}>
+            <button
+              type="button"
+              className={styles.hideButton}
+              disabled={updateMePreferences.isPending}
+              onClick={toggleHideDeal}
+            >
+              <Eye size={16} aria-hidden="true" /> Show this deal again
+            </button>
+            <Link to="/settings#hidden-deals" className={styles.manageLink}>
+              Manage hidden deals
+            </Link>
+          </div>
+        </div>
+      )}
 
       <section className={styles.hero} aria-label="Deal summary">
         <div className={styles.heroLabel}>Expected income</div>
@@ -230,16 +312,21 @@ const DealPage = () => {
         </div>
       )}
 
-      {reasons.length > 0 && (
+      {(reasons.length > 0 || readyLine) && (
         <section className={styles.card} aria-label="Reasons">
-          <h2 className={styles.cardTitle}>
-            {item.status === "blocked" ? "Why it is blocked" : "Why we are waiting"}
-          </h2>
-          <ul className={styles.reasons}>
-            {reasons.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
+          {reasons.length > 0 && (
+            <>
+              <h2 className={styles.cardTitle}>
+                {item.status === "blocked" ? "Why it is blocked" : "Why we are waiting"}
+              </h2>
+              <ul className={styles.reasons}>
+                {reasons.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {readyLine && <p className={styles.plain}>{readyLine}</p>}
         </section>
       )}
 
@@ -278,6 +365,30 @@ const DealPage = () => {
         </section>
       )}
 
+      {canPersistHide && !wrongCoin && (
+        <div className={styles.hideRow}>
+          <button
+            type="button"
+            className={styles.hideButton}
+            disabled={updateMePreferences.isPending}
+            onClick={toggleHideDeal}
+          >
+            {isHidden ? (
+              <>
+                <Eye size={16} aria-hidden="true" /> Show this deal again
+              </>
+            ) : (
+              <>
+                <EyeOff size={16} aria-hidden="true" /> Hide this deal
+              </>
+            )}
+          </button>
+          <Link to="/settings#hidden-deals" className={styles.manageLink}>
+            Manage hidden deals
+          </Link>
+        </div>
+      )}
+
       <details className={styles.expert}>
         <summary>Numbers for experts</summary>
         <dl className={styles.expertList}>
@@ -314,23 +425,79 @@ const DealPage = () => {
 
       <div className={styles.stickyAction}>
         {wrongCoin ? (
-          <p className={styles.blockedNote}>
-            Opening is turned off: this is probably not the same coin.
-          </p>
-        ) : item.status !== "ready" ? (
-          <p className={styles.waitNote}>
-            You can open this deal once it is Ready. The app keeps checking it.
-          </p>
-        ) : personalized ? (
-          <p className={styles.blockedNote}>
-            Opening is available only from the runtime feed. Turn off personal profile overrides
-            first.
-          </p>
+          <div className={styles.actionStack}>
+            <p className={styles.blockedNote}>
+              Opening is turned off: this is probably not the same coin.
+            </p>
+            {canPersistHide && (
+              <button
+                type="button"
+                className={styles.switchButton}
+                disabled={updateMePreferences.isPending}
+                onClick={toggleHideDeal}
+              >
+                {isHidden ? (
+                  <>
+                    <Eye size={16} aria-hidden="true" /> Show this deal again
+                  </>
+                ) : (
+                  <>
+                    <EyeOff size={16} aria-hidden="true" /> Hide this deal
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        ) : canNotifyInTelegram ? (
+          telegramSubscription.subscribed ? (
+            <div className={styles.notifyStatus} role="status">
+              <span>Telegram alerts are on — we will message you when deals turn ready.</span>
+              <Link to="/settings#notifications" className={styles.manageLink}>
+                Manage in Settings
+              </Link>
+            </div>
+          ) : (
+            <div className={styles.actionStack}>
+              <p className={styles.waitNote}>
+                Sends a Telegram message when deals turn ready.
+              </p>
+              <button
+                type="button"
+                className={styles.openButton}
+                disabled={updateTelegramSubscription.isPending}
+                onClick={subscribeTelegramAlerts}
+              >
+                <Bell size={16} aria-hidden="true" />{" "}
+                {updateTelegramSubscription.isPending ? "Turning on…" : "Notify me when ready"}
+              </button>
+            </div>
+          )
+        ) : item.status !== "ready" ? null : personalized ? (
+          <div className={styles.previewNotice}>
+            <p className={styles.blockedNote}>
+              This list is a preview. Open from the shared list.
+            </p>
+            <button
+              type="button"
+              className={styles.switchButton}
+              onClick={() => updateMePreferences.mutate({ preset: null, runbook_overrides: {} })}
+              disabled={updateMePreferences.isPending}
+            >
+              Use shared list
+            </button>
+          </div>
         ) : !openGate.allowed ? (
           <p className={styles.blockedNote}>{openGate.message}</p>
+        ) : testMode ? (
+          <>
+            <p className={styles.waitNote}>No real money is used</p>
+            <button type="button" className={styles.openButton} onClick={() => setOpening(item)}>
+              <Zap size={16} aria-hidden="true" /> Enter in test mode
+            </button>
+          </>
         ) : (
           <button type="button" className={styles.openButton} onClick={() => setOpening(item)}>
-            <Zap size={16} aria-hidden="true" /> Open position
+            <Zap size={16} aria-hidden="true" /> Enter with real money
           </button>
         )}
       </div>

@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import StatusPage from "./StatusPage";
 import { useStatus } from "../../hooks/useStatus";
 import { useConfig } from "../../hooks/useConfig";
@@ -61,6 +62,14 @@ const mockedUseStatus = vi.mocked(useStatus);
 const mockedUseConfig = vi.mocked(useConfig);
 const mockedUseNow = vi.mocked(useNow);
 
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <StatusPage />
+    </MemoryRouter>,
+  );
+}
+
 function makeStatus(overrides: Partial<StatusResponse> = {}): StatusResponse {
   return {
     uptime_s: 10,
@@ -98,7 +107,7 @@ describe("StatusPage", () => {
   });
 
   it("renders Recovery Health section when status is loaded", () => {
-    render(<StatusPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { level: 2, name: "Pipeline Diagnostics" })).toBeTruthy();
     expect(screen.getByText("Deep diagnostics mock")).toBeTruthy();
@@ -107,21 +116,21 @@ describe("StatusPage", () => {
   });
 
   it("renders the Market Data Sources section", () => {
-    render(<StatusPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { level: 2, name: "Market Data Sources" })).toBeTruthy();
     expect(screen.getByText("WS reliability mock")).toBeTruthy();
   });
 
   it("renders the Stop-Trading Latch section", () => {
-    render(<StatusPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { level: 2, name: "Stop-Trading Latch" })).toBeTruthy();
     expect(screen.getByText("Stop-trading latch mock")).toBeTruthy();
   });
 
   it("renders the Live Transport section", () => {
-    render(<StatusPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { level: 2, name: "Live Transport" })).toBeTruthy();
     expect(screen.getByText("Transport health mock")).toBeTruthy();
@@ -137,8 +146,62 @@ describe("StatusPage", () => {
       fetchedAt: Date.now(),
     });
 
-    render(<StatusPage />);
+    renderPage();
 
     expect(screen.getByText("not_attempted")).toBeTruthy();
+  });
+
+  it("leads with the health light and one to-do when fee data is missing", () => {
+    mockedUseStatus.mockReturnValue({
+      data: makeStatus({
+        screener_drop_counters: { missing_real_fee: 4 } as StatusResponse["screener_drop_counters"],
+      }),
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+      fetchedAt: Date.now(),
+    });
+
+    renderPage();
+
+    const headings = screen.getAllByRole("heading");
+    expect(headings[0].textContent).toBe("Health");
+    expect(headings[1].textContent).toBe("Everything is working");
+
+    const todo = screen.getByRole("list", { name: "To do" });
+    const rows = within(todo).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toMatch(/fee data is missing/i);
+
+    expect(screen.getByRole("link", { name: "My open deals" }).getAttribute("href")).toBe(
+      "/positions",
+    );
+
+    const experts = screen.getByText("For experts").closest("details");
+    expect(experts).toBeTruthy();
+    expect(within(experts as HTMLElement).getByText("Pipeline diagnostics mock")).toBeTruthy();
+    expect(within(experts as HTMLElement).getByText("Stop-trading latch mock")).toBeTruthy();
+    expect(within(experts as HTMLElement).getByText("Transport health mock")).toBeTruthy();
+    expect(within(experts as HTMLElement).queryByText("Exchange health mock")).toBeNull();
+  });
+
+  it("shows one to-do row when trading is turned off", () => {
+    mockedUseConfig.mockReturnValue({
+      data: { exec_enabled: false } as never,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    const rows = within(screen.getByRole("list", { name: "To do" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toBe("Opening is turned off in settings.");
+    expect(within(screen.getByText("For experts").closest("details") as HTMLElement).getByText(
+      "Runtime knobs mock",
+    )).toBeTruthy();
   });
 });

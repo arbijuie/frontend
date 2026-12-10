@@ -54,7 +54,7 @@ vi.mock("../../components/ProductModes/ProductModes", () => ({
           onApplyPreset({ key: "balanced", name: "Balanced", values: { min_score_bps: 8 } })
         }
       >
-        Apply Standard mode
+        Apply Balanced mode
       </button>
     </div>
   ),
@@ -157,7 +157,6 @@ function makeConfig(overrides: Partial<ConfigResponse> = {}): ConfigResponse {
     backtest_gate_min_total_pnl_bps: 0,
     backtest_gate_max_drawdown_bps: 50,
     durable_snapshots_enabled: true,
-    durable_snapshots_db_path: "data/market_snapshots.sqlite3",
     durable_snapshots_retention_days: 2,
     durable_snapshots_prune_interval_s: 300,
     durable_snapshots_recover_on_startup: true,
@@ -213,7 +212,7 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    const input = screen.getByLabelText("Min Score (bps)");
+    const input = screen.getByLabelText("Minimum expected profit (bps)");
     fireEvent.change(input, { target: { value: "9" } });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
@@ -279,7 +278,9 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getAllByLabelText("Min Score (bps)")[0], { target: { value: "9" } });
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
 
     await waitFor(() => {
@@ -383,7 +384,9 @@ describe("ConfigPage", () => {
     });
 
     const { rerender } = render(<ConfigPage />);
-    expect((screen.getAllByLabelText("Min Score (bps)")[0] as HTMLInputElement).value).toBe("5");
+    expect(
+      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
+    ).toBe("5");
 
     mockedUseConfig.mockReturnValue({
       data: makeConfig({ min_score_bps: 7 }),
@@ -401,7 +404,9 @@ describe("ConfigPage", () => {
     });
     rerender(<ConfigPage />);
 
-    expect((screen.getAllByLabelText("Min Score (bps)")[0] as HTMLInputElement).value).toBe("7");
+    expect(
+      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
+    ).toBe("7");
   });
 
   it("saves selected personal preset as profile base", async () => {
@@ -516,7 +521,9 @@ describe("ConfigPage", () => {
     render(<ConfigPage />);
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
-    expect((screen.getAllByLabelText("Min Score (bps)")[0] as HTMLInputElement).value).toBe("9");
+    expect(
+      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
+    ).toBe("9");
     fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
 
     await waitFor(() => {
@@ -643,12 +650,14 @@ describe("ConfigPage", () => {
 
     expect(screen.getByRole("button", { name: /preview changes \(0\)/i })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
 
     expect(screen.getByRole("button", { name: /preview changes \(1\)/i })).toBeTruthy();
   });
 
-  it("shows a diff preview with old/new values and the persist flag before saving", () => {
+  it("shows a diff preview with old/new values and plain save mode before saving", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -660,13 +669,15 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
     expect(screen.getByRole("dialog", { name: /preview config changes/i })).toBeTruthy();
     expect(screen.getByText("5")).toBeTruthy();
     expect(screen.getByText("9")).toBeTruthy();
-    expect(screen.getByText(/persist:/i).textContent).toContain("true");
+    expect(screen.getByText(/save mode:/i).textContent).toContain("On — save permanently");
   });
 
   it("reflects persist: false in the preview and in the submitted payload", async () => {
@@ -682,11 +693,13 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.click(screen.getByLabelText(/persist to \.env/i));
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.click(screen.getByLabelText(/save permanently to \.env/i));
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
-    expect(screen.getByText(/persist:/i).textContent).toContain("false");
+    expect(screen.getByText(/save mode:/i).textContent).toContain("Off — this session only");
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
 
@@ -711,7 +724,7 @@ describe("ConfigPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^balanced$/i }));
 
     expect(mutateAsync).not.toHaveBeenCalled();
-    const scoreInput = screen.getByLabelText("Min Score (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
     expect(scoreInput.value).toBe("8");
     expect(screen.getByRole("button", { name: /preview changes \(1\)/i })).toBeTruthy();
   });
@@ -728,7 +741,9 @@ describe("ConfigPage", () => {
 
     const { rerender } = render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
 
     mockedUseConfig.mockReturnValue({
       data: makeConfig({ min_score_bps: 7 }),
@@ -755,7 +770,9 @@ describe("ConfigPage", () => {
 
     const { rerender } = render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     mockedUseConfig.mockReturnValue({
       data: makeConfig({ min_score_bps: 7 }),
       error: null,
@@ -769,11 +786,11 @@ describe("ConfigPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
 
     expect(screen.queryByRole("alert")).toBeNull();
-    const scoreInput = screen.getByLabelText("Min Score (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
     expect(scoreInput.value).toBe("7");
   });
 
-  it("renders a checkbox for a boolean runbook field and submits its toggled value", async () => {
+  it("renders a checkbox for a boolean runbook field with On/Off copy and submits its toggled value", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(makeConfig());
     mockedUseConfig.mockReturnValue({
       data: makeConfig({
@@ -788,15 +805,15 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    const marginCheckbox = screen.getByLabelText(/require isolated margin/i) as HTMLInputElement;
+    const marginCheckbox = screen.getByLabelText(/use isolated margin only/i) as HTMLInputElement;
     expect(marginCheckbox.type).toBe("checkbox");
     expect(marginCheckbox.checked).toBe(true);
 
     fireEvent.click(marginCheckbox);
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
-    expect(screen.getByText("true")).toBeTruthy();
-    expect(screen.getByText("false")).toBeTruthy();
+    expect(screen.getByText("On")).toBeTruthy();
+    expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
 
@@ -820,13 +837,15 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "not-a-number" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
-    expect(screen.getByText(/invalid value for: min score \(bps\)/i)).toBeTruthy();
+    expect(
+      screen.getByText(/invalid value for: minimum expected profit \(bps\)/i)
+    ).toBeTruthy();
   });
 
   it("shows a hint instead of opening the preview when there are no changes to save", () => {
@@ -860,13 +879,15 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
     expect(mutateAsync).not.toHaveBeenCalled();
-    const scoreInput = screen.getByLabelText("Min Score (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
     expect(scoreInput.value).toBe("9");
   });
 
@@ -883,14 +904,16 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/network error/i)).toBeTruthy();
     });
-    const scoreInput = screen.getByLabelText("Min Score (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
     expect(scoreInput.value).toBe("9");
     expect(screen.getByRole("alert").textContent).toContain("Network error");
   });
@@ -907,11 +930,15 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     expect(screen.getByRole("dialog", { name: /preview config changes/i })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "11" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "11" },
+    });
 
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
   });
@@ -945,14 +972,16 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /preview changes/i }));
   });
 
-  it("keeps the help button out of a checkbox's accessible name", () => {
+  it("splits Basic fields from For experts and shows technical keys only under expert labels", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig({
         runbook_config_fields: ["min_score_bps", "allow_unknown_margin_mode"],
@@ -967,8 +996,18 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    expect(screen.getByRole("checkbox", { name: "Allow Unknown Margin Mode" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Help: Allow Unknown Margin Mode" })).toBeTruthy();
+    // Basic field has plain label and one-line help, no technical key clutter.
+    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)");
+    expect(scoreInput.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.queryByText("min_score_bps")).toBeNull();
+
+    // Expert field is tucked under "For experts" and shows technical key beneath plain label.
+    const expertSummary = screen.getByText(/for experts: advanced settings \(1\)/i);
+    fireEvent.click(expertSummary);
+    const checkbox = screen.getByRole("checkbox", { name: "Allow unknown margin mode" });
+    expect(checkbox).toBeTruthy();
+    expect(checkbox.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText("allow_unknown_margin_mode")).toBeTruthy();
   });
 
   it("announces the reset confirmation politely via role=status", () => {
@@ -983,7 +1022,9 @@ describe("ConfigPage", () => {
 
     render(<ConfigPage />);
 
-    fireEvent.change(screen.getByLabelText("Min Score (bps)"), { target: { value: "9" } });
+    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+      target: { value: "9" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
 
     expect(screen.getByRole("status").textContent).toBe("Draft reset to live config");
@@ -1036,11 +1077,11 @@ describe("ConfigPage", () => {
       return { configMutateAsync };
     }
 
-    it("titles the page Settings, like the menu item", () => {
+    it("titles the page Full config to distinguish it from short trader Settings", () => {
       renderWithProfile();
 
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Settings");
-      expect(document.title).toBe("Settings · Arbijuie");
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Full config");
+      expect(document.title).toBe("Full config · Arbijuie");
       expect(screen.queryByRole("heading", { level: 1, name: "Config" })).toBeNull();
     });
 
@@ -1061,7 +1102,7 @@ describe("ConfigPage", () => {
       const { configMutateAsync } = renderWithProfile({}, mutateAsync);
 
       expect(screen.getByTestId("modes-selected").textContent).toBe("none");
-      fireEvent.click(screen.getByRole("button", { name: "Apply Standard mode" }));
+      fireEvent.click(screen.getByRole("button", { name: "Apply Balanced mode" }));
 
       await waitFor(() => {
         expect(mutateAsync).toHaveBeenCalledWith({ preset: "balanced", runbook_overrides: {} });
@@ -1069,7 +1110,7 @@ describe("ConfigPage", () => {
       expect(configMutateAsync).not.toHaveBeenCalled();
       await waitFor(() => {
         expect(screen.getByRole("status").textContent).toBe(
-          "Standard mode applied to your Deals profile (preset balanced)"
+          "Balanced mode applied to your Deals profile (preset balanced)"
         );
       });
       expect(screen.getByTestId("modes-applying").textContent).toBe("idle");
@@ -1079,7 +1120,7 @@ describe("ConfigPage", () => {
       const mutateAsync = vi.fn().mockRejectedValue(new Error("preferences store unavailable"));
       renderWithProfile({}, mutateAsync);
 
-      fireEvent.click(screen.getByRole("button", { name: "Apply Standard mode" }));
+      fireEvent.click(screen.getByRole("button", { name: "Apply Balanced mode" }));
 
       await waitFor(() => {
         expect(screen.getByRole("alert").textContent).toBe(
@@ -1114,7 +1155,7 @@ describe("ConfigPage", () => {
 
       render(<ConfigPage />);
 
-      expect(screen.queryByRole("button", { name: "Apply Standard mode" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
       expect(screen.getByText(/loading your personal profile before the modes/i)).toBeTruthy();
     });
 
@@ -1142,7 +1183,7 @@ describe("ConfigPage", () => {
 
       render(<ConfigPage />);
 
-      expect(screen.queryByRole("button", { name: "Apply Standard mode" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
       expect(screen.getByText(/no mode can be applied right now/i)).toBeTruthy();
       expect(screen.getByRole("alert").textContent).toBe("Error: session expired");
     });

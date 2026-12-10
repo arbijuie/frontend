@@ -16,9 +16,9 @@ describe("product modes", () => {
 
   it("keeps the documented mode -> preset compatibility table", () => {
     expect(PRODUCT_MODES.map((mode) => [mode.label, mode.preset, mode.risk])).toEqual([
-      ["Steady", "conservative", "lower"],
-      ["Standard", "balanced", "moderate"],
-      ["Active", "aggressive", "higher"],
+      ["Careful", "conservative", "lower"],
+      ["Balanced", "balanced", "moderate"],
+      ["Bold", "aggressive", "higher"],
       ["Discovery", "exploratory", "highest"],
     ]);
   });

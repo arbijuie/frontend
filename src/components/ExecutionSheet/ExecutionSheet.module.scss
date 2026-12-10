@@ -239,6 +239,13 @@
   color: v.color(accent-text);
 }
 
+.practiceNote {
+  margin: v.space(2) 0 0;
+  text-align: center;
+  color: v.color(text-secondary);
+  font-size: v.font-size(sm);
+}
+
 .actions {
   display: flex;
   flex-direction: column;

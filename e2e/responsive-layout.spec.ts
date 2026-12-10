@@ -26,12 +26,19 @@ const PAGES: PageCase[] = [
     path: "/status",
     heading: "Health",
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Live Transport" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Exchange Health" })).toBeVisible();
+    },
+  },
+  {
+    path: "/settings",
+    heading: "Settings",
+    ready: async (page) => {
+      await expect(page.getByRole("heading", { name: "Style" })).toBeVisible();
     },
   },
   {
     path: "/config",
-    heading: "Settings",
+    heading: "Full config",
     ready: async (page) => {
       await expect(page.getByRole("heading", { name: "Custom Runbook Fields" })).toBeVisible();
     },
@@ -47,9 +54,9 @@ const PAGES: PageCase[] = [
   {
     path: "/automation",
     heading: "Auto",
-    // Decision-log Tabs sit below the fold; wait until they mount so a strip-scroll
-    // regression cannot race past the above-the-fold heading assertion.
+    // Expand decision-log Tabs to confirm the tab strip never introduces horizontal overflow.
     ready: async (page) => {
+      await page.getByText("Entry and exit decision logs").click();
       await expect(page.getByRole("tablist", { name: "Decision kind" })).toBeVisible();
     },
   },
@@ -62,9 +69,10 @@ const PAGES: PageCase[] = [
   },
   { path: "/learn/about", heading: "Product" },
   { path: "/learn/how-it-works", heading: "How it works" },
+  { path: "/learn/glossary", heading: "Glossary" },
   { path: "/learn/statistics", heading: "Statistics" },
   { path: "/learn/journal", heading: "Journal" },
-  { path: "/learn/onboarding", heading: "Onboarding" },
+  { path: "/learn/onboarding", heading: "Check connection" },
 ];
 
 interface Overflow {
@@ -159,11 +167,16 @@ test.describe("Responsive layout", () => {
         });
       }
 
-      test("Opportunities: filters and status tabs are above the fold", async ({ page }) => {
+      test("Opportunities: ready deals and expert filters disclosure are above the fold", async ({
+        page,
+      }) => {
         await page.goto("/");
-        await expect(page.getByText("AERO").first()).toBeVisible();
-        await expect(page.getByLabel("Filter deals by strategy")).toBeInViewport();
-        await expect(page.getByRole("group", { name: "Filter deals by status" })).toBeInViewport();
+        await expect(page.getByText("AERO").first()).toBeInViewport();
+        const summary = page.getByText("For experts: system numbers and controls");
+        await expect(summary).toBeInViewport();
+        await summary.click();
+        await expect(page.getByLabel("Filter deals by strategy")).toBeVisible();
+        await expect(page.getByRole("group", { name: "Filter deals by status" })).toBeVisible();
       });
     });
   }

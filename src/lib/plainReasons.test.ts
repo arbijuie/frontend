@@ -1,4 +1,4 @@
-import { plainCode, plainReason, plainReasons } from "./plainReasons";
+import { plainCode, plainReason, plainReasons, whatWouldMakeReady } from "./plainReasons";
 
 describe("plainReasons", () => {
   it("translates the missing fee code", () => {
@@ -24,6 +24,23 @@ describe("plainReasons", () => {
         { code: "real_fee_unavailable", message: "b" },
       ])
     ).toHaveLength(1);
+  });
+
+  it("builds one ready-when line from the plain reasons", () => {
+    expect(
+      whatWouldMakeReady([
+        { code: "score_below_min", message: "raw" },
+        { code: "execution_disabled", message: "raw" },
+      ])
+    ).toBe(
+      "What would make it ready: Income too small to enter; Trading is turned off in settings."
+    );
+  });
+
+  it("does not invent a cause when there are no reasons", () => {
+    expect(whatWouldMakeReady([])).toBe(
+      "What would make it ready: the checks on this deal passing."
+    );
   });
 });
 

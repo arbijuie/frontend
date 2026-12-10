@@ -55,19 +55,18 @@ Notes:
 Every page uses one layout (`OperatorLayout`) with a bottom menu of four items,
 so it fits on a phone and the menu is on every screen:
 
-- `Deals` (`/`): Ranked list of deals, ready deals first.
-- `Health` (`/status`): Traffic light for exchanges and data freshness, plus
-  diagnostics.
-- `Settings` (`/config`): Personal Deals profile and shared runtime settings.
-- `More` (`/more`): Every other screen, grouped as Learn and For experts. It
-  stays highlighted on the Learn pages (`/learn/*`) and on `/welcome`.
+- `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts").
+- `Health` (`/status`): Traffic light, trader to-do list, exchange health, and link to open deals; operator diagnostics, Live Transport, and Stop-Trading Latch live under "For experts".
+- `Settings` (`/settings`): Short trader settings (Style, Notifications, Language); full runbook config lives under More > For experts > Full config (`/config`).
+- `More` (`/more`): Settings shortcuts, Learn pages, and For experts tools. It stays highlighted on the Learn pages (`/learn/*`) and on `/welcome`.
 
 Groups under More:
 
-- Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`),
+- Settings: Style (`/settings#style`), Notifications (`/settings#notifications`), Language (`/settings#language`).
+- Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   About the app (`/learn/about`), Results so far (`/learn/statistics`),
-  Onboarding (`/learn/onboarding`).
-- For experts: Auto (`/automation`), My open deals (`/positions`), Backtest
+  Check connection (`/learn/onboarding`).
+- For experts: Full config (`/config`), Auto (`/automation`), My open deals (`/positions`), Backtest
   (`/backtest`), Pre-trade check (`/execution/preflight`), System logs
   (`/operations`). Auto and positions stay under More while execution is
   latched off.
@@ -96,17 +95,21 @@ Routes are in [frontend/src/App.tsx](src/App.tsx):
   and "Close position" (see "Closing a position"). The Positions tab in
   `/operations` shows similar data for operators; `/positions` is the trader
   view.
-- `/welcome` Getting started (More > Learn): four short screens explaining how deals work and
-  how to read them. Finishing or skipping marks the welcome guide as completed
-  in the user's profile (with localStorage fallback when the profile API is
-  unavailable).
-- `/status` Health. Its Stop-Trading Latch card reads `GET /risk/stop-trading`:
-  running or stopped, the latched triggers, and the recovery gate (cooldown,
-  health checks, manual acknowledgment). When a critical stop needs a manual
-  acknowledgment, the card takes a reason, shows what the acknowledgment will
-  do in an explicit review step, and only then sends
-  `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/config` Settings: split between personal Deals profile overrides
+- `/welcome` Getting started (More > Learn): three short screens (what the app does, three risks,
+  and a style choice with live/test posture read from `/config`). Signed-in profiles that have not
+  finished Welcome are redirected here from `/` and `/deals/*`; an authenticated save failure stays
+  on Welcome with an error alert rather than falling back to localStorage. Existing custom Config
+  overrides are preserved unless the user selects a new style.
+- `/status` Health: leads with the traffic light, trader to-do list, Exchange Health, and a link to
+  `My open deals`. Operator panels — including Runtime Knobs, Pipeline Diagnostics, Live Transport,
+  and the Stop-Trading Latch card — live inside the collapsed **For experts** section. The
+  Stop-Trading Latch card reads `GET /risk/stop-trading`: running or stopped, the latched triggers,
+  and the recovery gate (cooldown, health checks, manual acknowledgment). When a critical stop needs
+  a manual acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and
+  submit `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
+- `/settings` Settings: short trader settings (Style via `PATCH /me/preferences`, Notifications
+  status, and Language).
+- `/config` Full config (More > For experts): split between personal Deals profile overrides
   ("My Deals Profile", applied
   only to that user's feed; supports preset base + manual overrides) and
   shared runtime/operator settings. Runtime-based personal profiles inherit the
@@ -120,9 +123,11 @@ Routes are in [frontend/src/App.tsx](src/App.tsx):
   the history gate) and `Survival` (READY-episode survival and the persistence
   forecast) tabs.
 - `/execution/preflight` Pre-trade check (More > For experts).
-- `/automation` Auto (More > For experts) shows the entry and exit evaluator
-  decision logs with a page-size control, separate from the operator control
-  log.
+- `/automation` Auto (More > For experts) provides one combined trader switch (`POST /automation/controls`
+  with `target="all"`), a Test / Real money posture indicator (with an explicit confirmation sheet
+  before arming live automation), key limits, active blockers, and the collapsed **Entry and exit
+  decision logs** (evaluator decision logs with a page-size control plus the operator control log).
+  The switch stays active and pauseable whenever either auto-entry or auto-exit is running.
 - `/operations` System logs (More > For experts) has one tab per operator
   surface, kept in the URL as `?tab=`: `actions` (open/close with an explicit confirmation
   step and the attempt timeline), `positions` (open pairs, venue accounts,
@@ -141,6 +146,7 @@ Learn pages (under the same layout, so the bottom menu stays):
 - `/learn/how-it-works` explains the pipeline, the READY/WATCHING/BLOCKED
   verdicts (each links to Deals with that status), and the costs taken off the
   edge (static, no API calls).
+- `/learn/glossary` Glossary: renders plain-English deal check phrases directly from `plainReasons.ts` (static, no API calls).
 - `/learn/statistics` and `/learn/journal` show live aggregates and daily
   history from the read-only `/public/*` projections, and explain
   closed-channel, rate-limit and network failures. Cards and rows on Statistics
@@ -148,7 +154,7 @@ Learn pages (under the same layout, so the bottom menu stays):
   backtest capture is on.
 - `/learn/onboarding` is the guided 3-step technical check (prerequisites,
   public access and venue connectivity, first runtime signal); its checks only
-  read `GET /healthz`, `/public/status` and `/public/opportunities`. Steps
+  read `GET /liveness`, `/public/status` and `/public/opportunities`. Steps
   already reached can be selected again. It is not the Getting started guide
   for traders, which is `/welcome`. When step 3 reaches "passed", onboarding
   completion is recorded in the user's profile.
@@ -286,7 +292,7 @@ Primary suites:
 Read-only guard: the Statistics, Journal and Onboarding specs
 ([e2e/public-pages.spec.ts](e2e/public-pages.spec.ts),
 [e2e/onboarding.spec.ts](e2e/onboarding.spec.ts)) record every API request.
-Public reads must stay on the allowlist (`/healthz`, `/public/status`,
+Public reads must stay on the allowlist (`/liveness`, `/public/status`,
 `/public/opportunities`, `/public/correlation`, `/public/journal`); everything
 else must be a GET, apart from the WebSocket ticket request of the shell
 (`POST /ws/auth-ticket`).

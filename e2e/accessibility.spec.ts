@@ -108,6 +108,7 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
 
   test("Health: full page with diagnostics and live transport", async ({ page }) => {
     await page.goto("/status");
+    await page.getByText("For experts", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Live Transport" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pipeline Diagnostics", exact: true })
@@ -127,6 +128,7 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
       })
     );
     await page.goto("/status");
+    await page.getByText("For experts", { exact: true }).click();
     await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
     await page
       .getByLabel("Acknowledgment reason (what you checked or fixed)")
@@ -136,15 +138,17 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Config: editor with fields", async ({ page }) => {
+  test("Config: editor with Basic and expanded For experts fields", async ({ page }) => {
     await page.goto("/config");
+    await expect(page.getByRole("heading", { level: 1, name: "Full config" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Custom Runbook Fields" })).toBeVisible();
+    await page.getByText(/For experts: advanced settings/i).last().click();
     await expectNoSeriousViolations(page);
   });
 
   test("Config: diff preview dialog is open", async ({ page }) => {
     await page.goto("/config");
-    await page.getByLabel("Min Score (bps)", { exact: true }).fill("9");
+    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
     await page.getByRole("button", { name: /preview changes/i }).click();
     await expect(page.getByRole("dialog", { name: /preview config changes/i })).toBeVisible();
     await expectNoSeriousViolations(page);
@@ -211,6 +215,8 @@ test.describe("Accessibility baseline (trader screens)", () => {
   });
 
   const TRADER_PAGES = [
+    { path: "/settings", name: "Trader settings" },
+    { path: "/learn/glossary", name: "Glossary" },
     { path: "/positions", name: "Positions" },
     { path: "/more", name: "More" },
     { path: "/welcome", name: "Welcome" },
@@ -234,7 +240,7 @@ test.describe("Accessibility baseline (trader screens)", () => {
     await mockApi(page, { allowOpenTrades: true });
     await page.goto("/");
     await openTradeButton(page, "AERO", "hyperliquid", "lighter").click();
-    await expect(page.getByRole("dialog", { name: "Open Arbitrage Position" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Enter in test mode" })).toBeVisible();
     await expectNoSeriousViolations(page);
   });
 

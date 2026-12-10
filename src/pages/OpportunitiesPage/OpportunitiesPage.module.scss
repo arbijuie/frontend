@@ -164,3 +164,31 @@
   font-size: v.font-size(sm);
   color: v.color(text-secondary);
 }
+
+.notifyButton {
+  @include v.button(primary);
+}
+
+.notifyStatus {
+  margin: 0;
+  font-size: v.font-size(sm);
+  color: v.color(text);
+}
+
+.notifyLink {
+  color: v.color(accent-text);
+  font-size: v.font-size(sm);
+  font-weight: v.font-weight(semibold);
+  text-decoration: none;
+}
+
+.hiddenNote {
+  margin-top: v.space(3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: v.space(2);
+  font-size: v.font-size(xs);
+  color: v.color(text-secondary);
+}

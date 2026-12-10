@@ -17,6 +17,8 @@ import StatisticsPage from "./pages/StatisticsPage/StatisticsPage";
 import JournalPage from "./pages/JournalPage/JournalPage";
 import OnboardingPage from "./pages/OnboardingPage/OnboardingPage";
 import HowItWorksPage from "./pages/HowItWorksPage/HowItWorksPage";
+import TraderSettingsPage from "./pages/TraderSettingsPage/TraderSettingsPage";
+import GlossaryPage from "./pages/GlossaryPage/GlossaryPage";
 import OperatorLayout from "./layouts/OperatorLayout";
 import HistoryPositionProvider from "./components/HistoryPositionProvider/HistoryPositionProvider";
 import TelegramBackButtonBridge from "./components/TelegramBackButtonBridge/TelegramBackButtonBridge";
@@ -59,7 +61,9 @@ export function AppShell() {
           <Route path="/learn/about" element={<ProductPage />} />
           <Route path="/learn/statistics" element={<StatisticsPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
+          <Route path="/learn/glossary" element={<GlossaryPage />} />
           <Route path="/learn/journal" element={<JournalPage />} />
+          <Route path="/settings" element={<TraderSettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

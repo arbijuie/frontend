@@ -118,7 +118,7 @@ describe("StatisticsPage", () => {
     expect(screen.getByText("1 on REST fallback")).toBeTruthy();
   });
 
-  it("shows the screening funnel and held-back counts", () => {
+  it("shows the screening funnel without treating reason rows as deals", () => {
     renderPage();
 
     const funnel = within(screen.getByRole("list", { name: "Screening funnel" }));
@@ -128,21 +128,65 @@ describe("StatisticsPage", () => {
       "Validated12",
       "Ready2",
     ]);
-    expect(screen.getByText(/7 watching, 3 blocked/)).toBeTruthy();
+    expect(screen.queryByText(/7 watching, 3 blocked/)).toBeNull();
+    expect(screen.queryByText(/Held back by a rule/)).toBeNull();
   });
 
   it("grades current routes and names the most common reasons in plain language", () => {
     renderPage();
 
-    const decision = within(screen.getByRole("list", { name: "Routes by decision" }));
+    const decision = within(screen.getByRole("list", { name: "Deals by decision" }));
     expect(decision.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Ready1 33%",
       "Watching1 33%",
       "Blocked1 33%",
     ]);
-    const reasons = within(screen.getByRole("list", { name: "Most common reasons" }));
+    const reasons = within(screen.getByRole("list", { name: "Common reasons" }));
     expect(reasons.getByText("Market data is stale")).toBeTruthy();
     expect(reasons.getByText("Edge has not persisted long enough")).toBeTruthy();
+    expect(reasons.getAllByText("1 mention")).toHaveLength(2);
+  });
+
+  it("counts deals in the payload, not reason rows", () => {
+    mockedOpportunities.mockReturnValue(
+      result({
+        count: 99,
+        ready_count: 99,
+        updated_at: null,
+        opportunities: [
+          opportunity("ready"),
+          opportunity("watching", {
+            reasons: [
+              { code: "persistence_insufficient", severity: "watching" },
+              { code: "funding_flips", severity: "watching" },
+            ],
+          }),
+          opportunity("blocked", {
+            reasons: [
+              { code: "stale_data", severity: "blocked" },
+              { code: "real_fee_unavailable", severity: "blocked" },
+            ],
+          }),
+        ],
+      })
+    );
+    renderPage();
+
+    const headline = screen.getByText("3 deals: 1 ready, 1 watching, 1 blocked.");
+    const numbers = headline.textContent?.match(/\d+/g)?.map(Number) ?? [];
+    expect(numbers[1] + numbers[2] + numbers[3]).toBe(numbers[0]);
+    expect(numbers[0]).toBe(3);
+
+    const decision = within(screen.getByRole("list", { name: "Deals by decision" }));
+    expect(decision.getByRole("link", { name: /^Ready, 1\./ })).toBeTruthy();
+    expect(decision.getByRole("link", { name: /^Watching, 1\./ })).toBeTruthy();
+    expect(decision.getByRole("link", { name: /^Blocked, 1\./ })).toBeTruthy();
+
+    const reasons = within(screen.getByRole("list", { name: "Common reasons" }));
+    expect(reasons.getAllByText("1 mention")).toHaveLength(4);
+    expect(screen.queryByText(/7 watching/)).toBeNull();
+    expect(screen.queryByText(/3 blocked/)).toBeNull();
+    expect(screen.queryByText(/^99/)).toBeNull();
   });
 
   it("summarises correlated pairs", () => {
@@ -171,7 +215,7 @@ describe("StatisticsPage", () => {
   it("links the cards, venues, decision bars and reasons to Deals and Health", () => {
     renderPage();
 
-    expect(screen.getByRole("link", { name: /^Routes screened now/ }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /^Deals in this list/ }).getAttribute("href")).toBe(
       "/"
     );
     expect(screen.getByRole("link", { name: /^Ready after validation/ }).getAttribute("href")).toBe(

@@ -5,9 +5,10 @@ import { mockApi } from "./fixtures/mockApi";
 const LEARN_PAGES = [
   { path: "/learn/about", name: "Product" },
   { path: "/learn/how-it-works", name: "How it works" },
+  { path: "/learn/glossary", name: "Glossary" },
   { path: "/learn/statistics", name: "Statistics" },
   { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Onboarding" },
+  { path: "/learn/onboarding", name: "Check connection" },
 ];
 
 const REDIRECTS = [
@@ -15,7 +16,7 @@ const REDIRECTS = [
   { from: "/how-it-works", to: "/learn/how-it-works", name: "How it works" },
   { from: "/statistics", to: "/learn/statistics", name: "Statistics" },
   { from: "/journal", to: "/learn/journal", name: "Journal" },
-  { from: "/onboarding", to: "/learn/onboarding", name: "Onboarding" },
+  { from: "/onboarding", to: "/learn/onboarding", name: "Check connection" },
 ];
 
 test.describe("Learn pages under the operator layout", () => {
@@ -75,12 +76,12 @@ test.describe("Learn pages under the operator layout", () => {
     await expect(page.getByRole("main")).toBeFocused();
   });
 
-  test("More opens Onboarding from the menu", async ({ page }) => {
+  test("More opens Check connection from the menu", async ({ page }) => {
     await page.goto("/more");
-    await page.getByRole("link", { name: /^Onboarding/ }).click();
+    await page.getByRole("link", { name: /^Check connection/ }).click();
 
     await expect(page).toHaveURL(/\/learn\/onboarding$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Onboarding" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Check connection" })).toBeVisible();
   });
 });
 

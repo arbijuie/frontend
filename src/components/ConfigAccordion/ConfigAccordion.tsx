@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ConfigResponse } from "../../api/types";
+import { fieldLabel } from "../../lib/settingsLabels";
 import ConfigSection from "../ConfigSection/ConfigSection";
 import ConfigRow from "../ConfigRow/ConfigRow";
 
@@ -8,7 +9,7 @@ interface ConfigAccordionProps {
 }
 
 const ConfigAccordion = ({ config }: ConfigAccordionProps) => {
-  const [openSections, setOpenSections] = useState<Set<string>>(new Set(["Screener Filters"]));
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set(["Deal Filters"]));
 
   const toggleSection = (name: string) => {
     setOpenSections((prev) => {
@@ -25,23 +26,39 @@ const ConfigAccordion = ({ config }: ConfigAccordionProps) => {
   return (
     <div>
       <ConfigSection
-        title="Screener Filters"
-        isOpen={openSections.has("Screener Filters")}
-        onToggle={() => toggleSection("Screener Filters")}
+        title="Deal Filters"
+        isOpen={openSections.has("Deal Filters")}
+        onToggle={() => toggleSection("Deal Filters")}
       >
-        <ConfigRow label="Min Score" value={config.min_score_bps} unit="bps" />
-        <ConfigRow label="Min Volume 24h" value={config.min_volume_24h} prefix="$" />
-        <ConfigRow label="Min Open Interest" value={config.min_open_interest} prefix="$" />
-        <ConfigRow label="Min Persistence" value={config.min_persistence_hours} unit="h" />
+        <ConfigRow label={fieldLabel("min_score_bps")} value={config.min_score_bps} unit="bps" />
+        <ConfigRow label={fieldLabel("min_volume_24h")} value={config.min_volume_24h} prefix="$" />
+        <ConfigRow
+          label={fieldLabel("min_open_interest")}
+          value={config.min_open_interest}
+          prefix="$"
+        />
+        <ConfigRow
+          label={fieldLabel("min_persistence_hours")}
+          value={config.min_persistence_hours}
+          unit="h"
+        />
       </ConfigSection>
 
       <ConfigSection
-        title="Anti-Churn"
-        isOpen={openSections.has("Anti-Churn")}
-        onToggle={() => toggleSection("Anti-Churn")}
+        title="Switch Cooldown (Anti-Churn)"
+        isOpen={openSections.has("Switch Cooldown (Anti-Churn)")}
+        onToggle={() => toggleSection("Switch Cooldown (Anti-Churn)")}
       >
-        <ConfigRow label="Cooldown" value={config.anti_churn_cooldown_s} unit="s" />
-        <ConfigRow label="Score Multiplier" value={config.anti_churn_score_multiplier} unit="×" />
+        <ConfigRow
+          label={fieldLabel("anti_churn_cooldown_s")}
+          value={config.anti_churn_cooldown_s}
+          unit="s"
+        />
+        <ConfigRow
+          label={fieldLabel("anti_churn_score_multiplier")}
+          value={config.anti_churn_score_multiplier}
+          unit="×"
+        />
       </ConfigSection>
 
       <ConfigSection
@@ -50,7 +67,7 @@ const ConfigAccordion = ({ config }: ConfigAccordionProps) => {
         onToggle={() => toggleSection("Fees")}
       >
         <ConfigRow
-          label="Hyperliquid Wallet (fee lookup)"
+          label="Hyperliquid wallet (fee lookup)"
           value={
             config.hl_wallet_configured
               ? config.hl_wallet_address || "configured"
@@ -58,147 +75,194 @@ const ConfigAccordion = ({ config }: ConfigAccordionProps) => {
           }
         />
         <ConfigRow
-          label="Hyperliquid Taker Fee (per side)"
+          label="Hyperliquid taker fee (per side)"
           value={config.hl_taker_fee_per_side}
           unit="%"
         />
         <ConfigRow
-          label="Hyperliquid Maker Fee (per side)"
+          label="Hyperliquid maker fee (per side)"
           value={config.hl_maker_fee_per_side}
           unit="%"
         />
         <ConfigRow
-          label="Lighter Taker Fee (fallback, per side)"
+          label="Lighter taker fee (fallback, per side)"
           value={config.lighter_taker_fee_per_side}
           unit="%"
         />
         <ConfigRow
-          label="Lighter Maker Fee (per side)"
+          label="Lighter maker fee (per side)"
           value={config.lighter_maker_fee_per_side}
           unit="%"
         />
       </ConfigSection>
 
       <ConfigSection
-        title="Screener Venues"
-        isOpen={openSections.has("Screener Venues")}
-        onToggle={() => toggleSection("Screener Venues")}
+        title="Active Exchanges"
+        isOpen={openSections.has("Active Exchanges")}
+        onToggle={() => toggleSection("Active Exchanges")}
       >
         <ConfigRow
-          label="Ranking / enrichment venues"
+          label="Exchanges paired for deals"
           value={config.screener_active_venues || "all supported exchanges"}
         />
-        <ConfigRow label="HL WS book coins" value={config.hl_ws_book_max_coins} />
-        <ConfigRow label="HL book concurrency" value={config.screener_hl_book_concurrency} />
+        <ConfigRow label="Hyperliquid live book coins" value={config.hl_ws_book_max_coins} />
         <ConfigRow
-          label="Book fetch budget"
+          label="Hyperliquid book parallel requests"
+          value={config.screener_hl_book_concurrency}
+        />
+        <ConfigRow
+          label="Order book fetch budget"
           value={config.screener_book_fetch_budget_s}
           unit="s"
         />
       </ConfigSection>
 
       <ConfigSection
-        title="Scoring Model"
-        isOpen={openSections.has("Scoring Model")}
-        onToggle={() => toggleSection("Scoring Model")}
+        title="Scoring & Risk Limits"
+        isOpen={openSections.has("Scoring & Risk Limits")}
+        onToggle={() => toggleSection("Scoring & Risk Limits")}
       >
-        <ConfigRow label="Expected Hold" value={config.expected_hold_hours} unit="h" />
-        <ConfigRow label="Basis Weight" value={config.basis_weight} />
-        <ConfigRow label="Basis Bonus Cap" value={config.basis_bonus_cap_bps} unit="bps" />
         <ConfigRow
-          label="Basis Divergence Threshold"
+          label={fieldLabel("expected_hold_hours")}
+          value={config.expected_hold_hours}
+          unit="h"
+        />
+        <ConfigRow label={fieldLabel("basis_weight")} value={config.basis_weight} />
+        <ConfigRow
+          label={fieldLabel("basis_bonus_cap_bps")}
+          value={config.basis_bonus_cap_bps}
+          unit="bps"
+        />
+        <ConfigRow
+          label={fieldLabel("basis_divergence_threshold_bps")}
           value={config.basis_divergence_threshold_bps}
           unit="bps"
         />
         <ConfigRow
-          label="Max Basis Divergence"
+          label={fieldLabel("max_basis_divergence_hours")}
           value={config.max_basis_divergence_hours}
           unit="h"
         />
         <ConfigRow
-          label="Basis Expansion Penalty"
+          label={fieldLabel("basis_expansion_penalty_bps_per_hour")}
           value={config.basis_expansion_penalty_bps_per_hour}
           unit="bps/h"
         />
         <ConfigRow
-          label="Hold Window Instability Scale"
+          label={fieldLabel("hold_window_instability_scale")}
           value={config.hold_window_instability_scale}
         />
-        <ConfigRow label="Liquidity Weight" value={config.liquidity_weight} />
-        <ConfigRow label="Timing Penalty" value={config.timing_penalty_bps_per_hour} unit="bps/h" />
+        <ConfigRow label="Liquidity weight" value={config.liquidity_weight} />
+        <ConfigRow label="Timing penalty" value={config.timing_penalty_bps_per_hour} unit="bps/h" />
         <ConfigRow
-          label="Max Funding Timing Asymmetry"
+          label="Max payout timing gap"
           value={config.max_funding_timing_asymmetry_hours}
           unit="h"
         />
-        <ConfigRow label="Max Basis" value={config.max_basis_bps} unit="bps" />
+        <ConfigRow label="Max price gap" value={config.max_basis_bps} unit="bps" />
         <ConfigRow
-          label="Max Basis Trend"
+          label="Max price gap move per tick"
           value={config.max_basis_trend_bps_per_tick}
           unit="bps/tick"
         />
-        <ConfigRow label="Max Funding Diff APR" value={config.max_reasonable_apr} unit="%" />
-        <ConfigRow label="Max Entry ADL Level" value={config.max_entry_adl_level} unit="/5" />
-        <ConfigRow label="Require Isolated Margin" value={config.require_isolated_margin} />
-        <ConfigRow label="Allow Unknown Margin Mode" value={config.allow_unknown_margin_mode} />
-        <ConfigRow label="Correlation Threshold" value={config.correlation_threshold} />
-        <ConfigRow label="Max Correlated Positions" value={config.max_correlated_positions} />
-        <ConfigRow label="Correlation Window" value={config.correlation_window_hours} unit="h" />
-        <ConfigRow label="Correlation Bucket" value={config.correlation_bucket_s} unit="s" />
-        <ConfigRow label="Correlation Min Samples" value={config.correlation_min_samples} />
+        <ConfigRow
+          label={fieldLabel("max_reasonable_apr")}
+          value={config.max_reasonable_apr}
+          unit="%"
+        />
+        <ConfigRow
+          label={fieldLabel("max_entry_adl_level")}
+          value={config.max_entry_adl_level}
+          unit="/5"
+        />
+        <ConfigRow
+          label={fieldLabel("require_isolated_margin")}
+          value={config.require_isolated_margin}
+        />
+        <ConfigRow
+          label={fieldLabel("allow_unknown_margin_mode")}
+          value={config.allow_unknown_margin_mode}
+        />
+        <ConfigRow
+          label={fieldLabel("correlation_threshold")}
+          value={config.correlation_threshold}
+        />
+        <ConfigRow
+          label={fieldLabel("max_correlated_positions")}
+          value={config.max_correlated_positions}
+        />
+        <ConfigRow label="Correlation lookback window" value={config.correlation_window_hours} unit="h" />
+        <ConfigRow label="Correlation bucket size" value={config.correlation_bucket_s} unit="s" />
+        <ConfigRow label="Correlation minimum samples" value={config.correlation_min_samples} />
       </ConfigSection>
 
       <ConfigSection
-        title="Runtime"
-        isOpen={openSections.has("Runtime")}
-        onToggle={() => toggleSection("Runtime")}
-      >
-        <ConfigRow label="Default Order Size" value={config.default_order_size_usd} prefix="$" />
-        <ConfigRow label="Max Entry Slippage" value={config.max_entry_slippage_bps} unit="bps" />
-        <ConfigRow label="Min Depth Quality" value={config.min_depth_quality} />
-        <ConfigRow label="Portfolio" value={config.portfolio_usd} prefix="$" />
-        <ConfigRow label="Max Position Pct" value={config.max_position_pct} />
-        <ConfigRow label="Max Volume Fraction" value={config.max_volume_fraction} />
-        <ConfigRow label="Loop Interval" value={config.loop_interval_s} unit="s" />
-        <ConfigRow label="Stale Data Threshold" value={config.stale_data_s} unit="s" />
-      </ConfigSection>
-
-      <ConfigSection
-        title="Execution Safety Contract"
-        isOpen={openSections.has("Execution Safety Contract")}
-        onToggle={() => toggleSection("Execution Safety Contract")}
+        title="Order Sizing & Refresh"
+        isOpen={openSections.has("Order Sizing & Refresh")}
+        onToggle={() => toggleSection("Order Sizing & Refresh")}
       >
         <ConfigRow
-          label="Active Exchanges"
+          label={fieldLabel("default_order_size_usd")}
+          value={config.default_order_size_usd}
+          prefix="$"
+        />
+        <ConfigRow
+          label={fieldLabel("max_entry_slippage_bps")}
+          value={config.max_entry_slippage_bps}
+          unit="bps"
+        />
+        <ConfigRow label="Minimum order book depth tier" value={config.min_depth_quality} />
+        <ConfigRow label={fieldLabel("portfolio_usd")} value={config.portfolio_usd} prefix="$" />
+        <ConfigRow label={fieldLabel("max_position_pct")} value={config.max_position_pct} />
+        <ConfigRow label={fieldLabel("max_volume_fraction")} value={config.max_volume_fraction} />
+        <ConfigRow label="Scan interval" value={config.loop_interval_s} unit="s" />
+        <ConfigRow label={fieldLabel("stale_data_s")} value={config.stale_data_s} unit="s" />
+      </ConfigSection>
+
+      <ConfigSection
+        title="Trading Safety Limits"
+        isOpen={openSections.has("Trading Safety Limits")}
+        onToggle={() => toggleSection("Trading Safety Limits")}
+      >
+        <ConfigRow
+          label="Active exchanges"
           value={(config.active_exchanges ?? []).join(", ") || "—"}
         />
-        <ConfigRow label="Execution Enabled" value={config.exec_enabled} />
-        <ConfigRow label="Dry Run" value={config.exec_dry_run} />
-        <ConfigRow label="Leg Retry Attempts" value={config.exec_leg_retry_attempts} />
-        <ConfigRow label="Leg Retry Interval" value={config.exec_leg_retry_interval_s} unit="s" />
+        <ConfigRow label="Trading enabled" value={config.exec_enabled} />
+        <ConfigRow label="Test mode (no real money)" value={config.exec_dry_run} />
+        <ConfigRow label="Second-leg retry attempts" value={config.exec_leg_retry_attempts} />
         <ConfigRow
-          label="Stop on Consecutive Rollbacks"
+          label="Second-leg retry delay"
+          value={config.exec_leg_retry_interval_s}
+          unit="s"
+        />
+        <ConfigRow
+          label="Pause after failed rollbacks"
           value={config.exec_stop_on_consecutive_rollbacks}
         />
         <ConfigRow
-          label="Stop on API Errors (per window)"
+          label="Pause after exchange errors"
           value={config.exec_stop_on_api_errors_per_window}
         />
-        <ConfigRow label="API Error Window" value={config.exec_api_error_window_s} unit="s" />
+        <ConfigRow label="Error counting window" value={config.exec_api_error_window_s} unit="s" />
         <ConfigRow
-          label="Stop on Median Slippage"
+          label="Pause on median slippage"
           value={config.exec_stop_on_median_slippage_bps}
           unit="bps"
         />
-        <ConfigRow label="Slippage Sample Size" value={config.exec_slippage_sample_size} />
-        <ConfigRow label="Stop on Stale Data" value={config.exec_stop_on_stale_data_s} unit="s" />
-        <ConfigRow label="Margin Alert" value={config.exec_margin_alert_pct} unit="%" />
-        <ConfigRow label="Margin Force Close" value={config.exec_margin_force_close_pct} unit="%" />
-        <ConfigRow label="ADL Warn Quantile" value={config.exec_adl_warn_quantile} />
-        <ConfigRow label="ADL Critical Quantile" value={config.exec_adl_critical_quantile} />
-        <ConfigRow label="Recovery Cooldown" value={config.exec_recovery_cooldown_s} unit="s" />
+        <ConfigRow label="Slippage sample count" value={config.exec_slippage_sample_size} />
+        <ConfigRow label="Pause on stale feed" value={config.exec_stop_on_stale_data_s} unit="s" />
+        <ConfigRow label="Low margin warning" value={config.exec_margin_alert_pct} unit="%" />
         <ConfigRow
-          label="Recovery Requires Manual Ack"
+          label="Emergency close margin"
+          value={config.exec_margin_force_close_pct}
+          unit="%"
+        />
+        <ConfigRow label="ADL warning level" value={config.exec_adl_warn_quantile} />
+        <ConfigRow label="ADL critical level" value={config.exec_adl_critical_quantile} />
+        <ConfigRow label="Recovery wait time" value={config.exec_recovery_cooldown_s} unit="s" />
+        <ConfigRow
+          label="Require manual confirmation to resume"
           value={config.exec_recovery_require_manual_ack}
         />
       </ConfigSection>

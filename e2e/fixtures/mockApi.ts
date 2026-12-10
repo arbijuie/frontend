@@ -10,7 +10,7 @@ import {
   replayMetrics,
 } from "./a11yData";
 import {
-  healthz,
+  liveness,
   publicCorrelation,
   publicJournal,
   publicOpportunities,
@@ -65,6 +65,7 @@ const automationOverview = {
     guardrail_entry_blocks: [],
     guardrail_last_evaluated_at: null,
     open_positions: 0,
+    can_arm_live_entry: false,
   },
   recent_entries: [],
   recent_exits: [],
@@ -83,15 +84,111 @@ interface MockApiOptions {
    * Default fixtures keep execution latched off (MVP live posture).
    */
   allowOpenTrades?: boolean;
+  /** When true, /me/preferences and /automation allow arming live auto-entry (#878). */
+  canArmLiveEntry?: boolean;
+  /** When true, /notifications/telegram/subscriptions/me allows managing alerts (#875). */
+  telegramAlertsAvailable?: boolean;
+  /** Initial subscription state when telegramAlertsAvailable is true. */
+  telegramSubscribed?: boolean;
 }
 
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
+  const configFixture = JSON.parse(readFileSync(resolve(CONFIG_FIXTURE_PATH), "utf8")) as Record<
+    string,
+    unknown
+  >;
+  const preferencesState: {
+    selected_preset: string | null;
+    runbook_overrides: Record<string, unknown>;
+    tutorial: {
+      welcome_hint_dismissed: boolean;
+      welcome_completed: boolean;
+      onboarding_completed: boolean;
+    };
+    hidden_deals: string[];
+  } = {
+    selected_preset: null,
+    runbook_overrides: {},
+    tutorial: {
+      welcome_hint_dismissed: false,
+      welcome_completed: true,
+      onboarding_completed: false,
+    },
+    hidden_deals: [],
+  };
+  let telegramSubscribed = Boolean(options.telegramSubscribed);
+
   await page.route(`${API}/**`, async (route) => {
     const { pathname } = new URL(route.request().url());
+    const method = route.request().method();
     const json = (body: unknown, status = 200) =>
       route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
     if (pathname === "/opportunities") return json(opportunitiesSnapshot);
+    if (pathname === "/me/preferences") {
+      if (method === "PATCH") {
+        const body = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
+        if ("preset" in body) {
+          preferencesState.selected_preset = (body.preset as string | null) ?? null;
+        }
+        if ("runbook_overrides" in body && body.runbook_overrides) {
+          preferencesState.runbook_overrides = body.runbook_overrides as Record<string, unknown>;
+        }
+        if ("hidden_deals" in body && Array.isArray(body.hidden_deals)) {
+          preferencesState.hidden_deals = body.hidden_deals as string[];
+        }
+        if (body.tutorial && typeof body.tutorial === "object") {
+          preferencesState.tutorial = {
+            ...preferencesState.tutorial,
+            ...(body.tutorial as Partial<typeof preferencesState.tutorial>),
+          };
+        }
+      }
+      const runbookFields = (configFixture.runbook_config_fields as string[] | undefined) ?? [];
+      const effectiveValues: Record<string, unknown> = {};
+      for (const field of runbookFields) {
+        effectiveValues[field] =
+          preferencesState.runbook_overrides[field] ?? configFixture[field];
+      }
+      return json({
+        selected_preset: preferencesState.selected_preset,
+        runbook_overrides: preferencesState.runbook_overrides,
+        effective_runbook_values: effectiveValues,
+        runbook_config_fields: runbookFields,
+        runbook_presets: configFixture.runbook_presets ?? {},
+        tutorial: preferencesState.tutorial,
+        hidden_deals: preferencesState.hidden_deals,
+        can_arm_live_entry: Boolean(options.canArmLiveEntry),
+        updated_at: "2026-10-16T09:05:00+00:00",
+        invalid_profile: false,
+      });
+    }
+    if (pathname === "/auth/telegram/session" && method === "POST") {
+      return json({
+        session_token: "e2e-telegram-session",
+        principal_id: "telegram:42",
+        expires_at: "2026-10-17T09:05:00+00:00",
+        ttl_s: 86400,
+      });
+    }
+    if (pathname === "/notifications/telegram/subscriptions/me") {
+      const available = Boolean(options.telegramAlertsAvailable);
+      if (method === "PUT") {
+        if (!available) {
+          return json({ detail: { code: "user_alerts_unavailable" } }, 503);
+        }
+        const body = (route.request().postDataJSON() ?? {}) as { subscribed?: boolean };
+        telegramSubscribed = Boolean(body.subscribed);
+      }
+      return json({
+        subscribed: telegramSubscribed,
+        principal_id: "telegram:42",
+        chat_id: telegramSubscribed ? "**" : null,
+        updated_at: "2026-10-16T09:05:00+00:00",
+        available,
+        can_manage: available,
+      });
+    }
     if (pathname === "/status") {
       return route.fulfill({ path: STATUS_FIXTURE_PATH, contentType: "application/json" });
     }
@@ -106,7 +203,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       config.exec_enabled = true;
       return json(config);
     }
-    if (pathname === "/healthz") return json(healthz);
+    if (pathname === "/liveness") return json(liveness);
     if (pathname === "/public/status") return json(publicStatus);
     if (pathname === "/public/opportunities") return json(publicOpportunities);
     if (pathname === "/public/correlation") return json(publicCorrelation);
@@ -164,7 +261,15 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     if (pathname === "/backtest/history") return json(backtestHistory);
     if (pathname === "/backtest/survival") return json(backtestSurvival);
     if (pathname === "/backtest/survival/forecast") return json(persistenceForecast);
-    if (pathname === "/automation") return json(automationOverview);
+    if (pathname === "/automation") {
+      return json({
+        ...automationOverview,
+        posture: {
+          ...automationOverview.posture,
+          can_arm_live_entry: Boolean(options.canArmLiveEntry),
+        },
+      });
+    }
     if (pathname === "/automation/entry/decisions") return json(automationDecisions());
     if (pathname === "/automation/exit/decisions") return json(automationDecisions());
     return json({ detail: `not mocked in e2e: ${pathname}` }, 404);

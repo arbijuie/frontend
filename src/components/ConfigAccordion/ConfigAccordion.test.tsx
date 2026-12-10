@@ -102,7 +102,6 @@ function makeConfig(): ConfigResponse {
     backtest_gate_min_total_pnl_bps: 0,
     backtest_gate_max_drawdown_bps: 50,
     durable_snapshots_enabled: true,
-    durable_snapshots_db_path: "data/market_snapshots.sqlite3",
     durable_snapshots_retention_days: 2,
     durable_snapshots_prune_interval_s: 300,
     durable_snapshots_recover_on_startup: true,
@@ -122,13 +121,13 @@ function makeConfig(): ConfigResponse {
 }
 
 describe("ConfigAccordion", () => {
-  it("shows correlation cap fields", () => {
+  it("shows plain labels for correlation cap fields", () => {
     render(<ConfigAccordion config={makeConfig()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /scoring model/i }));
+    fireEvent.click(screen.getByRole("button", { name: /scoring & risk limits/i }));
 
-    expect(screen.getByText("Correlation Threshold")).toBeTruthy();
-    expect(screen.getByText("Max Correlated Positions")).toBeTruthy();
+    expect(screen.getByText("Coin correlation limit (0–1)")).toBeTruthy();
+    expect(screen.getByText("Max similar open deals")).toBeTruthy();
   });
 
   it("shows canonical fee fields and hides legacy alias labels", () => {
@@ -143,5 +142,16 @@ describe("ConfigAccordion", () => {
 
     expect(screen.queryByText(/legacy hyperliquid fee/i)).toBeNull();
     expect(screen.queryByText(/legacy lighter fee/i)).toBeNull();
+  });
+
+  it("renders boolean settings as On/Off pills under Trading Safety Limits", () => {
+    render(<ConfigAccordion config={makeConfig()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /trading safety limits/i }));
+
+    expect(screen.getByText("Trading enabled")).toBeTruthy();
+    expect(screen.getByText("Test mode (no real money)")).toBeTruthy();
+    expect(screen.getAllByText("On").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
   });
 });

@@ -39,6 +39,38 @@ function share(part: number, total: number): string | undefined {
   return total > 0 ? `${Math.round((part / total) * 100)}%` : undefined;
 }
 
+function countDeals(items: { status: string }[]): {
+  total: number;
+  ready: number;
+  watching: number;
+  blocked: number;
+} {
+  let ready = 0;
+  let watching = 0;
+  let blocked = 0;
+  for (const item of items) {
+    if (item.status === "ready") ready += 1;
+    else if (item.status === "watching") watching += 1;
+    else if (item.status === "blocked") blocked += 1;
+  }
+  return { total: items.length, ready, watching, blocked };
+}
+
+/** One count per deal. Ready, watching and blocked are a partition of the payload. */
+function formatDealHeadline(counts: {
+  total: number;
+  ready: number;
+  watching: number;
+  blocked: number;
+}): string {
+  const deal = counts.total === 1 ? "deal" : "deals";
+  const n = (value: number) => value.toLocaleString("en-US");
+  return (
+    `${n(counts.total)} ${deal}: ` +
+    `${n(counts.ready)} ready, ${n(counts.watching)} watching, ${n(counts.blocked)} blocked.`
+  );
+}
+
 /** Public transparency page (issue #305): coverage, provenance, confidence, fallback. */
 const StatisticsPage = () => {
   usePageTitle("Statistics");
@@ -53,31 +85,31 @@ const StatisticsPage = () => {
   const venueStates = countBy(venues.map((venue) => venue.state));
   const freshness = dataFreshness(statusData?.last_updated_at, now);
 
-  const byStatus = countBy(opportunityItems.map((item) => item.status));
+  const dealCounts = countDeals(opportunityItems);
   const byLiquidity = countBy(opportunityItems.map((item) => item.liquidity_tier ?? "unknown"));
   const byDepth = countBy(opportunityItems.map((item) => item.depth_quality ?? "unknown"));
-  const total = opportunityItems.length;
+  const total = dealCounts.total;
   const reasons = topReasons(opportunityItems);
   const correlatedPairs = (correlation.data?.pairs ?? []).filter((pair) => pair.above_threshold);
 
   const decisionCounts: BarListItem[] = [
     {
       label: "Ready",
-      value: byStatus.ready ?? 0,
+      value: dealCounts.ready,
       tone: "success",
       to: "/?status=ready",
       toLabel: "Show ready deals",
     },
     {
       label: "Watching",
-      value: byStatus.watching ?? 0,
+      value: dealCounts.watching,
       tone: "warning",
       to: "/?status=watching",
       toLabel: "Show watching deals",
     },
     {
       label: "Blocked",
-      value: byStatus.blocked ?? 0,
+      value: dealCounts.blocked,
       tone: "danger",
       to: "/?status=blocked",
       toLabel: "Show blocked deals",
@@ -137,9 +169,13 @@ const StatisticsPage = () => {
               }
             />
             <StatCard
-              label="Routes screened now"
-              value={opportunities.data?.count ?? "—"}
-              sub={opportunities.data ? `${opportunities.data.ready_count} ready` : "Not available"}
+              label="Deals in this list"
+              value={opportunities.data ? total.toLocaleString("en-US") : "—"}
+              sub={
+                opportunities.data
+                  ? `${dealCounts.ready.toLocaleString("en-US")} ready`
+                  : "Not available"
+              }
               to="/"
               toLabel="Show all deals"
             />
@@ -194,12 +230,6 @@ const StatisticsPage = () => {
                 { label: "Ready", value: statusData.screener_ready_candidates },
               ]}
             />
-            {statusData.screener_reason_severity_counts && (
-              <p className={styles.panelNote}>
-                Held back by a rule this pass: {statusData.screener_reason_severity_counts.watching}{" "}
-                watching, {statusData.screener_reason_severity_counts.blocked} blocked.
-              </p>
-            )}
           </div>
         </>
       )}
@@ -216,33 +246,40 @@ const StatisticsPage = () => {
           title={opportunities.loading ? "Loading routes..." : "No routes to grade right now"}
         />
       ) : (
-        <div className={styles.confidence}>
-          <div className={styles.panel}>
-            <h3 className={styles.panelTitle}>Decision</h3>
-            <BarList label="Routes by decision" items={statusItems} />
+        <>
+          <p className={styles.dealHeadline}>{formatDealHeadline(dealCounts)}</p>
+          <div className={styles.confidence}>
+            <div className={styles.panel}>
+              <h3 className={styles.panelTitle}>Decision</h3>
+              <BarList label="Deals by decision" items={statusItems} />
+            </div>
+            <div className={styles.panel}>
+              <h3 className={styles.panelTitle}>Liquidity tier</h3>
+              <BarList label="Routes by liquidity tier" items={liquidityItems} />
+            </div>
+            <div className={styles.panel}>
+              <h3 className={styles.panelTitle}>Order-book depth</h3>
+              <BarList label="Routes by depth quality" items={depthItems} />
+            </div>
           </div>
-          <div className={styles.panel}>
-            <h3 className={styles.panelTitle}>Liquidity tier</h3>
-            <BarList label="Routes by liquidity tier" items={liquidityItems} />
-          </div>
-          <div className={styles.panel}>
-            <h3 className={styles.panelTitle}>Order-book depth</h3>
-            <BarList label="Routes by depth quality" items={depthItems} />
-          </div>
-        </div>
+        </>
       )}
 
       {reasons.length > 0 && (
         <>
-          <h2 className={pageStyles.sectionTitle}>Why routes are held back</h2>
-          <ul className={styles.reasons} aria-label="Most common reasons">
+          <h2 className={pageStyles.sectionTitle}>Common reasons</h2>
+          <p className={styles.lead}>
+            How often each reason is named. A deal can name more than one, so these counts stay out
+            of the deal total above.
+          </p>
+          <ul className={styles.reasons} aria-label="Common reasons">
             {reasons.map((reason) => (
               <li key={`${reason.severity}:${reason.code}`} className={styles.reason}>
                 <Link
                   to={`/?status=${reason.severity}`}
                   className={`${styles.reasonLabel} ${styles.stretchedLink}`}
                   aria-label={`${reasonLabel(reason.code)}, ${reason.count} ${
-                    reason.count === 1 ? "route" : "routes"
+                    reason.count === 1 ? "mention" : "mentions"
                   }. Show ${reason.severity} deals`}
                 >
                   {reasonLabel(reason.code)}
@@ -255,7 +292,7 @@ const StatisticsPage = () => {
                   {reason.severity}
                 </span>
                 <span className={styles.reasonCount}>
-                  {reason.count} {reason.count === 1 ? "route" : "routes"}
+                  {reason.count} {reason.count === 1 ? "mention" : "mentions"}
                 </span>
               </li>
             ))}

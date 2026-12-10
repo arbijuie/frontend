@@ -174,11 +174,13 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
         <StatusBadge status={item.status} />
       </div>
       <div id={routeId} className={styles.route}>
+        <span className={styles.sideLabel}>Buy</span>
         <ExchangeBadge exchange={longVenue} />
         <span className={styles.arrow} aria-hidden="true">
           →
         </span>
         <VisuallyHidden> to </VisuallyHidden>
+        <span className={styles.sideLabel}>Sell</span>
         <ExchangeBadge exchange={shortVenue} />
       </div>
       <div className={styles.headline}>
@@ -187,16 +189,6 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
           className={`${styles.headlineValue} ${item.funding_diff_apr > 0 ? styles.positive : styles.neutral}`}
         >
           {formatSigned(item.funding_diff_apr, 1)}% / year
-        </div>
-      </div>
-      <div className={styles.metrics}>
-        <div>
-          <div className={styles.metricLabel}>Costs to enter and exit</div>
-          <div className={styles.metricValue}>{bpsToPercent(item.total_cost_bps)}</div>
-        </div>
-        <div>
-          <div className={styles.metricLabel}>Pays off in</div>
-          <div className={styles.metricValue}>{formatPayoff(item.hours_to_breakeven)}</div>
         </div>
       </div>
 
@@ -214,19 +206,6 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
         </div>
       )}
 
-      {item.reasons?.length ? (
-        <div className={styles.reasons}>
-          <div className={styles.reasonsTitle}>
-            {item.status === "blocked" ? "Why it is blocked" : "Why we are waiting"}
-          </div>
-          <ul className={styles.reasonsList}>
-            {plainReasons(item.reasons).map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       <div className={styles.cardActionRow}>
         {onExecute && !wrongCoin && item.status === "ready" && (
           <button
@@ -236,7 +215,7 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
             aria-label={`Open trade for ${item.symbol}, ${routeLabel(longVenue, shortVenue)}`}
           >
             <Zap size={14} aria-hidden="true" />
-            Open position
+            Open
           </button>
         )}
         {inRouter && (
@@ -262,6 +241,28 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
       {expanded && (
         <div id={detailsId} className={styles.details}>
           <div className={styles.sectionLabel}>Numbers for experts</div>
+          <div className={styles.metrics}>
+            <div>
+              <div className={styles.metricLabel}>Costs to enter and exit</div>
+              <div className={styles.metricValue}>{bpsToPercent(item.total_cost_bps)}</div>
+            </div>
+            <div>
+              <div className={styles.metricLabel}>Pays off in</div>
+              <div className={styles.metricValue}>{formatPayoff(item.hours_to_breakeven)}</div>
+            </div>
+          </div>
+          {item.reasons?.length ? (
+            <div className={styles.reasons}>
+              <div className={styles.reasonsTitle}>
+                {item.status === "blocked" ? "Why it is blocked" : "Why we are waiting"}
+              </div>
+              <ul className={styles.reasonsList}>
+                {plainReasons(item.reasons).map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className={styles.metrics}>
             <div>
               <div className={styles.metricLabel}>Funding Diff APR</div>

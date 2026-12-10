@@ -7,9 +7,9 @@ import { publicStatus } from "./fixtures/publicData";
 // The operator shell adds its own GET calls and the WebSocket ticket request; any other
 // write fails the test.
 const API = "http://127.0.0.1:8000";
-const ALLOWED_PATHS = new Set(["/healthz", "/public/status", "/public/opportunities"]);
+const ALLOWED_PATHS = new Set(["/liveness", "/public/status", "/public/opportunities"]);
 const SHELL_CALLS = new Set(["POST /ws/auth-ticket"]);
-const isPublicRead = (path: string) => path === "/healthz" || path.startsWith("/public/");
+const isPublicRead = (path: string) => path === "/liveness" || path.startsWith("/public/");
 const LIVE = { last_poll_ok: true, ws_connected: true, ws_healthy: true };
 
 interface ApiRequest {
@@ -77,11 +77,11 @@ test.describe("Onboarding wizard", () => {
     );
 
     await page.goto("/learn/onboarding");
-    await expect(page.getByRole("heading", { level: 1, name: "Onboarding" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Check connection" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Public" })).toHaveCount(0);
 
-    // Step 1: prerequisites and /healthz.
+    // Step 1: prerequisites and /liveness.
     await expect(page.getByRole("heading", { level: 2, name: "Prerequisites" })).toBeVisible();
     await expect(page.getByText("Running for 3 h.")).toBeVisible();
     await expect(progressSteps(page).nth(0)).toHaveAttribute("aria-current", "step");
@@ -220,7 +220,7 @@ test.describe("Onboarding wizard", () => {
   test("blocks step 1 when the API cannot be reached", async ({ page }) => {
     await mockApi(page);
     const traffic = trackApi(page);
-    await page.route(`${API}/healthz`, (route) => route.abort("connectionrefused"));
+    await page.route(`${API}/liveness`, (route) => route.abort("connectionrefused"));
 
     await page.goto("/learn/onboarding");
     // Network failures are retried twice before the fallback shows.
