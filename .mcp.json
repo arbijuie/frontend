@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "vooiPerps": {
+      "type": "http",
+      "url": "https://perps-api.vooi.io/mcp",
+      "headers": {
+        "Authorization": "${ARB_VOOI_MCP_BEARER_TOKEN}"
+      }
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    }
+  }
+}
