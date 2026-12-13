@@ -12,6 +12,7 @@ import { describeApiError } from "../../lib/api-errors";
 import { formatUsd } from "../../lib/operations";
 import { bpsToPercent } from "../../lib/dealFormat";
 import { checkPrices } from "../../lib/priceCheck";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 interface ExecutionSheetProps {
   opportunity: OpportunityItem | null;
@@ -172,7 +173,10 @@ function ExecutionSheetContent({
         {/* Opportunity Card Summary */}
         <div className={styles.opportunitySummary}>
           <div className={styles.summaryTop}>
-            <span className={styles.symbol}>{opportunity.symbol}</span>
+            <span className={styles.symbol}>
+              <CoinLogo symbol={opportunity.symbol} uncertain={wrongCoin} />
+              {opportunity.symbol}
+            </span>
             <div className={styles.routeGroup}>
               <ExchangeBadge exchange={longVenue} />
               <ArrowRight size={14} aria-hidden="true" />

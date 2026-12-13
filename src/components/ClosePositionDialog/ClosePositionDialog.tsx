@@ -2,6 +2,7 @@ import { useId, useRef, type RefObject } from "react";
 import styles from "./ClosePositionDialog.module.scss";
 import type { PositionSnapshotItem } from "../../api/types";
 import { useModalKeyboard } from "../../hooks/useModalKeyboard";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 interface ClosePositionDialogProps {
   position: PositionSnapshotItem;
@@ -41,6 +42,7 @@ export default function ClosePositionDialog({
         aria-describedby={live ? `${descriptionId} ${liveNoteId}` : descriptionId}
       >
         <h2 id={titleId} className={styles.title}>
+          <CoinLogo symbol={position.symbol} />
           Close {position.symbol}?
         </h2>
         <p id={descriptionId} className={styles.text}>

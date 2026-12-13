@@ -16,6 +16,7 @@ import { autoSummary } from "../../lib/autoSummary";
 import { plainCode } from "../../lib/plainReasons";
 import { bpsToPercent, formatUsd } from "../../lib/dealFormat";
 import type { AutomationModeItem, AutomationOverviewResponse, ConfigResponse } from "../../api/types";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 const PAUSE_REASON = "Turned off from Auto";
 
@@ -252,7 +253,8 @@ const AutomationPage = () => {
               <ul>
                 {(data.recent_entries ?? []).map((item) => (
                   <li key={`${item.evaluated_at}-${item.symbol}`}>
-                    {formatTime(item.evaluated_at)} {item.symbol} {item.long_exchange}/
+                    {formatTime(item.evaluated_at)} <CoinLogo symbol={item.symbol} />
+                    {item.symbol} {item.long_exchange}/
                     {item.short_exchange}, expected edge {(item.score_bps / 100).toFixed(2)}% →{" "}
                     {item.outcome ? plainCode(item.outcome) : "Pending"}
                   </li>
@@ -267,7 +269,8 @@ const AutomationPage = () => {
               <ul>
                 {(data.recent_exits ?? []).map((item) => (
                   <li key={`${item.evaluated_at}-${item.attempt_id}`}>
-                    {formatTime(item.evaluated_at)} {item.symbol}, reason:{" "}
+                    {formatTime(item.evaluated_at)} <CoinLogo symbol={item.symbol} />
+                    {item.symbol}, reason:{" "}
                     {item.trigger ? plainCode(item.trigger) : "-"} →{" "}
                     {item.outcome ? plainCode(item.outcome) : "Pending"}
                   </li>

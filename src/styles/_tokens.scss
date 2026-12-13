@@ -48,6 +48,8 @@ $colors: (
   "danger-tint": rgba(239, 68, 68, 0.15),
   "info-tint": rgba(56, 189, 248, 0.14),
   "neutral-tint": rgba(148, 163, 184, 0.15),
+  // Mid-grey disc behind coin logos, so black and white logos both stay visible.
+  "logo-backing": #64748b,
   // Status borders for tinted panels and banners.
   "success-border": rgba(34, 197, 94, 0.45),
   "warning-border": rgba(250, 204, 21, 0.45),

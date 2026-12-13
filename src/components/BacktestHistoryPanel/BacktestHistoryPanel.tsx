@@ -3,6 +3,7 @@ import styles from "./BacktestHistoryPanel.module.scss";
 import EmptyState from "../EmptyState/EmptyState";
 import { useBacktestHistory } from "../../hooks/useBacktest";
 import { formatDateTime } from "../../lib/format";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 /** Per-pair replay history behind the history gate (issue #514, `GET /backtest/history`). */
 const BacktestHistoryPanel = () => {
@@ -50,6 +51,7 @@ const BacktestHistoryPanel = () => {
               {items.map((item) => (
                 <tr key={`${item.symbol}-${item.long_exchange}-${item.short_exchange}`}>
                   <td>
+                    <CoinLogo symbol={item.symbol} />
                     {item.symbol} {item.long_exchange}/{item.short_exchange}
                   </td>
                   <td>{item.samples}</td>

@@ -8,6 +8,7 @@ import { describeApiError } from "../../../lib/api-errors";
 import { formatDateTime } from "../../../lib/format";
 import { GUARDRAIL_NEXT_STEP } from "../../../lib/operations";
 import type { GuardrailDecisionItem } from "../../../api/types";
+import CoinLogo from "../../../components/CoinLogo/CoinLogo";
 
 function severityTone(severity: string): string {
   if (severity === "critical") return styles.badgeDanger;
@@ -25,7 +26,13 @@ const DecisionRow = ({ decision }: { decision: GuardrailDecisionItem }) => (
     <td>{decision.action}</td>
     <td>
       {decision.exchange ?? "-"}
-      {decision.symbol ? ` ${decision.symbol}` : ""}
+      {decision.symbol && (
+        <>
+          {" "}
+          <CoinLogo symbol={decision.symbol} />
+          {decision.symbol}
+        </>
+      )}
     </td>
     <td className={styles.wrap}>
       {decision.reason}

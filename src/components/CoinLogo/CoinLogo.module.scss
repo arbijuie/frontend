@@ -1,0 +1,45 @@
+.logo {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-inline-end: 0.4em;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: -0.3em;
+  background: v.color(neutral-tint);
+  color: v.color(text-secondary);
+
+  // The letter is CSS content so it never ends up in copied text.
+  &::before {
+    content: attr(data-letter);
+    font-size: 0.7em;
+    font-weight: v.font-weight(semibold);
+    line-height: 1;
+  }
+}
+
+// Many logos are plain black or near-white on transparent; mid-grey keeps both readable.
+.loaded {
+  background: v.color(logo-backing);
+
+  &::before {
+    content: none;
+  }
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+
+  .loaded & {
+    opacity: 1;
+  }
+}
