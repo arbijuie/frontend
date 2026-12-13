@@ -21,6 +21,7 @@
   color: v.color(text);
 }
 
+.starting,
 .reconnecting {
   background: v.color(warning-tint);
   border-color: v.color(warning-border);
@@ -35,6 +36,7 @@
   @include v.badge;
 }
 
+.starting .badge,
 .reconnecting .badge {
   background: v.color(warning-fill);
   color: v.color(text-on-fill);

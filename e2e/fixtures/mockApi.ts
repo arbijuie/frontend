@@ -29,7 +29,8 @@ import {
 } from "./operationsData";
 
 const API = "http://127.0.0.1:8000";
-const WS_URL = "ws://127.0.0.1:8000/ws/opportunities";
+// The app adds `?status_frames=1`.
+const WS_URL = /^ws:\/\/127\.0\.0\.1:8000\/ws\/opportunities(\?|$)/;
 
 const STATUS_FIXTURE_PATH = "e2e/fixtures/status.json";
 const CONFIG_FIXTURE_PATH = "e2e/fixtures/config.json";

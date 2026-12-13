@@ -12,6 +12,25 @@ vi.mock("./config", () => ({
   hasRuntimeAuth: () => Boolean(configState.sessionToken),
 }));
 
+describe("getWsUrl", () => {
+  it("derives the URL from the API URL and opts in to status frames", async () => {
+    const { getWsUrl } = await import("./ws");
+
+    expect(getWsUrl()).toBe("ws://127.0.0.1:8000/ws/opportunities?status_frames=1");
+  });
+});
+
+describe("isWsStatusFrame", () => {
+  it("tells status frames from opportunities data and junk", async () => {
+    const { isWsStatusFrame } = await import("./ws");
+
+    expect(isWsStatusFrame({ type: "status", status: "starting" })).toBe(true);
+    expect(isWsStatusFrame({ type: "status" })).toBe(false);
+    expect(isWsStatusFrame({ count: 0, opportunities: [] })).toBe(false);
+    expect(isWsStatusFrame(null)).toBe(false);
+  });
+});
+
 describe("buildWsAuthPayload", () => {
   beforeEach(() => {
     configState.sessionToken = null;

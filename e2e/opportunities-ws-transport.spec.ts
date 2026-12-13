@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 
+// The app adds `?status_frames=1`.
+const WS_URL = /^ws:\/\/127\.0\.0\.1:8000\/ws\/opportunities(\?|$)/;
+
 const emptySnapshot = {
   count: 0,
   ready_count: 0,
@@ -21,7 +24,7 @@ test.describe("Opportunities WS transport", () => {
   test("shows live (WS) once the socket connects and pushes a frame", async ({ page }) => {
     await mockOpportunitiesRest(page);
 
-    await page.routeWebSocket("ws://127.0.0.1:8000/ws/opportunities", (ws) => {
+    await page.routeWebSocket(WS_URL, (ws) => {
       ws.send(JSON.stringify(emptySnapshot));
     });
 
@@ -30,10 +33,37 @@ test.describe("Opportunities WS transport", () => {
     await expect(page.getByText("live (WS)")).toBeVisible();
   });
 
+  test("says the server is starting, then goes live on the same socket", async ({ page }) => {
+    let sockets = 0;
+    let finishFirstPoll = () => {};
+
+    await page.route("http://127.0.0.1:8000/opportunities**", (route) =>
+      route.fulfill({ json: { ...emptySnapshot, updated_at: null } })
+    );
+    await page.routeWebSocket(WS_URL, (ws) => {
+      sockets += 1;
+      ws.send(JSON.stringify({ type: "status", status: "starting" }));
+      finishFirstPoll = () => ws.send(JSON.stringify(emptySnapshot));
+    });
+
+    await page.goto("/");
+
+    await expect(page.getByText("server is starting...")).toBeVisible();
+    await expect(page.getByText("Server is starting", { exact: true })).toBeVisible();
+    // The dev server mounts twice (StrictMode), so compare instead of expecting one socket.
+    const socketsWhileStarting = sockets;
+
+    finishFirstPoll();
+
+    await expect(page.getByText("live (WS)")).toBeVisible();
+    await expect(page.getByText("No deals ready yet")).toBeVisible();
+    expect(sockets).toBe(socketsWhileStarting);
+  });
+
   test("shows reconnecting state when the socket closes", async ({ page }) => {
     await mockOpportunitiesRest(page);
 
-    await page.routeWebSocket("ws://127.0.0.1:8000/ws/opportunities", (ws) => {
+    await page.routeWebSocket(WS_URL, (ws) => {
       ws.send(JSON.stringify(emptySnapshot));
       ws.close();
     });
@@ -46,7 +76,7 @@ test.describe("Opportunities WS transport", () => {
   test("manual refresh still works while WS is connected", async ({ page }) => {
     await mockOpportunitiesRest(page);
 
-    await page.routeWebSocket("ws://127.0.0.1:8000/ws/opportunities", (ws) => {
+    await page.routeWebSocket(WS_URL, (ws) => {
       ws.send(JSON.stringify(emptySnapshot));
     });
 
@@ -64,7 +94,7 @@ test.describe("Opportunities WS transport", () => {
 
     await mockOpportunitiesRest(page);
 
-    await page.routeWebSocket("ws://127.0.0.1:8000/ws/opportunities", (ws) => {
+    await page.routeWebSocket(WS_URL, (ws) => {
       ws.close();
     });
 
@@ -88,7 +118,7 @@ test.describe("Opportunities WS transport", () => {
       });
     });
 
-    await page.routeWebSocket("ws://127.0.0.1:8000/ws/opportunities", (ws) => {
+    await page.routeWebSocket(WS_URL, (ws) => {
       ws.send(JSON.stringify(emptySnapshot));
     });
 

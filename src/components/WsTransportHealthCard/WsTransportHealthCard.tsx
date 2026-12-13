@@ -10,7 +10,18 @@ import {
   transportStateLabel,
 } from "../../lib/transportHealth";
 
-const HEALTH_COLOR = { connected: "green", reconnecting: "yellow", degraded: "red" } as const;
+const HEALTH_COLOR = {
+  connected: "green",
+  starting: "yellow",
+  reconnecting: "yellow",
+  degraded: "red",
+} as const;
+const HEALTH_BADGE = {
+  connected: "CONNECTED",
+  starting: "STARTING",
+  reconnecting: "RECONNECTING",
+  degraded: "DEGRADED",
+} as const;
 
 const WsTransportHealthCard = () => {
   const {
@@ -39,9 +50,7 @@ const WsTransportHealthCard = () => {
 
       {hint && (
         <div className={`${styles.banner} ${styles[health]}`} role="status" aria-live="polite">
-          <span className={styles.badge}>
-            {health === "degraded" ? "DEGRADED" : "RECONNECTING"}
-          </span>
+          <span className={styles.badge}>{HEALTH_BADGE[health]}</span>
           <span>{hint}</span>
           {((authStatus !== "ok" && authDetail) || transportDetail) && (
             <span className={styles.detail}>

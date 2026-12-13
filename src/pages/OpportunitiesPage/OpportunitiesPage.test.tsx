@@ -496,6 +496,28 @@ describe("OpportunitiesPage", () => {
     expect(mockOpportunitiesList).not.toHaveBeenCalled();
   });
 
+  it("says the server is starting until the first prices arrive", () => {
+    mockUseOpportunities.mockReturnValue(
+      feed([], {
+        data: { count: 0, ready_count: 0, updated_at: null, opportunities: [] },
+        transportState: "starting",
+      })
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Server is starting")).toBeTruthy();
+    expect(screen.queryByText("No deals ready yet")).toBeNull();
+  });
+
+  it("keeps the normal empty state when starting but prices are already loaded", () => {
+    mockUseOpportunities.mockReturnValue(feed([], { transportState: "starting" }));
+
+    renderPage();
+
+    expect(screen.getByText("No deals ready yet")).toBeTruthy();
+  });
+
   it("renders the list empty state instead of a blank page when a filter matches zero deals", () => {
     mockUseOpportunities.mockReturnValue(feed([]));
     render(

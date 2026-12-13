@@ -15,6 +15,7 @@ function labelFromState(
 ): string {
   if (state === "connected") return "live (WS)";
   if (state === "connecting") return "connecting...";
+  if (state === "starting") return "server is starting...";
   if (state === "reconnecting") {
     if (authStatus !== "ok") {
       return `reissuing auth ticket (attempt ${authRetryAttempt})...`;
