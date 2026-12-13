@@ -2,6 +2,24 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import TransportIndicator from "./TransportIndicator";
 
 describe("TransportIndicator", () => {
+  it("says the server is starting, without a Retry button", () => {
+    render(
+      <TransportIndicator
+        state="starting"
+        reconnectAttempt={0}
+        authRetryAttempt={0}
+        authStatus="ok"
+        authRetryAfterSeconds={null}
+        authDetail={null}
+        transportDetail={null}
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("server is starting...")).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("shows transport reconnect attempts when auth state is ok", () => {
     render(
       <TransportIndicator

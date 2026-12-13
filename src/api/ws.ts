@@ -62,9 +62,20 @@ export function shouldUseWsTicketAuth(): boolean {
   return hasRuntimeAuth();
 }
 
+/** Sent while the backend runs its first poll, when there is no opportunities data yet. */
+export type WsStatusFrame = { type: "status"; status: string };
+
+export function isWsStatusFrame(frame: unknown): frame is WsStatusFrame {
+  return (
+    typeof frame === "object" &&
+    frame !== null &&
+    (frame as { type?: unknown }).type === "status" &&
+    typeof (frame as { status?: unknown }).status === "string"
+  );
+}
+
 export function getWsUrl(): string {
-  if (WS_URL_OVERRIDE) {
-    return WS_URL_OVERRIDE;
-  }
-  return `${API_URL.replace(/^http/, "ws")}/ws/opportunities`;
+  const base = WS_URL_OVERRIDE || `${API_URL.replace(/^http/, "ws")}/ws/opportunities`;
+  // Opt in to status frames; a backend without them ignores the parameter.
+  return `${base}${base.includes("?") ? "&" : "?"}status_frames=1`;
 }

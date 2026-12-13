@@ -9,6 +9,7 @@ describe("transportHealthFromState", () => {
   it("maps transport states to operator-facing health levels", () => {
     expect(transportHealthFromState("connected")).toBe("connected");
     expect(transportHealthFromState("connecting")).toBe("reconnecting");
+    expect(transportHealthFromState("starting")).toBe("starting");
     expect(transportHealthFromState("reconnecting")).toBe("reconnecting");
     expect(transportHealthFromState("polling-fallback")).toBe("degraded");
   });
@@ -18,6 +19,7 @@ describe("transportStateLabel", () => {
   it("returns a readable label for every state", () => {
     expect(transportStateLabel("connected")).toBe("connected (live)");
     expect(transportStateLabel("connecting")).toBe("connecting");
+    expect(transportStateLabel("starting")).toBe("server is starting");
     expect(transportStateLabel("reconnecting")).toBe("reconnecting (retrying WS)");
     expect(transportStateLabel("polling-fallback")).toBe("degraded (polling fallback)");
   });
@@ -50,6 +52,10 @@ describe("operatorHint", () => {
 
   it("explains the polling interval when degraded", () => {
     expect(operatorHint("degraded", 32)).toContain("32s");
+  });
+
+  it("says the server is loading while starting", () => {
+    expect(operatorHint("starting", 32)).toContain("just restarted");
   });
 
   it("returns a hint while reconnecting", () => {

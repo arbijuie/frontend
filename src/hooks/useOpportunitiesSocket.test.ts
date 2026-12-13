@@ -7,7 +7,8 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: vi.fn(),
 }));
 
-vi.mock("../api/ws", () => ({
+vi.mock("../api/ws", async () => ({
+  isWsStatusFrame: (await vi.importActual<typeof import("../api/ws")>("../api/ws")).isWsStatusFrame,
   fetchWsAuthTicket: vi.fn(),
   getWsUrl: vi.fn(() => "ws://test/ws/opportunities"),
   shouldUseWsTicketAuth: vi.fn(() => false),
@@ -244,6 +245,63 @@ describe("useOpportunitiesSocket", () => {
     });
 
     expect(closed).toBe(true);
+  });
+
+  it("stays on one socket while the server reports it is starting", async () => {
+    const { result } = renderHook(() => useOpportunitiesSocket());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const socket = latestSocket();
+    const sendStarting = () =>
+      act(() => {
+        socket.onmessage?.({ data: JSON.stringify({ type: "status", status: "starting" }) });
+      });
+    act(() => {
+      socket.onopen?.();
+    });
+
+    // Four minutes without data, longer than the 60 s stall timeout.
+    for (let elapsed = 0; elapsed < 240_000; elapsed += 20_000) {
+      sendStarting();
+      act(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+    }
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(result.current.transportState).toBe("starting");
+    expect(result.current.reconnectAttempt).toBe(0);
+    expect(setQueryData).not.toHaveBeenCalled();
+
+    act(() => {
+      socket.onmessage?.({ data: JSON.stringify(sampleFrame) });
+    });
+    expect(result.current.transportState).toBe("connected");
+
+    // A late status frame does not hide live data.
+    sendStarting();
+    expect(result.current.transportState).toBe("connected");
+    expect(setQueryData).toHaveBeenCalledTimes(1);
+  });
+
+  it("still drops a socket that goes silent after a starting frame", async () => {
+    renderHook(() => useOpportunitiesSocket());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const socket = latestSocket();
+    const close = vi.spyOn(socket, "close");
+    act(() => {
+      socket.onopen?.();
+      socket.onmessage?.({ data: JSON.stringify({ type: "status", status: "starting" }) });
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(close).toHaveBeenCalled();
   });
 
   it("retryNow resets the attempt count, closes the old socket, and reconnects immediately", async () => {

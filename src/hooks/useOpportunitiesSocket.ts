@@ -4,13 +4,15 @@ import {
   buildWsAuthPayload,
   fetchWsAuthTicket,
   getWsUrl,
+  isWsStatusFrame,
   shouldUseWsTicketAuth,
   WsAuthTicketRequestError,
 } from "../api/ws";
 import { getBackoffDelayMs, shouldGiveUp } from "../lib/wsBackoff";
 import type { OpportunitiesResponse } from "../api/types";
 
-export type TransportState = "connecting" | "connected" | "reconnecting" | "polling-fallback";
+export type TransportState =
+  "connecting" | "starting" | "connected" | "reconnecting" | "polling-fallback";
 export type AuthStatus = "ok" | "rate-limited" | "ticket-rejected" | "auth-failed";
 export type TransportFallbackReason =
   "transport-reconnect-exhausted" | "auth-retry-exhausted" | "ticket-rate-limited-exhausted";
@@ -210,6 +212,19 @@ export function useOpportunitiesSocket(options?: UseOpportunitiesSocketOptions) 
     reconnectTimerRef.current = setTimeout(connect, safeRetrySeconds * 1000);
   };
 
+  const markAuthOk = () => {
+    setTransportDetail(null);
+    setFallbackReason(null);
+    authReissueAttemptRef.current = 0;
+    setAuthRetryAttempt(0);
+    pendingRejectReasonRef.current = null;
+    setAuthDiagnostics({
+      status: "ok",
+      retryAfterSeconds: null,
+      detail: null,
+    });
+  };
+
   const connect = async () => {
     const myGeneration = ++generationRef.current;
     if (stoppedRef.current) return;
@@ -233,6 +248,7 @@ export function useOpportunitiesSocket(options?: UseOpportunitiesSocketOptions) 
       let ticket: string | undefined;
       let waitingForTicketAuth = false;
       let socketOpened = false;
+      let receivedData = false;
       pendingRejectReasonRef.current = null;
       if (shouldUseWsTicketAuth()) {
         try {
@@ -300,7 +316,17 @@ export function useOpportunitiesSocket(options?: UseOpportunitiesSocketOptions) 
         waitingForTicketAuth = false;
 
         try {
-          const frame: OpportunitiesResponse = JSON.parse(event.data);
+          const parsed: unknown = JSON.parse(event.data);
+          if (isWsStatusFrame(parsed)) {
+            // No data in it, so it never reaches the cache. A late one must not hide live data.
+            if (parsed.status === "starting" && !receivedData) {
+              setTransportState("starting");
+              markAuthOk();
+            }
+            return;
+          }
+          const frame = parsed as OpportunitiesResponse;
+          receivedData = true;
           const cached = queryClient.getQueryData<OpportunitiesResponse>(queryKeyRef.current);
           if (cached?.updated_at && frame.updated_at) {
             const cachedTime = new Date(cached.updated_at).getTime();
@@ -309,16 +335,7 @@ export function useOpportunitiesSocket(options?: UseOpportunitiesSocketOptions) 
           }
           queryClient.setQueryData(queryKeyRef.current, frame);
           setTransportState("connected");
-          setTransportDetail(null);
-          setFallbackReason(null);
-          authReissueAttemptRef.current = 0;
-          setAuthRetryAttempt(0);
-          pendingRejectReasonRef.current = null;
-          setAuthDiagnostics({
-            status: "ok",
-            retryAfterSeconds: null,
-            detail: null,
-          });
+          markAuthOk();
         } catch (error) {
           // Malformed WS frame — log for visibility, keep the connection alive.
           console.warn("Failed to parse opportunities WS frame:", error);

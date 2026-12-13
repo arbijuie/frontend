@@ -48,6 +48,16 @@ describe("WsTransportHealthCard", () => {
     expect(screen.queryByRole("button", { name: /retry live connection/i })).toBeNull();
   });
 
+  it("renders the starting state without a Retry button", () => {
+    mockedUseTransport.mockReturnValue(makeTransport({ transportState: "starting" }));
+
+    render(<WsTransportHealthCard />);
+
+    expect(screen.getByText("STARTING")).not.toBeNull();
+    expect(screen.getByText(/has just restarted/i)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /retry live connection/i })).toBeNull();
+  });
+
   it("renders the degraded state with a banner, polling-scope wording, and a working Retry button", () => {
     const retryNow = vi.fn();
     mockedUseTransport.mockReturnValue(

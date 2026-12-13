@@ -118,7 +118,14 @@ export default function OpportunitiesPage() {
     statusFilter === "all" && sortKey === "priority" && activeSearch.trim() === "";
   const showTraderEmpty = Boolean(data) && readyCount === 0 && browsingAll;
   const showList = Boolean(data) && (readyCount > 0 || !browsingAll);
-  const emptyCopy = emptyDealsCopy(visible);
+  const serverStarting = transportState === "starting" && !data?.updated_at;
+  const emptyCopy = serverStarting
+    ? {
+        title: "Server is starting",
+        description:
+          "It has just restarted and is loading the first prices. This usually takes a few minutes. Deals will appear here by themselves.",
+      }
+    : emptyDealsCopy(visible);
   const canExecuteFromFeed = openGate.allowed && !personalized;
   const canNotifyInTelegram =
     telegramSubscription.available && telegramSubscription.canManage;
