@@ -1,0 +1,123 @@
+name: Rollback Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: Git ref (tag/branch/SHA) to rollback to
+        required: true
+      host:
+        description: Production host override (optional)
+        required: false
+        default: ""
+      user:
+        description: SSH user override (optional)
+        required: false
+        default: ""
+      repo_dir:
+        description: Frontend repo dir override (optional)
+        required: false
+        default: ""
+      edge_host:
+        description: Edge host override (optional)
+        required: false
+        default: ""
+      frontend_api_url:
+        description: Frontend API base URL override
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback-production-frontend
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back frontend assets
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target_ref }}
+
+      - name: Configure SSH key
+        shell: bash
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Resolve rollback settings
+        id: cfg
+        shell: bash
+        env:
+          INPUT_HOST: ${{ inputs.host }}
+          INPUT_USER: ${{ inputs.user }}
+          INPUT_REPO_DIR: ${{ inputs.repo_dir }}
+          INPUT_EDGE_HOST: ${{ inputs.edge_host }}
+          INPUT_FRONTEND_API_URL: ${{ inputs.frontend_api_url }}
+          VAR_HOST: ${{ vars.PRODUCTION_HOST }}
+          VAR_USER: ${{ vars.PRODUCTION_USER }}
+          VAR_REPO_DIR: ${{ vars.PRODUCTION_FRONTEND_REPO_DIR }}
+          VAR_EDGE_HOST: ${{ vars.PRODUCTION_EDGE_HOST }}
+          VAR_FRONTEND_API_URL: ${{ vars.PRODUCTION_FRONTEND_API_URL }}
+        run: |
+          set -euo pipefail
+          host="${INPUT_HOST:-${VAR_HOST:-}}"
+          user="${INPUT_USER:-${VAR_USER:-}}"
+          repo_dir="${INPUT_REPO_DIR:-${VAR_REPO_DIR:-~/arbitrage/frontend}}"
+          edge_host="${INPUT_EDGE_HOST:-${VAR_EDGE_HOST:-}}"
+          frontend_api_url="${INPUT_FRONTEND_API_URL:-${VAR_FRONTEND_API_URL:-}}"
+
+          missing=()
+          [[ -z "$host" ]] && missing+=("host / vars.PRODUCTION_HOST")
+          [[ -z "$user" ]] && missing+=("user / vars.PRODUCTION_USER")
+          [[ -z "$edge_host" ]] && missing+=("edge_host / vars.PRODUCTION_EDGE_HOST")
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Missing required rollback settings: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+          {
+            echo "host=$host"
+            echo "user=$user"
+            echo "repo_dir=$repo_dir"
+            echo "edge_host=$edge_host"
+            echo "frontend_api_url=$frontend_api_url"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sync repository to target ref
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "mkdir -p '$PROD_REPO_DIR'"
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude 'node_modules/' \
+            --exclude 'dist/' \
+            --exclude '.env.local' \
+            ./ "$PROD_USER@$PROD_HOST:$PROD_REPO_DIR/"
+
+      - name: Build and deploy frontend assets
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          EDGE_HOST: ${{ steps.cfg.outputs.edge_host }}
+          FRONTEND_API_URL: ${{ steps.cfg.outputs.frontend_api_url }}
+        run: |
+          API_URL="$FRONTEND_API_URL"
+          if [[ -z "$API_URL" ]]; then
+            API_URL="https://$EDGE_HOST"
+          fi
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && VITE_ARB_API_URL='$API_URL' pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"

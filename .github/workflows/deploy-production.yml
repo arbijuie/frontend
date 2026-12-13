@@ -1,0 +1,219 @@
+name: Deploy Production
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy (branch, tag, or SHA)
+        required: true
+        default: main
+      host:
+        description: Production host or IP
+        required: true
+      user:
+        description: SSH user on production host
+        required: true
+      repo_dir:
+        description: Absolute or home-relative frontend path on target host
+        required: true
+        default: ~/arbitrage/frontend
+      repo_url:
+        description: Git repository URL to clone if repo directory is missing
+        required: true
+        default: https://github.com/arbijuie/frontend.git
+      edge_host:
+        description: Public host or IP used for the default VITE_ARB_API_URL
+        required: true
+      frontend_api_url:
+        description: Frontend API base URL (defaults to https://<edge_host> when empty)
+        required: false
+        default: ""
+      frontend_telegram_session_header_name:
+        description: Optional frontend Telegram session header override for VITE_ARB_TELEGRAM_SESSION_HEADER_NAME
+        required: false
+        default: ""
+      dry_run:
+        description: Run preflight only without deploy
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-frontend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy frontend assets to production host
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve deployment settings
+        id: cfg
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_HOST: ${{ inputs.host }}
+          INPUT_USER: ${{ inputs.user }}
+          INPUT_REPO_DIR: ${{ inputs.repo_dir }}
+          INPUT_REPO_URL: ${{ inputs.repo_url }}
+          INPUT_EDGE_HOST: ${{ inputs.edge_host }}
+          INPUT_FRONTEND_API_URL: ${{ inputs.frontend_api_url }}
+          INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ inputs.frontend_telegram_session_header_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_REF: ${{ inputs.ref }}
+          VAR_HOST: ${{ vars.PRODUCTION_HOST }}
+          VAR_USER: ${{ vars.PRODUCTION_USER }}
+          VAR_REPO_DIR: ${{ vars.PRODUCTION_FRONTEND_REPO_DIR }}
+          VAR_REPO_URL: ${{ vars.PRODUCTION_FRONTEND_REPO_URL }}
+          VAR_EDGE_HOST: ${{ vars.PRODUCTION_EDGE_HOST }}
+          VAR_FRONTEND_API_URL: ${{ vars.PRODUCTION_FRONTEND_API_URL }}
+          VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ vars.PRODUCTION_FRONTEND_TELEGRAM_SESSION_HEADER_NAME }}
+          VAR_DRY_RUN: ${{ vars.PRODUCTION_DRY_RUN }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            host="$INPUT_HOST"
+            user="$INPUT_USER"
+            repo_dir="$INPUT_REPO_DIR"
+            repo_url="$INPUT_REPO_URL"
+            edge_host="$INPUT_EDGE_HOST"
+            frontend_api_url="$INPUT_FRONTEND_API_URL"
+            frontend_telegram_session_header_name="$INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME"
+            dry_run="$INPUT_DRY_RUN"
+            ref_value="$INPUT_REF"
+          elif [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            host="$VAR_HOST"
+            user="$VAR_USER"
+            repo_dir="${VAR_REPO_DIR:-~/arbitrage/frontend}"
+            repo_url="${VAR_REPO_URL:-https://github.com/arbijuie/frontend.git}"
+            edge_host="$VAR_EDGE_HOST"
+            frontend_api_url="${VAR_FRONTEND_API_URL:-}"
+            frontend_telegram_session_header_name="${VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME:-}"
+            dry_run="${VAR_DRY_RUN:-false}"
+            ref_value="${WORKFLOW_RUN_SHA:-${GITHUB_SHA}}"
+          else
+            host="$VAR_HOST"
+            user="$VAR_USER"
+            repo_dir="${VAR_REPO_DIR:-~/arbitrage/frontend}"
+            repo_url="${VAR_REPO_URL:-https://github.com/arbijuie/frontend.git}"
+            edge_host="$VAR_EDGE_HOST"
+            frontend_api_url="${VAR_FRONTEND_API_URL:-}"
+            frontend_telegram_session_header_name="${VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME:-}"
+            dry_run="${VAR_DRY_RUN:-false}"
+            ref_value="${GITHUB_SHA}"
+          fi
+
+          missing=()
+          [[ -z "$host" ]] && missing+=("host / vars.PRODUCTION_HOST")
+          [[ -z "$user" ]] && missing+=("user / vars.PRODUCTION_USER")
+          [[ -z "$edge_host" ]] && missing+=("edge_host / vars.PRODUCTION_EDGE_HOST")
+
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Missing required deployment settings: %s\n' "${missing[*]}" >&2
+            exit 1
+          fi
+
+          if [[ "$edge_host" == *.slip.io ]]; then
+            edge_host="${edge_host%.slip.io}.sslip.io"
+            echo "Normalized edge_host to $edge_host" >&2
+          fi
+
+          {
+            echo "host=$host"
+            echo "user=$user"
+            echo "repo_dir=$repo_dir"
+            echo "repo_url=$repo_url"
+            echo "edge_host=$edge_host"
+            echo "frontend_api_url=$frontend_api_url"
+            echo "frontend_telegram_session_header_name=$frontend_telegram_session_header_name"
+            echo "dry_run=$dry_run"
+            echo "ref=$ref_value"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Configure SSH key
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Sync repository to target ref
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "mkdir -p '$PROD_REPO_DIR'"
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude 'node_modules/' \
+            --exclude 'dist/' \
+            --exclude '.env.local' \
+            ./ "$PROD_USER@$PROD_HOST:$PROD_REPO_DIR/"
+
+      - name: Build and deploy frontend assets
+        if: ${{ steps.cfg.outputs.dry_run != 'true' }}
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          EDGE_HOST: ${{ steps.cfg.outputs.edge_host }}
+          FRONTEND_API_URL: ${{ steps.cfg.outputs.frontend_api_url }}
+          FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ steps.cfg.outputs.frontend_telegram_session_header_name }}
+        run: |
+          API_URL="$FRONTEND_API_URL"
+          if [[ -z "$API_URL" ]]; then
+            API_URL="https://$EDGE_HOST"
+          fi
+          BUILD_ENV="VITE_ARB_API_URL='$API_URL'"
+          if [[ -n "$FRONTEND_TELEGRAM_SESSION_HEADER_NAME" ]]; then
+            BUILD_ENV="$BUILD_ENV VITE_ARB_TELEGRAM_SESSION_HEADER_NAME='$FRONTEND_TELEGRAM_SESSION_HEADER_NAME'"
+          fi
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && $BUILD_ENV pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"
+
+      - name: Post-deploy SPA probe
+        if: ${{ steps.cfg.outputs.dry_run != 'true' }}
+        shell: bash
+        env:
+          EDGE_HOST: ${{ steps.cfg.outputs.edge_host }}
+        run: |
+          set -euo pipefail
+          probe() {
+            local url="$1"
+            if [[ "$url" == https://* ]]; then
+              curl -k -sS -o /dev/null -w '%{http_code}' "$url"
+            else
+              curl -sS -o /dev/null -w '%{http_code}' "$url"
+            fi
+          }
+          code="$(probe "https://$EDGE_HOST/")"
+          if [[ "$code" != "200" ]]; then
+            code="$(probe "http://$EDGE_HOST/")"
+          fi
+          echo "smoke: root=$code"
+          [[ "$code" == "200" ]]

@@ -1,0 +1,252 @@
+name: CI
+# Frontend-only gate after the arbijuie/arbitrage split. Backend CI lives in arbijuie/backend.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.frontend_filter.outputs.frontend }}
+      frontend_deps: ${{ steps.filter.outputs.frontend_deps }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      # Exclude Markdown so docs-only PRs skip the lint/test/e2e job. `predicate-quantifier: every`
+      # is required so a file must match the include and not the negated markdown pattern.
+      - name: Detect frontend changes (Markdown excluded)
+        id: frontend_filter
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: every
+          filters: |
+            frontend:
+              - '**'
+              - '!**/*.md'
+
+      - name: Detect dependency manifest changes
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            frontend_deps:
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore ESLint cache
+        uses: actions/cache@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'config/eslint.config.js') }}-${{ github.ref_name }}
+          restore-keys: |
+            eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'config/eslint.config.js') }}-
+
+      - name: Collect changed frontend lint files (PR)
+        id: frontend_lint_files
+        if: github.event_name == 'pull_request'
+        uses: tj-actions/changed-files@v46
+        with:
+          files: |
+            **/*.{js,jsx,ts,tsx,mjs,cjs}
+
+      - name: Frontend lint (PR changed files)
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 12
+        run: |
+          if [ "${{ steps.frontend_lint_files.outputs.any_changed }}" != "true" ]; then
+            echo "No frontend lintable files changed; skipping ESLint."
+            exit 0
+          fi
+
+          FILES="${{ steps.frontend_lint_files.outputs.all_changed_files }}"
+          pnpm exec eslint -c config/eslint.config.js --cache --cache-location .eslintcache ${FILES}
+
+      - name: Frontend lint (full)
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 12
+        run: pnpm lint
+
+      - name: Frontend tests (PR fast)
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 12
+        run: pnpm test
+
+      - name: Frontend tests (coverage)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        timeout-minutes: 18
+        run: pnpm test:coverage
+
+      - name: Frontend build (typecheck + bundle)
+        timeout-minutes: 12
+        run: pnpm build
+
+      # Pull requests run the dual-surface compatibility suites (issue #308) so route,
+      # layout, public allowlist, WS transport and responsive regressions block the merge.
+      # The full multi-device E2E suite still runs after merge.
+      - name: Install Playwright Chromium (PR compatibility suite)
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 12
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Frontend compatibility E2E (pull request gate)
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 12
+        run: >-
+          pnpm exec playwright test
+          e2e/compat-matrix.spec.ts
+          e2e/learn-layout.spec.ts
+          e2e/public-pages.spec.ts
+          e2e/onboarding.spec.ts
+          e2e/opportunities-ws-transport.spec.ts
+          e2e/responsive-layout.spec.ts
+          --workers=100%
+          --project chromium-desktop
+
+  frontend-e2e-heavy:
+    needs: frontend
+    if: >-
+      always() &&
+      needs.frontend.result == 'success' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        timeout-minutes: 12
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Frontend E2E tests
+        timeout-minutes: 30
+        run: pnpm test:e2e -- --workers=2
+
+  frontend-audit:
+    needs: changes
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.changes.outputs.frontend_deps == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.25.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Dependency audit (high+)
+        run: pnpm audit --audit-level high
+
+  ci-required:
+    name: CI Required Gate
+    needs:
+      - changes
+      - frontend
+      - frontend-e2e-heavy
+      - frontend-audit
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Evaluate upstream job results
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          FRONTEND_E2E_HEAVY_RESULT: ${{ needs.frontend-e2e-heavy.result }}
+          FRONTEND_AUDIT_RESULT: ${{ needs.frontend-audit.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT}"
+          echo "frontend=${FRONTEND_RESULT}"
+          echo "frontend-e2e-heavy=${FRONTEND_E2E_HEAVY_RESULT}"
+          echo "frontend-audit=${FRONTEND_AUDIT_RESULT}"
+
+          for pair in \
+            "changes:${CHANGES_RESULT}" \
+            "frontend:${FRONTEND_RESULT}" \
+            "frontend-e2e-heavy:${FRONTEND_E2E_HEAVY_RESULT}" \
+            "frontend-audit:${FRONTEND_AUDIT_RESULT}"; do
+            job_name="${pair%%:*}"
+            result="${pair#*:}"
+
+            if [ "$result" = "failure" ]; then
+              echo "CI Required Gate failed because ${job_name} was failure" >&2
+              exit 1
+            fi
+
+            if [ "$result" = "cancelled" ]; then
+              echo "CI Required Gate failed because ${job_name} was cancelled" >&2
+              exit 1
+            fi
+          done
+
+          echo "CI Required Gate passed."

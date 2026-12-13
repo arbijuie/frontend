@@ -1,0 +1,101 @@
+name: CodeQL
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'e2e/**'
+      - 'config/**'
+      - '.github/workflows/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  code-scanning-availability:
+    name: Code Scanning Availability
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.detect.outputs.enabled }}
+      status_code: ${{ steps.detect.outputs.status_code }}
+
+    steps:
+      - name: Detect Code Scanning availability
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          status="$(curl -sS -o /dev/null -w '%{http_code}' \
+            --retry 3 --retry-all-errors --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/code-scanning/alerts?per_page=1")"
+
+          echo "status_code=${status}" >> "$GITHUB_OUTPUT"
+
+          if [ "$status" = "200" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Code Scanning API is available; Analyze will upload SARIF."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Code Scanning API is unavailable (HTTP ${status})."
+            echo "Analyze still runs; SARIF is kept as a workflow artifact until Code Scanning is enabled."
+          fi
+
+  analyze:
+    name: Analyze
+    needs: code-scanning-availability
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language:
+          - javascript-typescript
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          upload: ${{ needs.code-scanning-availability.outputs.enabled == 'true' && 'always' || 'never' }}
+          output: sarif-results
+
+      - name: Upload SARIF artifact (Code Scanning unavailable)
+        if: needs.code-scanning-availability.outputs.enabled != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-sarif-${{ matrix.language }}
+          path: sarif-results
+          if-no-files-found: warn
+
+      - name: Report Code Scanning upload posture
+        if: needs.code-scanning-availability.outputs.enabled != 'true'
+        run: |
+          echo "::warning::Code Scanning API unavailable (HTTP ${{ needs.code-scanning-availability.outputs.status_code }}). Analyze completed with upload=never; enable Code Scanning in repository settings for Security-tab SARIF upload. SARIF is attached as artifact codeql-sarif-${{ matrix.language }}."
