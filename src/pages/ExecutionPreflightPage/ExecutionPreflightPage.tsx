@@ -5,6 +5,7 @@ import { usePageTitle } from "../../hooks/usePageTitle";
 import { useExecutionPreflight } from "../../hooks/useExecutionPreflight";
 import { useCorrelation } from "../../hooks/useCorrelation";
 import FloatingRefreshButton from "../../components/FloatingRefreshButton/FloatingRefreshButton";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 const decisionLabel: Record<"ready" | "watching" | "blocked", string> = {
   ready: "READY",
@@ -136,7 +137,10 @@ const ExecutionPreflightPage = () => {
             <div>No candidate selected.</div>
           ) : (
             <ul>
-              <li>symbol: {preflight.candidate.symbol}</li>
+              <li>
+                symbol: <CoinLogo symbol={preflight.candidate.symbol} />
+                {preflight.candidate.symbol}
+              </li>
               <li>
                 route: {candidateLongVenue ?? "-"} / {candidateShortVenue ?? "-"}
               </li>

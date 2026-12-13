@@ -6,6 +6,7 @@ import StatCard from "../StatCard/StatCard";
 import { useBacktestSurvival, usePersistenceForecast } from "../../hooks/useBacktest";
 import { formatDateTime } from "../../lib/format";
 import { formatProbability, formatSeconds } from "../../lib/operations";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 const LOOKBACK_OPTIONS = [
   { value: 0, label: "runtime default" },
@@ -152,6 +153,7 @@ const BacktestSurvivalPanel = () => {
               {forecastItems.map((item) => (
                 <tr key={`${item.symbol}-${item.long_exchange}-${item.short_exchange}`}>
                   <td>
+                    <CoinLogo symbol={item.symbol} />
                     {item.symbol} {item.long_exchange}/{item.short_exchange}
                   </td>
                   <td>{item.score_bps.toFixed(2)}</td>

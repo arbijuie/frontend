@@ -7,6 +7,7 @@ import { useDailyPnl, usePositions } from "../../../hooks/useOperations";
 import { describeApiError } from "../../../lib/api-errors";
 import { formatDateTime } from "../../../lib/format";
 import { formatUsd } from "../../../lib/operations";
+import CoinLogo from "../../../components/CoinLogo/CoinLogo";
 
 const DAY_OPTIONS = [7, 14, 30] as const;
 
@@ -130,7 +131,10 @@ const PositionsPanel = () => {
                 <tbody>
                   {openPositions.map((position) => (
                     <tr key={position.attempt_id}>
-                      <td>{position.symbol}</td>
+                      <td>
+                        <CoinLogo symbol={position.symbol} />
+                        {position.symbol}
+                      </td>
                       <td>
                         {position.long_exchange}/{position.short_exchange}
                       </td>

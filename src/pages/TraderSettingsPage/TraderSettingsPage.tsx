@@ -15,6 +15,7 @@ import {
 import { buildPresets, type Preset } from "../../lib/presets";
 import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 /**
  * Short trader settings (style, notifications, hidden deals, language). Style applies a product
@@ -226,7 +227,10 @@ const TraderSettingsPage = () => {
                 return (
                   <li key={key} className={styles.hiddenItem}>
                     <div className={styles.hiddenLabel}>
-                      <span className={styles.hiddenSymbol}>{parsed ? parsed.symbol : key}</span>
+                      <span className={styles.hiddenSymbol}>
+                        {parsed && <CoinLogo symbol={parsed.symbol} />}
+                        {parsed ? parsed.symbol : key}
+                      </span>
                       {parsed && (
                         <span className={styles.hiddenRoute}>
                           Buy on {parsed.long} → Sell on {parsed.short}

@@ -36,6 +36,7 @@ import {
   formatUsd,
 } from "../../lib/dealFormat";
 import type { OpportunityItem } from "../../api/types";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 const SIZE_PRESETS = [100, 500, 1000, 5000];
 
@@ -258,7 +259,10 @@ const DealPage = () => {
 
       <header className={styles.header}>
         <div className={styles.titleRow}>
-          <h1 className={styles.title}>{item.symbol}</h1>
+          <h1 className={styles.title}>
+            <CoinLogo symbol={item.symbol} uncertain={wrongCoin} />
+            {item.symbol}
+          </h1>
           <StatusBadge status={item.status} />
         </div>
         <p className={styles.subtitle}>

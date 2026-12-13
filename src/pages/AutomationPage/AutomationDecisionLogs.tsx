@@ -11,6 +11,7 @@ import {
   type DecisionLimit,
 } from "../../hooks/useAutomationDecisions";
 import type { AutoEntryDecisionItem, AutoExitDecisionItem } from "../../api/types";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 const KIND_TABS = [
   { key: "entry", label: "Entry decisions" },
@@ -23,6 +24,7 @@ const formatTime = (value: string | null | undefined): string =>
 const EntryRow = ({ item }: { item: AutoEntryDecisionItem }) => (
   <li className={styles.decision}>
     <span className={styles.decisionTime}>{formatTime(item.evaluated_at)}</span>{" "}
+    <CoinLogo symbol={item.symbol} />
     <strong>{item.symbol}</strong> {item.long_exchange}/{item.short_exchange} ·{" "}
     {item.score_bps.toFixed(2)} bps ·{" "}
     <span className={item.action === "enter" ? styles.armed : styles.disabled}>{item.action}</span>
@@ -37,6 +39,7 @@ const EntryRow = ({ item }: { item: AutoEntryDecisionItem }) => (
 const ExitRow = ({ item }: { item: AutoExitDecisionItem }) => (
   <li className={styles.decision}>
     <span className={styles.decisionTime}>{formatTime(item.evaluated_at)}</span>{" "}
+    <CoinLogo symbol={item.symbol} />
     <strong>{item.symbol}</strong> ({item.attempt_id}) · held {item.held_hours.toFixed(1)} h ·{" "}
     <span className={item.action === "exit" ? styles.blocked : styles.armed}>{item.action}</span>
     {item.trigger ? ` on ${item.trigger}` : ""}

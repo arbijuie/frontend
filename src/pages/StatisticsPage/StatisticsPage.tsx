@@ -25,6 +25,7 @@ import {
   type VenueSourceState,
 } from "../../lib/publicStats";
 import { formatUptime } from "../../lib/format";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 const SOURCE_TONE: Record<VenueSourceState, string> = {
   live: styles.toneSuccess,
@@ -320,7 +321,9 @@ const StatisticsPage = () => {
               {correlatedPairs.slice(0, 6).map((pair) => (
                 <li key={`${pair.symbol_a}-${pair.symbol_b}`}>
                   <span>
-                    {pair.symbol_a} / {pair.symbol_b}
+                    <CoinLogo symbol={pair.symbol_a} />
+                    {pair.symbol_a} / <CoinLogo symbol={pair.symbol_b} />
+                    {pair.symbol_b}
                   </span>
                   <span className={styles.pairValue}>{pair.correlation.toFixed(2)}</span>
                 </li>

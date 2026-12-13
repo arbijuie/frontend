@@ -7,6 +7,7 @@ import type {
   ReplaySourceKind,
 } from "../../api/types";
 import { signColor } from "../../lib/format";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 type CoverageTone = "good" | "warn" | "poor";
 
@@ -222,7 +223,10 @@ const ReplayResultPanel = ({
             <div className={styles.sectionSubLabel}>Per-Symbol Coverage</div>
             {symbolCoverage.map(([symbol, stats]) => (
               <div key={`coverage-${symbol}`} className={styles.row}>
-                <span>{symbol}</span>
+                <span>
+                  <CoinLogo symbol={symbol} />
+                  {symbol}
+                </span>
                 <span className={styles.coverageDetail}>
                   <span
                     className={`${styles.coverageBadge} ${styles[coverageTone(stats.coverage_pct)]}`}

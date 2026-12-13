@@ -11,6 +11,7 @@ import { checkPrices } from "../../lib/priceCheck";
 import { bpsToPercent, dealPath, formatPayoff } from "../../lib/dealFormat";
 import { Link, useInRouterContext } from "react-router-dom";
 import VisuallyHidden from "../VisuallyHidden/VisuallyHidden";
+import CoinLogo from "../CoinLogo/CoinLogo";
 
 const trendIcon: Record<FundingTrend, string> = { rising: "↑", falling: "↓", stable: "→" };
 const trendClass: Record<FundingTrend, string> = {
@@ -154,6 +155,7 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
       <div className={styles.topRow}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <h2 id={headingId} className={styles.symbol}>
+            <CoinLogo symbol={item.symbol} uncertain={wrongCoin} />
             {item.symbol}
           </h2>
           {item.liquidity_tier && (

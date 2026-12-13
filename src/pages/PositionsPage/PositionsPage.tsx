@@ -13,6 +13,7 @@ import ExchangeBadge from "../../components/ExchangeBadge/ExchangeBadge";
 import FloatingRefreshButton from "../../components/FloatingRefreshButton/FloatingRefreshButton";
 import ClosePositionDialog from "../../components/ClosePositionDialog/ClosePositionDialog";
 import type { PositionSnapshotItem } from "../../api/types";
+import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 function pnlColor(value: number): "green" | "red" | undefined {
   if (value > 0) return "green";
@@ -154,7 +155,10 @@ export default function PositionsPage() {
                 <article key={pos.attempt_id} className={styles.positionCard}>
                   <div className={styles.cardTop}>
                     <div className={styles.symbolGroup}>
-                      <span className={styles.symbol}>{pos.symbol}</span>
+                      <span className={styles.symbol}>
+                        <CoinLogo symbol={pos.symbol} />
+                        {pos.symbol}
+                      </span>
                       <div className={styles.routeBadge}>
                         <ExchangeBadge exchange={pos.long_exchange} />
                         <ArrowRight size={12} aria-hidden="true" />

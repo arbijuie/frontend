@@ -14,6 +14,7 @@ import { KNOWN_EXCHANGES } from "../../../lib/exchanges";
 import { describeApiError } from "../../../lib/api-errors";
 import { formatDateTime } from "../../../lib/format";
 import type { ExecutionAttemptItem, ExecutionOpenRequest } from "../../../api/types";
+import CoinLogo from "../../../components/CoinLogo/CoinLogo";
 
 type Pending =
   | { kind: "open"; payload: ExecutionOpenRequest }
@@ -44,6 +45,7 @@ const AttemptRow = ({ attempt }: { attempt: ExecutionAttemptItem }) => {
         <code>{attempt.attempt_id}</code>
       </td>
       <td>
+        <CoinLogo symbol={attempt.symbol} />
         {attempt.symbol} {attempt.long_exchange}/{attempt.short_exchange}
       </td>
       <td>
