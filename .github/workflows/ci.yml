@@ -1,5 +1,11 @@
 name: CI
 # Frontend-only gate after the arbijuie/arbitrage split. Backend CI lives in arbijuie/backend.
+#
+# E2E layout (ARB-259):
+# - PR: desktop smoke (six compat/layout files), --workers=100%.
+# - Push to main: desktop-only non-smoke suite merged into `frontend` (reuse install), --workers=2.
+# - Nightly schedule + workflow_dispatch: three-project matrix in parallel (full suite), --workers=2.
+# Playwright browser cache: ~/.cache/ms-playwright keyed on lockfile + Playwright version.
 
 on:
   push:
@@ -9,14 +15,33 @@ on:
     branches:
       - main
   workflow_dispatch:
+  schedule:
+    # 03:00 UTC ≈ 05:00 Europe/Vilnius (winter) / 06:00 (summer)
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
+
+env:
+  # Specs covered by the PR compatibility gate; omitted from push desktop-heavy to avoid re-runs.
+  E2E_PR_SMOKE_FILES: >-
+    e2e/compat-matrix.spec.ts
+    e2e/learn-layout.spec.ts
+    e2e/public-pages.spec.ts
+    e2e/onboarding.spec.ts
+    e2e/opportunities-ws-transport.spec.ts
+    e2e/responsive-layout.spec.ts
+  E2E_PUSH_HEAVY_FILES: >-
+    e2e/accessibility.spec.ts
+    e2e/execution-preflight.spec.ts
+    e2e/info-cards.spec.ts
+    e2e/keyboard-navigation.spec.ts
+    e2e/operations-tabs.spec.ts
 
 jobs:
   changes:
@@ -52,7 +77,10 @@ jobs:
 
   frontend:
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: >-
+      needs.changes.outputs.frontend == 'true' ||
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -73,6 +101,27 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Resolve Playwright version
+        id: playwright_version
+        if: >-
+          github.event_name == 'pull_request' ||
+          github.event_name == 'push'
+        run: >-
+          echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test'].replace(/^[^\d]*/, '')")"
+          >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        if: >-
+          github.event_name == 'pull_request' ||
+          github.event_name == 'push'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.playwright_version.outputs.version }}
+          restore-keys: |
+            ms-playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            ms-playwright-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore ESLint cache
         uses: actions/cache@v4
@@ -113,7 +162,10 @@ jobs:
         run: pnpm test
 
       - name: Frontend tests (coverage)
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: >-
+          github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule'
         timeout-minutes: 18
         run: pnpm test:coverage
 
@@ -123,7 +175,6 @@ jobs:
 
       # Pull requests run the dual-surface compatibility suites (issue #308) so route,
       # layout, public allowlist, WS transport and responsive regressions block the merge.
-      # The full multi-device E2E suite still runs after merge.
       - name: Install Playwright Chromium (PR compatibility suite)
         if: github.event_name == 'pull_request'
         timeout-minutes: 12
@@ -134,22 +185,41 @@ jobs:
         timeout-minutes: 12
         run: >-
           pnpm exec playwright test
-          e2e/compat-matrix.spec.ts
-          e2e/learn-layout.spec.ts
-          e2e/public-pages.spec.ts
-          e2e/onboarding.spec.ts
-          e2e/opportunities-ws-transport.spec.ts
-          e2e/responsive-layout.spec.ts
+          ${{ env.E2E_PR_SMOKE_FILES }}
           --workers=100%
           --project chromium-desktop
 
-  frontend-e2e-heavy:
+      # Push to main: desktop-only non-smoke suite, merged into this job to reuse pnpm + browser cache.
+      # Device matrix runs on schedule / workflow_dispatch (see frontend-e2e-matrix).
+      - name: Install Playwright Chromium (push desktop heavy)
+        if: github.event_name == 'push'
+        timeout-minutes: 12
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Frontend E2E (push desktop, non-smoke)
+        if: github.event_name == 'push'
+        timeout-minutes: 20
+        run: >-
+          pnpm exec playwright test
+          ${{ env.E2E_PUSH_HEAVY_FILES }}
+          --workers=2
+          --project chromium-desktop
+
+  frontend-e2e-matrix:
+    name: frontend-e2e-matrix (${{ matrix.project }})
     needs: frontend
     if: >-
       always() &&
       needs.frontend.result == 'success' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - chromium-desktop
+          - chromium-mobile
+          - chromium-tablet
 
     steps:
       - name: Check out repository
@@ -170,18 +240,38 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Resolve Playwright version
+        id: playwright_version
+        run: >-
+          echo "version=$(node -p "require('./package.json').devDependencies['@playwright/test'].replace(/^[^\d]*/, '')")"
+          >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ steps.playwright_version.outputs.version }}
+          restore-keys: |
+            ms-playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            ms-playwright-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Install Playwright Chromium
         timeout-minutes: 12
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Frontend E2E tests
+      - name: Frontend E2E (${{ matrix.project }})
         timeout-minutes: 30
-        run: pnpm test:e2e -- --workers=2
+        run: >-
+          pnpm exec playwright test
+          --workers=2
+          --project ${{ matrix.project }}
 
   frontend-audit:
     needs: changes
     if: >-
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.event_name == 'push' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule') &&
       needs.changes.outputs.frontend_deps == 'true'
     runs-on: ubuntu-latest
 
@@ -212,7 +302,7 @@ jobs:
     needs:
       - changes
       - frontend
-      - frontend-e2e-heavy
+      - frontend-e2e-matrix
       - frontend-audit
     if: always()
     runs-on: ubuntu-latest
@@ -222,18 +312,18 @@ jobs:
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           FRONTEND_RESULT: ${{ needs.frontend.result }}
-          FRONTEND_E2E_HEAVY_RESULT: ${{ needs.frontend-e2e-heavy.result }}
+          FRONTEND_E2E_MATRIX_RESULT: ${{ needs.frontend-e2e-matrix.result }}
           FRONTEND_AUDIT_RESULT: ${{ needs.frontend-audit.result }}
         run: |
           echo "changes=${CHANGES_RESULT}"
           echo "frontend=${FRONTEND_RESULT}"
-          echo "frontend-e2e-heavy=${FRONTEND_E2E_HEAVY_RESULT}"
+          echo "frontend-e2e-matrix=${FRONTEND_E2E_MATRIX_RESULT}"
           echo "frontend-audit=${FRONTEND_AUDIT_RESULT}"
 
           for pair in \
             "changes:${CHANGES_RESULT}" \
             "frontend:${FRONTEND_RESULT}" \
-            "frontend-e2e-heavy:${FRONTEND_E2E_HEAVY_RESULT}" \
+            "frontend-e2e-matrix:${FRONTEND_E2E_MATRIX_RESULT}" \
             "frontend-audit:${FRONTEND_AUDIT_RESULT}"; do
             job_name="${pair%%:*}"
             result="${pair#*:}"
