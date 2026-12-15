@@ -24,6 +24,15 @@ VITE_ARB_TELEGRAM_SESSION_HEADER_NAME=X-Arb-Telegram-Session
 
 Leave `VITE_ARB_WS_URL` empty to derive the WebSocket URL from `VITE_ARB_API_URL`. `VITE_` values are bundled into the browser; do not put secrets there.
 
+## Navigation
+
+Bottom menu (five items on every screen via `OperatorLayout`):
+
+- Default bar: **Deals · Health · Settings · Backtest · More**
+- Live-entry bar: **Deals · Auto · Health · Backtest · More**
+
+Settings home is `/settings` (style, notifications, hidden deals, language). Full runbook config stays under More → For experts → Full config (`/config`). On the live bar, Settings is one More row so Auto can sit on the bar. Backtest is always on the primary bar (not under For experts). About / Product "Choose in Settings" goes to `/settings`; Full config bridges to Settings style via `/settings#style`.
+
 ## Stack
 
 React 19, TypeScript, Vite, SCSS modules, TanStack Query, React Router.

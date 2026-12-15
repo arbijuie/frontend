@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import layoutStyles from "../../pages/OpportunitiesPage/OpportunitiesPage.module.scss";
 import pageStyles from "./ConfigPage.module.scss";
 import { useConfig } from "../../hooks/useConfig";
@@ -705,7 +706,11 @@ const ConfigPage = () => {
           <p className={pageStyles.editorIntro}>
             A mode is your personal choice: it becomes the preset base of your Deals profile and
             clears your manual overrides. It does not change the shared runtime settings or other
-            users.
+            users. Traders can also pick style in{" "}
+            <Link className={pageStyles.settingsBridge} to="/settings#style">
+              Settings
+            </Link>
+            ; this page stays the shared runbook and expert personal-overrides surface.
           </p>
           {mePreferences ? (
             <ProductModes

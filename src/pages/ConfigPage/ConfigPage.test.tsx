@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
 import ConfigPage from "./ConfigPage";
 import {
@@ -68,6 +69,14 @@ const mockedUseConfig = vi.mocked(useConfig);
 const mockedUseUpdateConfig = vi.mocked(useUpdateConfig);
 const mockedUseMePreferences = vi.mocked(useMePreferences);
 const mockedUseUpdateMePreferences = vi.mocked(useUpdateMePreferences);
+
+function renderConfigPage() {
+  return render(
+    <MemoryRouter>
+      <ConfigPage />
+    </MemoryRouter>
+  );
+}
 
 function makeConfig(overrides: Partial<ConfigResponse> = {}): ConfigResponse {
   return {
@@ -210,7 +219,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     const input = screen.getByLabelText("Minimum expected profit (bps)");
     fireEvent.change(input, { target: { value: "9" } });
@@ -276,7 +285,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
       target: { value: "9" },
@@ -339,7 +348,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Use runtime defaults" }));
     fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
@@ -383,7 +392,7 @@ describe("ConfigPage", () => {
       refetch: vi.fn(),
     });
 
-    const { rerender } = render(<ConfigPage />);
+    const { rerender } = renderConfigPage();
     expect(
       (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
     ).toBe("5");
@@ -402,7 +411,11 @@ describe("ConfigPage", () => {
       fetching: false,
       refetch: vi.fn(),
     });
-    rerender(<ConfigPage />);
+    rerender(
+      <MemoryRouter>
+        <ConfigPage />
+      </MemoryRouter>
+    );
 
     expect(
       (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
@@ -457,7 +470,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
@@ -518,7 +531,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
     expect(
@@ -570,7 +583,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Disable profile" }));
 
@@ -619,7 +632,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     expect(screen.getByText("Profile status: invalid")).toBeTruthy();
     expect(screen.getByText(/stored personal profile is invalid/i)).toBeTruthy();
@@ -646,7 +659,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     expect(screen.getByRole("button", { name: /preview changes \(0\)/i })).toBeTruthy();
 
@@ -667,7 +680,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -691,7 +704,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByLabelText(/save permanently to \.env/i));
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
@@ -719,7 +732,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByRole("button", { name: /^balanced$/i }));
 
@@ -739,7 +752,7 @@ describe("ConfigPage", () => {
       refetch,
     });
 
-    const { rerender } = render(<ConfigPage />);
+    const { rerender } = renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -752,7 +765,11 @@ describe("ConfigPage", () => {
       fetching: false,
       refetch,
     });
-    rerender(<ConfigPage />);
+    rerender(
+      <MemoryRouter>
+        <ConfigPage />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(screen.getByText(/live config changed while you were editing/i)).toBeTruthy();
@@ -768,7 +785,7 @@ describe("ConfigPage", () => {
       refetch,
     });
 
-    const { rerender } = render(<ConfigPage />);
+    const { rerender } = renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -780,7 +797,11 @@ describe("ConfigPage", () => {
       fetching: false,
       refetch,
     });
-    rerender(<ConfigPage />);
+    rerender(
+      <MemoryRouter>
+        <ConfigPage />
+      </MemoryRouter>
+    );
     expect(screen.getByRole("alert")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
@@ -803,7 +824,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     const marginCheckbox = screen.getByLabelText(/use isolated margin only/i) as HTMLInputElement;
     expect(marginCheckbox.type).toBe("checkbox");
@@ -835,7 +856,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "not-a-number" },
@@ -858,7 +879,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
@@ -877,7 +898,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -902,7 +923,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -928,7 +949,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -953,7 +974,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.click(screen.getByRole("button", { name: /refresh live/i }));
 
@@ -970,7 +991,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -994,7 +1015,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     // Basic field has plain label and one-line help, no technical key clutter.
     const scoreInput = screen.getByLabelText("Minimum expected profit (bps)");
@@ -1020,7 +1041,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    render(<ConfigPage />);
+    renderConfigPage();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -1073,7 +1094,7 @@ describe("ConfigPage", () => {
         mutate: vi.fn(),
         isPending: false,
       } as never);
-      render(<ConfigPage />);
+      renderConfigPage();
       return { configMutateAsync };
     }
 
@@ -1083,6 +1104,15 @@ describe("ConfigPage", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Full config");
       expect(document.title).toBe("Full config · Arbijuie");
       expect(screen.queryByRole("heading", { level: 1, name: "Config" })).toBeNull();
+    });
+
+    it("bridges personal style to Settings without removing expert mode apply", () => {
+      renderWithProfile();
+
+      expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
+        "/settings#style"
+      );
+      expect(screen.getByRole("heading", { level: 2, name: "Product Modes" })).toBeTruthy();
     });
 
     it("derives the active mode and the overrides flag from the personal profile", () => {
@@ -1153,7 +1183,7 @@ describe("ConfigPage", () => {
         isPending: false,
       } as never);
 
-      render(<ConfigPage />);
+      renderConfigPage();
 
       expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
       expect(screen.getByText(/loading your personal profile before the modes/i)).toBeTruthy();
@@ -1181,7 +1211,7 @@ describe("ConfigPage", () => {
         isPending: false,
       } as never);
 
-      render(<ConfigPage />);
+      renderConfigPage();
 
       expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
       expect(screen.getByText(/no mode can be applied right now/i)).toBeTruthy();

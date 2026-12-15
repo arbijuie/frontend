@@ -65,6 +65,7 @@ test.describe("Keyboard-only navigation", () => {
     for (const { link: label, title: target } of [
       { link: "Health" as const, title: "Health" },
       { link: "Settings" as const, title: "Settings" },
+      { link: "Backtest" as const, title: "Backtest" },
       { link: "More" as const, title: "More" },
     ]) {
       const link = primaryNavLink(page, label);

@@ -21,7 +21,7 @@ const HIGHLIGHTS = [
   },
 ];
 
-const SETTINGS_LINK = { to: "/config", label: "Choose in Settings" };
+const SETTINGS_LINK = { to: "/settings", label: "Choose in Settings" };
 
 /** Product overview (issues #303 and #714): what the screener does and the product modes. */
 const ProductPage = () => {

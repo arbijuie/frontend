@@ -1,7 +1,13 @@
 import type { Page } from "@playwright/test";
 
-/** MVP primary chrome after #665: Deals | Health | Settings | More. */
-export const PRIMARY_NAV_LABELS = ["Deals", "Health", "Settings", "More"] as const;
+/** Primary chrome (ARB-254): Deals | Health | Settings | Backtest | More. */
+export const PRIMARY_NAV_LABELS = [
+  "Deals",
+  "Health",
+  "Settings",
+  "Backtest",
+  "More",
+] as const;
 
 export function primaryNav(page: Page) {
   return page.getByRole("navigation", { name: "Primary" });
