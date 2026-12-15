@@ -7,11 +7,14 @@ const localFallbackChannel = process.env.PW_E2E_LOCAL_FALLBACK_CHANNEL ?? "msedg
 const effectiveChannel = localFallbackEnabled ? localFallbackChannel : browserChannel;
 const channelOverride = effectiveChannel ? { channel: effectiveChannel } : {};
 
+const isCi = !!process.env.CI;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   fullyParallel: true,
-  retries: 0,
+  // CI: retry failed tests once (Playwright retries only failures; local stays strict).
+  retries: isCi ? 1 : 0,
   use: {
     baseURL: "http://127.0.0.1:4173",
     trace: "on-first-retry",
