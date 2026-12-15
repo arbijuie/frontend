@@ -122,11 +122,18 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
 
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.getByRole("link", { name: "Auto", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Backtest", exact: true })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
 
     await page.goto("/more");
+    const settings = page.getByRole("region", { name: "Settings" });
+    await expect(settings.getByRole("link", { name: /^Settings/ })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
     const experts = page.getByRole("region", { name: "For experts" });
     await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
+    await expect(experts.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
   });
 
   test("hides a deal from Deals and restores it from Settings (#876)", async ({ page }) => {

@@ -17,11 +17,11 @@ describe("MorePage", () => {
       "/config",
       "/automation",
       "/positions",
-      "/backtest",
       "/execution/preflight",
       "/operations",
     ]);
     expect(screen.getByRole("link", { name: /Full config/ }).getAttribute("href")).toBe("/config");
+    expect(screen.queryByRole("link", { name: /^Backtest/ })).toBeNull();
 
     const learn = screen.getByRole("region", { name: "Learn" });
     const learnHrefs = Array.from(learn.querySelectorAll("a")).map((a) => a.getAttribute("href"));
@@ -34,21 +34,12 @@ describe("MorePage", () => {
       "/learn/onboarding",
     ]);
 
-    const settings = screen.getByRole("region", { name: "Settings" });
-    const settingsHrefs = Array.from(settings.querySelectorAll("a")).map((a) =>
-      a.getAttribute("href")
-    );
-    expect(settingsHrefs).toEqual([
-      "/settings#style",
-      "/settings#notifications",
-      "/settings#hidden-deals",
-      "/settings#language",
-    ]);
-    expect(settings.compareDocumentPosition(learn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Settings is on the primary bar in default mode — no prefs subsection under More.
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Daily history|Journal/i })).toBeNull();
   });
 
-  it("omits duplicate Auto from For experts when Auto is promoted to the bottom tab", () => {
+  it("adds one Settings row and omits Auto when Auto is on the bottom tab", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
@@ -74,9 +65,17 @@ describe("MorePage", () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
+    const settings = screen.getByRole("region", { name: "Settings" });
+    const settingsHrefs = Array.from(settings.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href")
+    );
+    expect(settingsHrefs).toEqual(["/settings"]);
+    expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("href")).toBe("/settings");
+
     const experts = screen.getByRole("region", { name: "For experts" });
     const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).not.toContain("/automation");
+    expect(hrefs).not.toContain("/backtest");
     expect(hrefs).toContain("/config");
   });
 

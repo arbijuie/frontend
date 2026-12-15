@@ -178,3 +178,17 @@
   font-size: v.font-size(xs);
   color: v.color(text-muted);
 }
+
+.settingsBridge {
+  color: v.color(accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.125rem;
+
+  &:hover {
+    color: v.color(text);
+  }
+
+  &:focus-visible {
+    @include v.focus-ring;
+  }
+}

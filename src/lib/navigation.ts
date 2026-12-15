@@ -1,15 +1,11 @@
 import {
   Activity,
-  Bell,
   BookOpen,
   Briefcase,
   Bot,
-  EyeOff,
   FlaskConical,
-  Languages,
   LineChart,
   MoreHorizontal,
-  Palette,
   Play,
   Settings,
   ShieldCheck,
@@ -28,13 +24,15 @@ export interface NavItem {
 }
 
 /**
- * Default bottom menu while live auto-entry cannot be armed: Deals | Health | Settings | More.
+ * Default bottom menu while live auto-entry cannot be armed:
+ * Deals | Health | Settings | Backtest | More.
  * Auto/Positions stay reachable under More → For experts until live entry is allowed.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
   { to: "/status", label: "Health", icon: Activity },
   { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
     to: "/more",
     label: "More",
@@ -44,13 +42,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * Live-entry bottom menu (v4 plan item 16): replaces Settings with Auto when this user can arm
- * live entry. Settings stays first under More, and More stays highlighted on /settings.
+ * Live-entry bottom menu: replaces Settings with Auto when this user can arm live entry.
+ * Settings stays one More row (whole Settings home), and More stays highlighted on /settings.
+ * Backtest stays on the bar just before More.
  */
 export const LIVE_NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
   { to: "/automation", label: "Auto", icon: Bot },
   { to: "/status", label: "Health", icon: Activity },
+  { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
     to: "/more",
     label: "More",
@@ -68,37 +68,24 @@ export interface MoreSection {
   items: readonly { to: string; label: string; description: string; icon: LucideIcon }[];
 }
 
-/** Every page lives under the operator layout, so the bottom menu is on every screen. */
+/** One Settings home row under More when live mode removed Settings from the bar. */
+const LIVE_SETTINGS_SECTION: MoreSection = {
+  title: "Settings",
+  items: [
+    {
+      to: "/settings",
+      label: "Settings",
+      description: "Style, alerts, hidden deals, and language.",
+      icon: Settings,
+    },
+  ],
+};
+
+/**
+ * Every page lives under the operator layout, so the bottom menu is on every screen.
+ * Default More has Learn + For experts only (Settings is on the bar; Backtest is on the bar).
+ */
 export const MORE_SECTIONS: readonly MoreSection[] = [
-  {
-    title: "Settings",
-    items: [
-      {
-        to: "/settings#style",
-        label: "Style",
-        description: "How strict the deals you see are.",
-        icon: Palette,
-      },
-      {
-        to: "/settings#notifications",
-        label: "Notifications",
-        description: "An alert when a deal is ready.",
-        icon: Bell,
-      },
-      {
-        to: "/settings#hidden-deals",
-        label: "Hidden deals",
-        description: "Deals you hid from your list.",
-        icon: EyeOff,
-      },
-      {
-        to: "/settings#language",
-        label: "Language",
-        description: "The language of this app.",
-        icon: Languages,
-      },
-    ],
-  },
   {
     title: "Learn",
     items: [
@@ -162,12 +149,6 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
         icon: Briefcase,
       },
       {
-        to: "/backtest",
-        label: "Backtest",
-        description: "Test a strategy on past data.",
-        icon: FlaskConical,
-      },
-      {
         to: "/execution/preflight",
         label: "Pre-trade check",
         description: "Check a trade before it runs.",
@@ -183,17 +164,22 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
   },
 ];
 
-/** Omit the duplicate Auto row under More when Auto is already promoted to the primary tab bar. */
+/**
+ * Live mode: prepend one Settings row under More, and omit Auto from For experts when Auto
+ * already sits on the primary bar. Backtest never appears under More (it is on the bar).
+ */
 export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[] {
-  if (!canArmLiveEntry) return MORE_SECTIONS;
-  return MORE_SECTIONS.map((section) =>
-    section.title === "For experts"
-      ? {
-          ...section,
-          items: section.items.filter((item) => item.to !== "/automation"),
-        }
-      : section
-  );
+  const sections = canArmLiveEntry
+    ? MORE_SECTIONS.map((section) =>
+        section.title === "For experts"
+          ? {
+              ...section,
+              items: section.items.filter((item) => item.to !== "/automation"),
+            }
+          : section
+      )
+    : MORE_SECTIONS;
+  return canArmLiveEntry ? [LIVE_SETTINGS_SECTION, ...sections] : sections;
 }
 
 /** Operator garage / Mini App home (Deals). */

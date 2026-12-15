@@ -47,26 +47,40 @@ describe("Nav", () => {
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = Array.from(nav.querySelectorAll("a"));
 
-    expect(links.map((link) => link.textContent)).toEqual(["Deals", "Health", "Settings", "More"]);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Deals",
+      "Health",
+      "Settings",
+      "Backtest",
+      "More",
+    ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/status",
       "/settings",
+      "/backtest",
       "/more",
     ]);
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length);
   });
 
-  it("replaces Settings with Auto in the v4 menu when live entry is allowed for this user", () => {
+  it("replaces Settings with Auto in the live menu and keeps Backtest before More", () => {
     renderNavWithLiveEntry("/settings", true);
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = Array.from(nav.querySelectorAll("a"));
 
-    expect(links.map((link) => link.textContent)).toEqual(["Deals", "Auto", "Health", "More"]);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Deals",
+      "Auto",
+      "Health",
+      "Backtest",
+      "More",
+    ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/automation",
       "/status",
+      "/backtest",
       "/more",
     ]);
     // Settings is now reached via More, so More stays highlighted on /settings.
@@ -78,7 +92,13 @@ describe("Nav", () => {
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = Array.from(nav.querySelectorAll("a"));
 
-    expect(links.map((link) => link.textContent)).toEqual(["Deals", "Health", "Settings", "More"]);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Deals",
+      "Health",
+      "Settings",
+      "Backtest",
+      "More",
+    ]);
   });
 
   it.each(NAV_ITEMS.map((item) => [item.label, item.to]))(
@@ -118,5 +138,13 @@ describe("Nav", () => {
     );
     expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Deals" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("marks Backtest active on /backtest and leaves More inactive", () => {
+    renderNav("/backtest");
+    expect(screen.getByRole("link", { name: "Backtest" }).getAttribute("aria-current")).toBe(
+      "page"
+    );
+    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBeNull();
   });
 });

@@ -23,12 +23,12 @@ describe("ModeCard", () => {
   it("links to where the mode is chosen when a link is provided", () => {
     render(
       <MemoryRouter>
-        <ModeCard mode={steady} link={{ to: "/config", label: "Choose in Settings" }} />
+        <ModeCard mode={steady} link={{ to: "/settings", label: "Choose in Settings" }} />
       </MemoryRouter>
     );
 
     const link = screen.getByRole("link", { name: "Choose in Settings: Careful" });
-    expect(link.getAttribute("href")).toBe("/config");
+    expect(link.getAttribute("href")).toBe("/settings");
     expect(link.textContent).toBe("Choose in Settings");
     expect(screen.queryByRole("button")).toBeNull();
   });

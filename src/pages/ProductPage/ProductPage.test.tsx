@@ -40,7 +40,7 @@ describe("ProductPage", () => {
     for (const name of ["Careful", "Balanced", "Bold", "Discovery"]) {
       const card = within(screen.getByRole("article", { name }));
       const link = card.getByRole("link", { name: `Choose in Settings: ${name}` });
-      expect(link.getAttribute("href")).toBe("/config");
+      expect(link.getAttribute("href")).toBe("/settings");
     }
   });
 });
