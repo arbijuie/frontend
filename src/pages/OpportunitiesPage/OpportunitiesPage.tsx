@@ -213,6 +213,16 @@ export default function OpportunitiesPage() {
 
       <WelcomeHint />
 
+      {data && (
+        <div className={styles.statusFilter}>
+          <StatsGrid
+            items={visible}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+          />
+        </div>
+      )}
+
       {(config || status || data) && (
         <details className={styles.systemSection} open={expertsOpen}>
           <summary className={styles.systemSummary} onClick={toggleExperts}>
@@ -260,13 +270,6 @@ export default function OpportunitiesPage() {
                 sortKey={sortKey}
                 onSortKeyChange={setSortKey}
               />
-              {data && (
-                <StatsGrid
-                  items={visible}
-                  statusFilter={statusFilter}
-                  onStatusFilterChange={setStatusFilter}
-                />
-              )}
               <div className={styles.summaryRow}>
                 <span className={styles.summaryPill}>count: {data?.count ?? "—"}</span>
                 <span className={styles.summaryPill}>ready: {data?.ready_count ?? "—"}</span>

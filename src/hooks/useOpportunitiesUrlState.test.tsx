@@ -77,6 +77,45 @@ describe("useOpportunitiesUrlState", () => {
     expect(result.current.strategyFilter).toBe("basis_convergence");
   });
 
+  it("switches Ready ↔ Watching ↔ Blocked without getting stuck", () => {
+    const { result } = renderHook(() => useOpportunitiesUrlState(), {
+      wrapper: DefaultWrapper,
+    });
+
+    act(() => {
+      result.current.setStatusFilter("watching");
+    });
+    expect(result.current.statusFilter).toBe("watching");
+
+    act(() => {
+      result.current.setStatusFilter("ready");
+    });
+    expect(result.current.statusFilter).toBe("ready");
+
+    act(() => {
+      result.current.setStatusFilter("blocked");
+    });
+    expect(result.current.statusFilter).toBe("blocked");
+
+    act(() => {
+      result.current.setStatusFilter("watching");
+    });
+    expect(result.current.statusFilter).toBe("watching");
+  });
+
+  it("keeps the last status when two filter clicks land in the same tick", () => {
+    const { result } = renderHook(() => useOpportunitiesUrlState(), {
+      wrapper: DefaultWrapper,
+    });
+
+    act(() => {
+      result.current.setStatusFilter("watching");
+      result.current.setStatusFilter("ready");
+    });
+
+    expect(result.current.statusFilter).toBe("ready");
+  });
+
   it("exposes isDefault correctly before and after a change", () => {
     const { result } = renderHook(() => useOpportunitiesUrlState(), {
       wrapper: DefaultWrapper,

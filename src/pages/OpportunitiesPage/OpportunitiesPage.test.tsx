@@ -391,7 +391,7 @@ describe("OpportunitiesPage", () => {
     });
   });
 
-  it("shows three ready deals without expert controls until the disclosure is opened", () => {
+  it("shows three ready deals and status tiles without expert controls until the disclosure is opened", () => {
     mockUseOpportunities.mockReturnValue(
       feed([
         { symbol: "AAA", status: "ready" },
@@ -403,17 +403,16 @@ describe("OpportunitiesPage", () => {
     renderPage();
 
     expect(screen.getByText("Ready to enter now: 3")).toBeTruthy();
+    expect(screen.getByTestId("stats-grid")).toBeTruthy();
     expect(screen.queryByLabelText("Filter deals by strategy")).toBeNull();
     expect(screen.queryByLabelText("Sort deals by")).toBeNull();
     expect(screen.queryByLabelText("Search by symbol")).toBeNull();
-    expect(screen.queryByTestId("stats-grid")).toBeNull();
 
     openExperts();
 
     expect(screen.getByLabelText("Filter deals by strategy")).toBeTruthy();
     expect(screen.getByLabelText("Sort deals by")).toBeTruthy();
     expect(screen.getByLabelText("Search by symbol")).toBeTruthy();
-    expect(screen.getByTestId("stats-grid")).toBeTruthy();
     const props = mockOpportunitiesList.mock.calls.at(-1)?.[0] as {
       readyLimit?: number;
       showControls?: boolean;

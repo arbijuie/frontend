@@ -127,6 +127,16 @@
   margin-left: v.space(2);
 }
 
+.statusFilter {
+  // Keep status tiles on the main Deals surface (not inside the experts
+  // disclosure). overflow:hidden on that panel could leave tiles unreachable
+  // after a filter reflow on some WebViews.
+  position: relative;
+  z-index: v.z(sticky);
+  margin-bottom: v.space(3);
+  pointer-events: auto;
+}
+
 .systemSection {
   margin-bottom: v.space(3);
   border: 0.0625rem solid v.color(border);
