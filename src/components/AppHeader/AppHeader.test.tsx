@@ -25,7 +25,7 @@ function renderHeader(entries: InitialEntry[] = ["/"]) {
         <AppHeader>
           <nav>
             <Link to="/status">Health</Link>
-            <Link to="/config">Settings</Link>
+            <Link to="/config">Full config</Link>
             <ReadyFilter />
           </nav>
         </AppHeader>
@@ -72,7 +72,7 @@ describe("AppHeader history buttons", () => {
   it("goes back through the real history and then forward again", () => {
     renderHeader();
     fireEvent.click(screen.getByRole("link", { name: "Health" }));
-    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("link", { name: "Full config" }));
     expect(where()).toBe("/config");
 
     fireEvent.click(back());
@@ -96,7 +96,7 @@ describe("AppHeader history buttons", () => {
     fireEvent.click(back());
     expect(isOff(forward())).toBe(false);
 
-    fireEvent.click(screen.getByRole("link", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("link", { name: "Full config" }));
     expect(where()).toBe("/config");
     expect(isOff(forward())).toBe(true);
   });

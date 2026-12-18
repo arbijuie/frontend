@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./fixtures/mockApi";
 import { NAV_ITEMS } from "../src/lib/navigation";
+import { LIVE_PRIMARY_NAV_LABELS, PRIMARY_NAV_LABELS } from "./fixtures/selectors";
 
 // Compatibility matrix (issue #308). Every screen lives under the operator layout, so the
 // bottom menu is always there. Routes come from the navigation registry.
@@ -32,6 +33,15 @@ async function expectOperatorLayout(page: Page) {
 }
 
 test.describe("Compatibility matrix: bottom menu pages", () => {
+  test("default primary bar matches canon labels and omits Health", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const labels = await nav.getByRole("link").allTextContents();
+    expect(labels).toEqual([...PRIMARY_NAV_LABELS]);
+    await expect(nav.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
+  });
+
   for (const { to, label } of NAV_ITEMS) {
     test(`${to} renders in the operator layout and never calls public projections`, async ({
       page,
@@ -121,9 +131,13 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     await page.goto("/");
 
     const nav = page.getByRole("navigation", { name: "Primary" });
+    // Wait for preferences before reading labels — Nav starts on the default bar.
     await expect(nav.getByRole("link", { name: "Auto", exact: true })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Backtest", exact: true })).toBeVisible();
+    await expect
+      .poll(async () => nav.getByRole("link").allTextContents())
+      .toEqual([...LIVE_PRIMARY_NAV_LABELS]);
     await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
 
     await page.goto("/more");
     const settings = page.getByRole("region", { name: "Settings" });
@@ -131,9 +145,19 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
       "href",
       "/settings"
     );
+    // One whole-home row only — not Style / Notifications / Hidden deals / Language hash rows.
+    await expect(settings.getByRole("link")).toHaveCount(1);
+    await expect(settings.locator('a[href*="#"]')).toHaveCount(0);
+    for (const label of ["Style", "Notifications", "Hidden deals", "Language"] as const) {
+      await expect(settings.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+    }
     const experts = page.getByRole("region", { name: "For experts" });
     await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
     await expect(experts.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
+    await expect(experts.getByRole("link", { name: /Full config/ })).toHaveAttribute(
+      "href",
+      "/config"
+    );
   });
 
   test("hides a deal from Deals and restores it from Settings (#876)", async ({ page }) => {

@@ -21,7 +21,11 @@ describe("MorePage", () => {
       "/operations",
     ]);
     expect(screen.getByRole("link", { name: /Full config/ }).getAttribute("href")).toBe("/config");
+    expect(screen.getByRole("link", { name: /Full config/ }).textContent).toMatch(
+      /Shared runbook and runtime settings/
+    );
     expect(screen.queryByRole("link", { name: /^Backtest/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Style|Notifications|Hidden deals|Language/ })).toBeNull();
 
     const learn = screen.getByRole("region", { name: "Learn" });
     const learnHrefs = Array.from(learn.querySelectorAll("a")).map((a) => a.getAttribute("href"));

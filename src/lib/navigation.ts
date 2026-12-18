@@ -1,5 +1,4 @@
 import {
-  Activity,
   BookOpen,
   Briefcase,
   Bot,
@@ -9,6 +8,7 @@ import {
   Play,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -25,12 +25,12 @@ export interface NavItem {
 
 /**
  * Default bottom menu while live auto-entry cannot be armed:
- * Deals | Health | Settings | Backtest | More.
+ * Deals | Settings | Backtest | More.
+ * Health (`/status`) stays routable for deep links/ops but is not a bar tab.
  * Auto/Positions stay reachable under More → For experts until live entry is allowed.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
-  { to: "/status", label: "Health", icon: Activity },
   { to: "/settings", label: "Settings", icon: Settings },
   { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
@@ -44,12 +44,11 @@ export const NAV_ITEMS: readonly NavItem[] = [
 /**
  * Live-entry bottom menu: replaces Settings with Auto when this user can arm live entry.
  * Settings stays one More row (whole Settings home), and More stays highlighted on /settings.
- * Backtest stays on the bar just before More.
+ * Backtest stays on the bar just before More. Health is not on the bar.
  */
 export const LIVE_NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
   { to: "/automation", label: "Auto", icon: Bot },
-  { to: "/status", label: "Health", icon: Activity },
   { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
     to: "/more",
@@ -75,7 +74,7 @@ const LIVE_SETTINGS_SECTION: MoreSection = {
     {
       to: "/settings",
       label: "Settings",
-      description: "Style, alerts, hidden deals, and language.",
+      description: "Personal preferences home (style, alerts, hidden deals, language).",
       icon: Settings,
     },
   ],
@@ -84,6 +83,7 @@ const LIVE_SETTINGS_SECTION: MoreSection = {
 /**
  * Every page lives under the operator layout, so the bottom menu is on every screen.
  * Default More has Learn + For experts only (Settings is on the bar; Backtest is on the bar).
+ * Do not add Style / Notifications / Hidden deals / Language rows under More.
  */
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
@@ -133,8 +133,8 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
       {
         to: "/config",
         label: "Full config",
-        description: "Every shared runtime setting.",
-        icon: Settings,
+        description: "Shared runbook and runtime settings (not personal Settings).",
+        icon: SlidersHorizontal,
       },
       {
         to: "/automation",

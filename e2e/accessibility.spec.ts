@@ -258,7 +258,7 @@ test.describe("Accessibility baseline (backend unavailable)", () => {
   const PAGES = [
     { path: "/", name: "Deals" },
     { path: "/status", name: "Health" },
-    { path: "/config", name: "Settings" },
+    { path: "/config", name: "Full config" },
     { path: "/backtest", name: "Backtest" },
   ];
 

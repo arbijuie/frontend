@@ -38,7 +38,7 @@ function formatSignedPercent(value: number): string {
 }
 
 export default function PositionsPage() {
-  usePageTitle("My Positions");
+  usePageTitle("My open deals");
   const positionsQuery = usePositions();
   const dailyPnlQuery = useDailyPnl(7);
   const closeMutation = useExecutionClose();
@@ -75,7 +75,7 @@ export default function PositionsPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title} ref={headingRef} tabIndex={-1}>
-          My Positions
+          My open deals
         </h1>
         <p className={styles.subtitle}>
           Active arbitrage positions, accrued funding earnings, and 1-click unwind

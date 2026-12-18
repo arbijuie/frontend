@@ -24,7 +24,7 @@ vi.mock("./pages/BacktestPage/BacktestPage", () => ({
   default: () => <h1>Backtest page mock</h1>,
 }));
 vi.mock("./pages/ExecutionPreflightPage/ExecutionPreflightPage", () => ({
-  default: () => <h1>Execution Preflight</h1>,
+  default: () => <h1>Pre-trade check</h1>,
 }));
 vi.mock("./pages/AutomationPage/AutomationPage", () => ({
   default: () => <h1>Automation page mock</h1>,
@@ -44,7 +44,7 @@ describe("AppShell routing", () => {
     ["/positions", "Positions page mock"],
     ["/status", "Status page mock"],
     ["/backtest", "Backtest page mock"],
-    ["/execution/preflight", "Execution Preflight"],
+    ["/execution/preflight", "Pre-trade check"],
     ["/automation", "Automation page mock"],
   ])("renders %s by direct URL", (path, heading) => {
     renderAt(path);
