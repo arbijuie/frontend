@@ -27,7 +27,11 @@ export function useOpportunitiesUrlState() {
       if (next.toString() === current.toString()) {
         return;
       }
-      setSearchParams(next, { replace });
+      // Keep the ref in sync before navigate commits. Otherwise a second filter
+      // click can still read the pre-click params and the first transition can
+      // win, leaving the list stuck on the earlier status (e.g. Watching).
+      currentRef.current = next;
+      setSearchParams(next, { replace, flushSync: true });
     },
     [setSearchParams]
   );
