@@ -4,6 +4,7 @@ import {
   Bot,
   FlaskConical,
   LineChart,
+  List,
   MoreHorizontal,
   Play,
   Settings,
@@ -84,6 +85,9 @@ const LIVE_SETTINGS_SECTION: MoreSection = {
  * Every page lives under the operator layout, so the bottom menu is on every screen.
  * Default More has Learn + For experts only (Settings is on the bar; Backtest is on the bar).
  * Do not add Style / Notifications / Hidden deals / Language rows under More.
+ * Product (`/learn/about`) stays routable for deep links and in-app links, but is not a More
+ * row — modes are chosen in Settings, and capability explanation lives in How it works.
+ * Journal (`/learn/journal`) stays off More until backtest capture is on.
  */
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
@@ -92,26 +96,20 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
       {
         to: "/welcome",
         label: "Getting started",
-        description: "Four short screens: how deals work and how to read them.",
+        description: "Three short screens: what the app does, three risks, then a style choice.",
         icon: Rocket,
       },
       {
         to: "/learn/how-it-works",
         label: "How it works",
-        description: "How the app finds deals.",
+        description: "How the app finds deals, and what it does not do.",
         icon: BookOpen,
       },
       {
         to: "/learn/glossary",
         label: "Glossary",
         description: "Plain phrases for the checks on a deal.",
-        icon: BookOpen,
-      },
-      {
-        to: "/learn/about",
-        label: "About the app",
-        description: "What the app can and cannot do.",
-        icon: BookOpen,
+        icon: List,
       },
       {
         to: "/learn/statistics",

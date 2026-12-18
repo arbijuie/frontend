@@ -33,10 +33,13 @@ describe("MorePage", () => {
       "/welcome",
       "/learn/how-it-works",
       "/learn/glossary",
-      "/learn/about",
       "/learn/statistics",
       "/learn/onboarding",
     ]);
+    expect(screen.queryByRole("link", { name: /About the app/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /Getting started/ }).textContent).toMatch(
+      /Three short screens/
+    );
 
     // Settings is on the primary bar in default mode — no prefs subsection under More.
     expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();

@@ -74,6 +74,31 @@ describe("navigation registry (bar without Health)", () => {
     expect(experts?.items.find((item) => item.to === "/config")?.label).toBe("Full config");
   });
 
+  it("gives every More row a unique path and omits Product/Journal from the menu", () => {
+    for (const canArmLiveEntry of [false, true]) {
+      const hrefs = getMoreSections(canArmLiveEntry).flatMap((section) =>
+        section.items.map((item) => item.to)
+      );
+      expect(hrefs).toEqual([...new Set(hrefs)]);
+      expect(hrefs).not.toContain("/learn/about");
+      expect(hrefs).not.toContain("/learn/journal");
+      expect(hrefs).not.toContain("/product");
+      expect(hrefs).not.toContain("/backtest");
+      expect(hrefs).not.toContain("/status");
+    }
+    const learn = MORE_SECTIONS.find((section) => section.title === "Learn");
+    expect(learn?.items.map((item) => item.to)).toEqual([
+      "/welcome",
+      "/learn/how-it-works",
+      "/learn/glossary",
+      "/learn/statistics",
+      "/learn/onboarding",
+    ]);
+    expect(learn?.items.find((item) => item.to === "/welcome")?.description).toMatch(
+      /Three short screens/
+    );
+  });
+
   it("exports four-item default and live bars with Backtest before More", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual([
       "Deals",
