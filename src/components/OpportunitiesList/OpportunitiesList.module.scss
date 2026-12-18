@@ -48,6 +48,14 @@
 }
 
 .groupToggle {
+  // Stick under the app header so scroll cannot tuck the control under sticky
+  // chrome (nav z-index) that would intercept open/close clicks.
+  position: sticky;
+  top: max(
+    var(--app-sticky-top, 0px),
+    calc(#{v.size(header-height)} + env(safe-area-inset-top, 0px))
+  );
+  z-index: v.z(sticky);
   display: flex;
   width: 100%;
   align-items: center;
@@ -60,6 +68,7 @@
   font-size: v.font-size(sm);
   font-weight: v.font-weight(semibold);
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .groupHint {

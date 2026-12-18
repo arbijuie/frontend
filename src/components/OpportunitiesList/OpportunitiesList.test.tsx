@@ -156,6 +156,30 @@ describe("OpportunitiesList", () => {
     ).toBe("false");
   });
 
+  it("opens and closes the on-watch group from the same toggle", () => {
+    const items: OpportunityItem[] = [
+      makeItem({ symbol: "AAA", status: "ready" }),
+      makeItem({ symbol: "CCC", status: "watching" }),
+    ];
+
+    renderList(items);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show on watch deals (1)" }));
+    expect(
+      screen.getByRole("button", { name: "Hide on watch deals (1)" }).getAttribute("aria-expanded")
+    ).toBe("true");
+    expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual([
+      "AAA",
+      "CCC",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide on watch deals (1)" }));
+    expect(
+      screen.getByRole("button", { name: "Show on watch deals (1)" }).getAttribute("aria-expanded")
+    ).toBe("false");
+    expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual(["AAA"]);
+  });
+
   it("falls back to score when ready items have equal correlated counts", () => {
     const items: OpportunityItem[] = [
       makeItem({ symbol: "AAA", status: "ready", combined_score: 40, correlated_with: ["X"] }),

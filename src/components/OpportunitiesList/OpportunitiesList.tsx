@@ -91,7 +91,7 @@ function CollapsedGroup({
         className={styles.groupToggle}
         aria-expanded={open}
         aria-label={`${open ? "Hide" : "Show"} ${title.toLowerCase()} deals (${items.length})`}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
         <span>
           {title} ({items.length})
