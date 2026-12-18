@@ -71,8 +71,9 @@ Groups under More:
 
 - Settings (live mode only): one row → `/settings` (do not list Style / Notifications / Hidden deals / Language as separate More rows).
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
-  About the app (`/learn/about`), Results so far (`/learn/statistics`),
-  Check connection (`/learn/onboarding`).
+  Results so far (`/learn/statistics`), Check connection (`/learn/onboarding`).
+  Product (`/learn/about`) and Journal (`/learn/journal`) stay routable for deep links and in-app
+  links but are not More rows (modes are chosen in Settings; Journal waits on backtest capture).
 - For experts: Full config (`/config`, shared runbook — distinct from personal Settings), Auto (`/automation`), My open deals (`/positions`), Pre-trade check (`/execution/preflight`), System logs (`/operations`). Auto stays under More while live entry cannot be armed; Backtest is on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
@@ -146,7 +147,9 @@ Learn pages (under the same layout, so the bottom menu stays):
 
 - `/learn/about` Product: explains the screener and the product modes; each
   mode card links to Settings, where the mode is chosen per user (static, no
-  API calls).
+  API calls). Reachable from Statistics / Check connection next steps and the
+  `/product` redirect — not listed under More (avoids a second modes surface
+  next to Settings).
 - `/learn/how-it-works` explains the pipeline, the READY/WATCHING/BLOCKED
   verdicts (each links to Deals with that status), and the costs taken off the
   edge (static, no API calls).
