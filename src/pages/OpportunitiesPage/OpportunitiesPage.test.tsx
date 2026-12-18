@@ -522,6 +522,8 @@ describe("OpportunitiesPage", () => {
     renderPage();
 
     expect(screen.getByText("No deals ready yet")).toBeTruthy();
+    // Fully empty All feed: banner only — do not also mount the list empty state.
+    expect(mockOpportunitiesList).not.toHaveBeenCalled();
   });
 
   it("renders the list empty state instead of a blank page when a filter matches zero deals", () => {
