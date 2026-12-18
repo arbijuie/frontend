@@ -5,15 +5,21 @@ import { ME_PREFERENCES_QUERY_KEY } from "../../hooks/useMePreferences";
 import MorePage from "./MorePage";
 
 describe("MorePage", () => {
-  it("keeps gated tools under For experts and Learn under operator paths", () => {
+  it("keeps Settings first, Learn without Stats, and experts with Health + Operations", () => {
     render(
       <MemoryRouter>
         <MorePage />
       </MemoryRouter>
     );
+    const settings = screen.getByRole("region", { name: "Settings" });
+    expect(Array.from(settings.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+      "/settings",
+    ]);
+
     const experts = screen.getByRole("region", { name: "For experts" });
     const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual([
+      "/status",
       "/config",
       "/automation",
       "/positions",
@@ -24,8 +30,13 @@ describe("MorePage", () => {
     expect(screen.getByRole("link", { name: /Full config/ }).textContent).toMatch(
       /Shared runbook and runtime settings/
     );
+    expect(screen.getByRole("link", { name: /^Operations/ }).getAttribute("href")).toBe(
+      "/operations"
+    );
+    expect(screen.getByRole("link", { name: /^Health/ }).getAttribute("href")).toBe("/status");
     expect(screen.queryByRole("link", { name: /^Backtest/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Style|Notifications|Hidden deals|Language/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Results so far|Statistics|^Stats/i })).toBeNull();
 
     const learn = screen.getByRole("region", { name: "Learn" });
     const learnHrefs = Array.from(learn.querySelectorAll("a")).map((a) => a.getAttribute("href"));
@@ -33,20 +44,16 @@ describe("MorePage", () => {
       "/welcome",
       "/learn/how-it-works",
       "/learn/glossary",
-      "/learn/statistics",
       "/learn/onboarding",
     ]);
-    expect(screen.queryByRole("link", { name: /About the app/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /About the app|About|^Product/i })).toBeNull();
     expect(screen.getByRole("link", { name: /Getting started/ }).textContent).toMatch(
       /Three short screens/
     );
-
-    // Settings is on the primary bar in default mode — no prefs subsection under More.
-    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Daily history|Journal/i })).toBeNull();
   });
 
-  it("adds one Settings row and omits Auto when Auto is on the bottom tab", () => {
+  it("omits Auto from For experts when Auto is on the bottom tab", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
@@ -83,7 +90,9 @@ describe("MorePage", () => {
     const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).not.toContain("/automation");
     expect(hrefs).not.toContain("/backtest");
+    expect(hrefs).not.toContain("/learn/statistics");
     expect(hrefs).toContain("/config");
+    expect(hrefs).toContain("/status");
   });
 
   it("links expert open deals under For experts", () => {

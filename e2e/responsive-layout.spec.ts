@@ -53,7 +53,7 @@ const PAGES: PageCase[] = [
   { path: "/execution/preflight", heading: "Pre-trade check" },
   {
     path: "/automation",
-    heading: "Auto",
+    heading: "Auto-trading",
     // Expand decision-log Tabs to confirm the tab strip never introduces horizontal overflow.
     ready: async (page) => {
       await page.getByText("Entry and exit decision logs").click();
@@ -62,12 +62,12 @@ const PAGES: PageCase[] = [
   },
   {
     path: "/operations",
-    heading: "System logs",
+    heading: "Operations",
     ready: async (page) => {
       await expect(page.getByRole("table", { name: "Execution attempts" })).toBeVisible();
     },
   },
-  { path: "/learn/about", heading: "Product" },
+  { path: "/learn/about", heading: "About" },
   { path: "/learn/how-it-works", heading: "How it works" },
   { path: "/learn/glossary", heading: "Glossary" },
   { path: "/learn/statistics", heading: "Statistics" },

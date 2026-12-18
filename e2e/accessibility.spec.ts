@@ -220,10 +220,10 @@ test.describe("Accessibility baseline (trader screens)", () => {
     { path: "/positions", name: "Positions" },
     { path: "/more", name: "More" },
     { path: "/welcome", name: "Welcome" },
-    { path: "/automation", name: "Auto" },
+    { path: "/automation", name: "Auto-trading" },
     { path: "/execution/preflight", name: "Pre-trade check" },
     { path: "/deals/AERO/hyperliquid/lighter", name: "Deal page" },
-    { path: "/operations", name: "System logs" },
+    { path: "/operations", name: "Operations" },
   ];
 
   for (const { path, name } of TRADER_PAGES) {

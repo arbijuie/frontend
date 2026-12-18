@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mockApi } from "./fixtures/mockApi";
 
 const LEARN_PAGES = [
-  { path: "/learn/about", name: "Product" },
+  { path: "/learn/about", name: "About" },
   { path: "/learn/how-it-works", name: "How it works" },
   { path: "/learn/glossary", name: "Glossary" },
   { path: "/learn/statistics", name: "Statistics" },
@@ -12,7 +12,7 @@ const LEARN_PAGES = [
 ];
 
 const REDIRECTS = [
-  { from: "/product", to: "/learn/about", name: "Product" },
+  { from: "/product", to: "/learn/about", name: "About" },
   { from: "/how-it-works", to: "/learn/how-it-works", name: "How it works" },
   { from: "/statistics", to: "/learn/statistics", name: "Statistics" },
   { from: "/journal", to: "/learn/journal", name: "Journal" },
@@ -67,7 +67,7 @@ test.describe("Learn pages under the operator layout", () => {
 
   test("skip link is the first Tab stop on a learn page", async ({ page }) => {
     await page.goto("/learn/about");
-    await expect(page.getByRole("heading", { level: 1, name: "Product" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
 
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -106,9 +106,9 @@ test.describe("Opportunities WebSocket scope", () => {
 
     await page
       .getByRole("navigation", { name: "Primary" })
-      .getByRole("link", { name: "Settings", exact: true })
+      .getByRole("link", { name: "Stats", exact: true })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Statistics" })).toBeVisible();
 
     expect(opened.length).toBe(afterFirstPage);
   });

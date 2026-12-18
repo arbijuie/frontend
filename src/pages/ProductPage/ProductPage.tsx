@@ -25,12 +25,12 @@ const SETTINGS_LINK = { to: "/settings", label: "Choose in Settings" };
 
 /** Product overview (issues #303 and #714): what the screener does and the product modes. */
 const ProductPage = () => {
-  usePageTitle("Product");
+  usePageTitle("About");
 
   return (
     <div className={pageStyles.page}>
       <PageHeader
-        title="Product"
+        title="About"
         subtitle="A funding-rate arbitrage screener for perpetual futures."
       />
 

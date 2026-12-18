@@ -25,25 +25,27 @@ function renderAt(path: string) {
 
 describe("AppShell learn routes", () => {
   it.each([
-    ["/learn/about", "Product"],
-    ["/learn/how-it-works", "How it works"],
-    ["/learn/statistics", "Statistics"],
-    ["/learn/journal", "Journal"],
-    ["/learn/onboarding", "Check connection"],
-  ])("renders %s with the bottom menu", (path, heading) => {
+    ["/learn/about", "About", "More"],
+    ["/learn/how-it-works", "How it works", "More"],
+    ["/learn/statistics", "Statistics", "Stats"],
+    ["/learn/journal", "Journal", "More"],
+    ["/learn/onboarding", "Check connection", "More"],
+  ])("renders %s with the bottom menu", (path, heading, activeNav) => {
     renderAt(path);
 
     expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Public" })).toBeNull();
-    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: activeNav }).getAttribute("aria-current")).toBe(
+      "page"
+    );
     expect(screen.getByRole("button", { name: "Go back" })).toBeTruthy();
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Skip to main content" })).toBeTruthy();
   });
 
   it.each([
-    ["/product", "Product"],
+    ["/product", "About"],
     ["/how-it-works", "How it works"],
     ["/statistics", "Statistics"],
     ["/journal", "Journal"],
@@ -58,7 +60,7 @@ describe("AppShell learn routes", () => {
   it("sets the document title for a learn page", () => {
     renderAt("/learn/about");
 
-    expect(document.title).toBe("Product · Arbijuie");
+    expect(document.title).toBe("About · Arbijuie");
   });
 
   it("returns to Deals when opened on a learn deep link with no history", () => {

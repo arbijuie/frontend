@@ -1,17 +1,18 @@
 import type { Page } from "@playwright/test";
 
-/** Primary chrome: Deals | Settings | Backtest | More (Health is not a bar tab). */
+/** Primary chrome: Deals | Stats | Backtest | More (Settings and Health are not bar tabs). */
 export const PRIMARY_NAV_LABELS = [
   "Deals",
-  "Settings",
+  "Stats",
   "Backtest",
   "More",
 ] as const;
 
-/** Live-entry chrome: Deals | Auto | Backtest | More (Settings is one More row). */
+/** Live-entry chrome: Deals | Auto | Stats | Backtest | More (Settings is one More row). */
 export const LIVE_PRIMARY_NAV_LABELS = [
   "Deals",
   "Auto",
+  "Stats",
   "Backtest",
   "More",
 ] as const;
