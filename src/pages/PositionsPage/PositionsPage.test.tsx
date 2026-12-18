@@ -85,7 +85,7 @@ describe("PositionsPage", () => {
 
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "My Positions" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "My open deals" })).toBeTruthy();
     expect(screen.getByText("No active positions")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Explore deals/ })).toBeTruthy();
   });
@@ -143,7 +143,7 @@ describe("PositionsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close both legs" }));
 
     await waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "My Positions" }));
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "My open deals" }));
     });
   });
 

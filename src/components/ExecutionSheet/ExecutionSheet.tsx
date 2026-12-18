@@ -264,7 +264,7 @@ function ExecutionSheetContent({
               </ul>
             )}
             <Link to="/positions" className={styles.viewPositionsLink} onClick={onClose}>
-              View in My Positions →
+              View in My open deals →
             </Link>
           </div>
         )}

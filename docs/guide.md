@@ -94,7 +94,7 @@ Routes are in [src/App.tsx](../src/App.tsx):
   page.
 - `/deals/:symbol/:long/:short` Deal page: costs, both sides of the deal, a
   size calculator, the reasons a deal is blocked and the wrong-coin warning.
-- `/positions` My Positions (More > For experts > My open deals): open pairs
+- `/positions` My open deals (More > For experts): open pairs
   with Net PnL, funding income, notional and Net APR, the 7 day realized PnL,
   and "Close position" (see "Closing a position"). The Positions tab in
   `/operations` shows similar data for operators; `/positions` is the trader

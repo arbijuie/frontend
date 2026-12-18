@@ -91,7 +91,7 @@ test.describe("Keyboard-only navigation", () => {
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL(/\/positions$/);
-    await expect(page.getByRole("heading", { level: 1, name: "My Positions" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "My open deals" })).toBeVisible();
   });
 
   test("Deals: Open trade CTA stays hidden while execution is latched off", async ({ page }) => {

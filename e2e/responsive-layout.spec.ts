@@ -50,7 +50,7 @@ const PAGES: PageCase[] = [
       await expect(page.getByText("Total Snapshots")).toBeVisible();
     },
   },
-  { path: "/execution/preflight", heading: "Execution Preflight" },
+  { path: "/execution/preflight", heading: "Pre-trade check" },
   {
     path: "/automation",
     heading: "Auto",
@@ -62,7 +62,7 @@ const PAGES: PageCase[] = [
   },
   {
     path: "/operations",
-    heading: "Operations",
+    heading: "System logs",
     ready: async (page) => {
       await expect(page.getByRole("table", { name: "Execution attempts" })).toBeVisible();
     },
