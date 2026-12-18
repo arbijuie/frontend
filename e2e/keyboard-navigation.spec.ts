@@ -177,7 +177,7 @@ test.describe("Keyboard-only navigation", () => {
 
   test("Deals: repeated symbols get distinct button names", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Show on watch deals (2)" }).click();
+    await page.getByRole("button", { name: "Expand on watch column (2)" }).click();
 
     await expect(page.getByRole("button", { name: /^More details for AERO,/ })).toHaveCount(2);
     await expect(

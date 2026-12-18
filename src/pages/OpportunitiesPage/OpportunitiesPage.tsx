@@ -116,8 +116,11 @@ export default function OpportunitiesPage() {
   const readyCount = visible.filter((item) => item.status === "ready").length;
   const browsingAll =
     statusFilter === "all" && sortKey === "priority" && activeSearch.trim() === "";
-  const showTraderEmpty = Boolean(data) && readyCount === 0 && browsingAll;
-  const showList = Boolean(data) && (readyCount > 0 || !browsingAll);
+  // Ready-empty callout is a banner only. Never gate OpportunitiesList on readyCount:
+  // that hid On watch / Blocked columns on All deals and made status tiles look like
+  // they did not drive the board (Waiting stayed; Blocked never appeared).
+  const showReadyEmptyBanner = Boolean(data) && readyCount === 0 && browsingAll;
+  const showList = Boolean(data);
   const serverStarting = transportState === "starting" && !data?.updated_at;
   const emptyCopy = serverStarting
     ? {
@@ -318,7 +321,7 @@ export default function OpportunitiesPage() {
         </>
       )}
 
-      {showTraderEmpty && (
+      {showReadyEmptyBanner && (
         <EmptyState
           title={emptyCopy.title}
           description={emptyCopy.description}
@@ -366,7 +369,6 @@ export default function OpportunitiesPage() {
           onSearchChange={setSearch}
           showControls={false}
           readyLimit={browsingAll ? 3 : undefined}
-          showBlocked={!browsingAll}
           onExecute={canExecuteFromFeed ? setSelectedOpportunity : undefined}
         />
       )}

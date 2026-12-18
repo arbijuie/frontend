@@ -250,4 +250,59 @@ describe("OpportunitiesPage status filter switching", () => {
       "BLOCK1:blocked",
     ]);
   });
+
+  it("keeps the board mounted with zero Ready so Watching/Blocked tiles switch columns", () => {
+    mockUseOpportunities.mockReturnValue({
+      data: {
+        count: 4,
+        ready_count: 0,
+        updated_at: "2026-01-01T00:00:00Z",
+        opportunities: [
+          item("WATCH1", "watching"),
+          item("WATCH2", "watching"),
+          item("WATCH3", "watching"),
+          item("BLOCK1", "blocked"),
+        ],
+      },
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn().mockResolvedValue({ data: null }),
+      transportState: "connected",
+      reconnectAttempt: 0,
+      authRetryAttempt: 0,
+      authStatus: "ok",
+      authRetryAfterSeconds: null,
+      authDetail: null,
+      transportDetail: null,
+      retryConnection: vi.fn(),
+      personalized: false,
+    });
+
+    renderPage();
+
+    expect(screen.getByText("No deals ready yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand on watch column (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand blocked column (1)" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (1)" }));
+    expect(
+      screen.getByRole("button", { name: "Show blocked deals (1)" }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
+      "BLOCK1:blocked",
+    ]);
+    expect(screen.queryByRole("button", { name: /on watch column/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show watching deals (3)" }));
+    expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
+      "WATCH1:watching",
+      "WATCH2:watching",
+      "WATCH3:watching",
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all deals (4)" }));
+    expect(screen.getByRole("button", { name: "Expand on watch column (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand blocked column (1)" })).toBeTruthy();
+  });
 });

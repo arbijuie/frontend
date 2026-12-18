@@ -145,14 +145,14 @@ describe("OpportunitiesList", () => {
     renderList(items);
 
     expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual(["AAA"]);
-    fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand blocked column (2)" }));
     expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual([
       "AAA",
       "DDD",
       "EEE",
     ]);
     expect(
-      screen.getByRole("button", { name: "Show on watch deals (1)" }).getAttribute("aria-expanded")
+      screen.getByRole("button", { name: "Expand on watch column (1)" }).getAttribute("aria-expanded")
     ).toBe("false");
   });
 
@@ -164,20 +164,50 @@ describe("OpportunitiesList", () => {
 
     renderList(items);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show on watch deals (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand on watch column (1)" }));
     expect(
-      screen.getByRole("button", { name: "Hide on watch deals (1)" }).getAttribute("aria-expanded")
+      screen
+        .getByRole("button", { name: "Collapse on watch column (1)" })
+        .getAttribute("aria-expanded")
     ).toBe("true");
     expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual([
       "AAA",
       "CCC",
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide on watch deals (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse on watch column (1)" }));
     expect(
-      screen.getByRole("button", { name: "Show on watch deals (1)" }).getAttribute("aria-expanded")
+      screen.getByRole("button", { name: "Expand on watch column (1)" }).getAttribute("aria-expanded")
     ).toBe("false");
     expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual(["AAA"]);
+  });
+
+  it("shows only the blocked column when statusFilter is blocked", () => {
+    renderList(
+      [
+        makeItem({ symbol: "AAA", status: "ready" }),
+        makeItem({ symbol: "CCC", status: "watching" }),
+        makeItem({ symbol: "DDD", status: "blocked" }),
+      ],
+      { statusFilter: "blocked" }
+    );
+
+    expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual(["DDD"]);
+    expect(screen.queryByRole("button", { name: /on watch column/i })).toBeNull();
+  });
+
+  it("shows only the watching column when statusFilter is watching", () => {
+    renderList(
+      [
+        makeItem({ symbol: "AAA", status: "ready" }),
+        makeItem({ symbol: "CCC", status: "watching" }),
+        makeItem({ symbol: "DDD", status: "blocked" }),
+      ],
+      { statusFilter: "watching" }
+    );
+
+    expect(screen.getAllByTestId("opportunity-card").map((c) => c.textContent)).toEqual(["CCC"]);
+    expect(screen.queryByRole("button", { name: /blocked column/i })).toBeNull();
   });
 
   it("falls back to score when ready items have equal correlated counts", () => {
@@ -330,8 +360,8 @@ describe("OpportunitiesList", () => {
       "BBB",
       "CCC",
     ]);
-    expect(screen.getByRole("button", { name: "Show on watch deals (1)" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /blocked deals/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand on watch column (1)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /blocked column/i })).toBeNull();
   });
 
   it("filters by search term across the symbol", () => {
