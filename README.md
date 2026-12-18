@@ -26,12 +26,12 @@ Leave `VITE_ARB_WS_URL` empty to derive the WebSocket URL from `VITE_ARB_API_URL
 
 ## Navigation
 
-Bottom menu (five items on every screen via `OperatorLayout`):
+Bottom menu (four items on every screen via `OperatorLayout`):
 
-- Default bar: **Deals · Health · Settings · Backtest · More**
-- Live-entry bar: **Deals · Auto · Health · Backtest · More**
+- Default bar: **Deals · Settings · Backtest · More**
+- Live-entry bar: **Deals · Auto · Backtest · More**
 
-Settings home is `/settings` (style, notifications, hidden deals, language). Full runbook config stays under More → For experts → Full config (`/config`). On the live bar, Settings is one More row so Auto can sit on the bar. Backtest is always on the primary bar (not under For experts). About / Product "Choose in Settings" goes to `/settings`; Full config bridges to Settings style via `/settings#style`.
+Settings home is `/settings` (style, notifications, hidden deals, language) — one chrome home; More does not list Style / Notifications / Hidden deals / Language rows. Full config (shared runbook) stays under More → For experts → Full config (`/config`), distinct from personal Settings. On the live bar, Settings is one More row so Auto can sit on the bar. Backtest is always on the primary bar. Health (`/status`) stays routable for deep links and ops but is not a bar tab. About / Product "Choose in Settings" goes to `/settings`; Full config bridges to Settings style via `/settings#style`.
 
 ## Stack
 

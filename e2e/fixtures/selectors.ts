@@ -1,9 +1,8 @@
 import type { Page } from "@playwright/test";
 
-/** Primary chrome (ARB-254): Deals | Health | Settings | Backtest | More. */
+/** Primary chrome: Deals | Settings | Backtest | More (Health is not a bar tab). */
 export const PRIMARY_NAV_LABELS = [
   "Deals",
-  "Health",
   "Settings",
   "Backtest",
   "More",

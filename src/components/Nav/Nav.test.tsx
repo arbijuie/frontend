@@ -49,18 +49,17 @@ describe("Nav", () => {
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
-      "Health",
       "Settings",
       "Backtest",
       "More",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
-      "/status",
       "/settings",
       "/backtest",
       "/more",
     ]);
+    expect(links.some((link) => link.getAttribute("href") === "/status")).toBe(false);
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length);
   });
 
@@ -72,14 +71,12 @@ describe("Nav", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
       "Auto",
-      "Health",
       "Backtest",
       "More",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/automation",
-      "/status",
       "/backtest",
       "/more",
     ]);
@@ -94,7 +91,6 @@ describe("Nav", () => {
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
-      "Health",
       "Settings",
       "Backtest",
       "More",

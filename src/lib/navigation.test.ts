@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Settings, SlidersHorizontal } from "lucide-react";
 import {
   getMoreSections,
   getNavItems,
@@ -7,12 +8,12 @@ import {
   NAV_ITEMS,
 } from "./navigation";
 
-describe("navigation registry (ARB-254)", () => {
+describe("navigation registry (bar without Health)", () => {
   it.each([
     {
       canArmLiveEntry: false,
-      bar: ["Deals", "Health", "Settings", "Backtest", "More"],
-      hrefs: ["/", "/status", "/settings", "/backtest", "/more"],
+      bar: ["Deals", "Settings", "Backtest", "More"],
+      hrefs: ["/", "/settings", "/backtest", "/more"],
       moreTitles: ["Learn", "For experts"],
       expertHrefs: [
         "/config",
@@ -24,8 +25,8 @@ describe("navigation registry (ARB-254)", () => {
     },
     {
       canArmLiveEntry: true,
-      bar: ["Deals", "Auto", "Health", "Backtest", "More"],
-      hrefs: ["/", "/automation", "/status", "/backtest", "/more"],
+      bar: ["Deals", "Auto", "Backtest", "More"],
+      hrefs: ["/", "/automation", "/backtest", "/more"],
       moreTitles: ["Settings", "Learn", "For experts"],
       expertHrefs: ["/config", "/positions", "/execution/preflight", "/operations"],
     },
@@ -35,6 +36,7 @@ describe("navigation registry (ARB-254)", () => {
       const nav = getNavItems(canArmLiveEntry);
       expect(nav.map((item) => item.label)).toEqual(bar);
       expect(nav.map((item) => item.to)).toEqual(hrefs);
+      expect(nav.some((item) => item.to === "/status")).toBe(false);
 
       const more = getMoreSections(canArmLiveEntry);
       expect(more.map((section) => section.title)).toEqual(moreTitles);
@@ -42,10 +44,15 @@ describe("navigation registry (ARB-254)", () => {
       const experts = more.find((section) => section.title === "For experts");
       expect(experts?.items.map((item) => item.to)).toEqual(expertHrefs);
       expect(experts?.items.some((item) => item.to === "/backtest")).toBe(false);
+      const fullConfig = experts?.items.find((item) => item.to === "/config");
+      expect(fullConfig?.label).toBe("Full config");
+      expect(fullConfig?.icon).toBe(SlidersHorizontal);
+      expect(fullConfig?.icon).not.toBe(Settings);
 
       const settings = more.find((section) => section.title === "Settings");
       if (canArmLiveEntry) {
         expect(settings?.items.map((item) => item.to)).toEqual(["/settings"]);
+        expect(settings?.items.some((item) => item.to.includes("#"))).toBe(false);
         expect(
           nav.find((item) => item.to === "/more")?.matchPrefixes?.includes("/settings")
         ).toBe(true);
@@ -64,12 +71,12 @@ describe("navigation registry (ARB-254)", () => {
     const experts = MORE_SECTIONS.find((section) => section.title === "For experts");
     expect(experts?.items.map((item) => item.to)).not.toContain("/backtest");
     expect(experts?.items.some((item) => item.to.includes("#"))).toBe(false);
+    expect(experts?.items.find((item) => item.to === "/config")?.label).toBe("Full config");
   });
 
-  it("exports five-item default and live bars with Backtest before More", () => {
+  it("exports four-item default and live bars with Backtest before More", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual([
       "Deals",
-      "Health",
       "Settings",
       "Backtest",
       "More",
@@ -77,7 +84,6 @@ describe("navigation registry (ARB-254)", () => {
     expect(LIVE_NAV_ITEMS.map((item) => item.label)).toEqual([
       "Deals",
       "Auto",
-      "Health",
       "Backtest",
       "More",
     ]);

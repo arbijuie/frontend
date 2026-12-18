@@ -58,21 +58,22 @@ Notes:
 Every page uses one layout (`OperatorLayout`) with a bottom menu of four items,
 so it fits on a phone and the menu is on every screen:
 
+- Default bar: **Deals · Settings · Backtest · More**
+- Live-entry bar (when this user can arm live entry): **Deals · Auto · Backtest · More**
+
 - `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts").
-- `Health` (`/status`): Traffic light, trader to-do list, exchange health, and link to open deals; operator diagnostics, Live Transport, and Stop-Trading Latch live under "For experts".
-- `Settings` (`/settings`): Short trader settings (Style, Notifications, Language); full runbook config lives under More > For experts > Full config (`/config`).
-- `More` (`/more`): Settings shortcuts, Learn pages, and For experts tools. It stays highlighted on the Learn pages (`/learn/*`) and on `/welcome`.
+- `Settings` (`/settings`): Short trader settings (Style, Notifications, Hidden deals, Language). On the live bar, Settings is one More row (whole home), not four prefs rows.
+- `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
+- `More` (`/more`): Learn pages and For experts tools. It stays highlighted on the Learn pages (`/learn/*`) and on `/welcome` (and on `/settings` in live mode).
+- `Health` (`/status`): Still routable for deep links and ops (traffic light, to-do, exchange list, Stop-Trading Latch under "For experts") but **not** a bottom-bar tab.
 
 Groups under More:
 
-- Settings: Style (`/settings#style`), Notifications (`/settings#notifications`), Language (`/settings#language`).
+- Settings (live mode only): one row → `/settings` (do not list Style / Notifications / Hidden deals / Language as separate More rows).
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   About the app (`/learn/about`), Results so far (`/learn/statistics`),
   Check connection (`/learn/onboarding`).
-- For experts: Full config (`/config`), Auto (`/automation`), My open deals (`/positions`), Backtest
-  (`/backtest`), Pre-trade check (`/execution/preflight`), System logs
-  (`/operations`). Auto and positions stay under More while execution is
-  latched off.
+- For experts: Full config (`/config`, shared runbook — distinct from personal Settings), Auto (`/automation`), My open deals (`/positions`), Pre-trade check (`/execution/preflight`), System logs (`/operations`). Auto stays under More while live entry cannot be armed; Backtest is on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
 including filter changes on Deals, and stay reachable with the keyboard when
@@ -103,13 +104,14 @@ Routes are in [src/App.tsx](../src/App.tsx):
   finished Welcome are redirected here from `/` and `/deals/*`; an authenticated save failure stays
   on Welcome with an error alert rather than falling back to localStorage. Existing custom Config
   overrides are preserved unless the user selects a new style.
-- `/status` Health: leads with the traffic light, trader to-do list, Exchange Health, and a link to
-  `My open deals`. Operator panels — including Runtime Knobs, Pipeline Diagnostics, Live Transport,
-  and the Stop-Trading Latch card — live inside the collapsed **For experts** section. The
-  Stop-Trading Latch card reads `GET /risk/stop-trading`: running or stopped, the latched triggers,
-  and the recovery gate (cooldown, health checks, manual acknowledgment). When a critical stop needs
-  a manual acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and
-  submit `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
+- `/status` Health (not on the bottom bar; deep links and in-app links still work): leads with the
+  traffic light, trader to-do list, Exchange Health, and a link to `My open deals`. Operator panels
+  — including Runtime Knobs, Pipeline Diagnostics, Live Transport, and the Stop-Trading Latch card —
+  live inside the collapsed **For experts** section. The Stop-Trading Latch card reads
+  `GET /risk/stop-trading`: running or stopped, the latched triggers, and the recovery gate
+  (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
+  acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
+  `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
 - `/settings` Settings: short trader settings (Style via `PATCH /me/preferences`, Notifications
   status, and Language).
 - `/config` Full config (More > For experts): split between personal Deals profile overrides
@@ -122,9 +124,8 @@ Routes are in [src/App.tsx](../src/App.tsx):
   user's profile base through `PATCH /me/preferences` (clearing manual
   overrides) and never calls `PATCH /config`; only "Custom Runbook Fields"
   change the shared runtime settings.
-- `/backtest` (More > For experts) adds `History` (per-pair replay history and
-  the history gate) and `Survival` (READY-episode survival and the persistence
-  forecast) tabs.
+- `/backtest` (primary bar) adds `History` (per-pair replay history and the history gate) and
+  `Survival` (READY-episode survival and the persistence forecast) tabs.
 - `/execution/preflight` Pre-trade check (More > For experts).
 - `/automation` Auto (More > For experts) provides one combined trader switch (`POST /automation/controls`
   with `target="all"`), a Test / Real money posture indicator (with an explicit confirmation sheet

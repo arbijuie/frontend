@@ -63,7 +63,6 @@ test.describe("Keyboard-only navigation", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     for (const { link: label, title: target } of [
-      { link: "Health" as const, title: "Health" },
       { link: "Settings" as const, title: "Settings" },
       { link: "Backtest" as const, title: "Backtest" },
       { link: "More" as const, title: "More" },
