@@ -80,6 +80,10 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
+          # Generated coverage HTML/JS is not product code; keep it out of analysis.
+          config: |
+            paths-ignore:
+              - coverage/**
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3

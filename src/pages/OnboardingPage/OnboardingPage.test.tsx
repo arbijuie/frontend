@@ -8,6 +8,18 @@ import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import { setTelegramSessionToken } from "../../api/config";
 
 const API = "http://api.test";
+const API_ORIGIN = new URL(API).origin;
+
+/** Resolve an API path only when the request origin matches the mock API origin. */
+function pathFromApiUrl(input: RequestInfo | URL | string): string | null {
+  try {
+    const url = new URL(String(input));
+    if (url.origin !== API_ORIGIN) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
+}
 
 vi.mock("../../api/config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../api/config")>()),
@@ -34,8 +46,8 @@ function mockFetch(routes: Record<string, Reply | Reply[]>) {
     ])
   );
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
-    const url = String(input);
-    const queue = queues.get(url.startsWith(API) ? url.slice(API.length) : url);
+    const path = pathFromApiUrl(input);
+    const queue = queues.get(path ?? String(input));
     if (!queue) {
       return new Response(JSON.stringify({ detail: "not mocked" }), { status: 404 });
     }
@@ -51,7 +63,7 @@ function mockFetch(routes: Record<string, Reply | Reply[]>) {
 }
 
 function callsTo(fetchMock: ReturnType<typeof mockFetch>, path: string) {
-  return fetchMock.mock.calls.filter(([input]) => String(input) === `${API}${path}`).length;
+  return fetchMock.mock.calls.filter(([input]) => pathFromApiUrl(input) === path).length;
 }
 
 const isoSecondsAgo = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
@@ -502,12 +514,13 @@ describe("OnboardingPage", () => {
       method: (init?.method ?? "GET").toUpperCase(),
     }));
     for (const path of ALLOWED_PATHS) {
-      expect(requests.some(({ url }) => url === `${API}${path}`)).toBe(true);
+      expect(requests.some(({ url }) => pathFromApiUrl(url) === path)).toBe(true);
     }
     for (const { url, method } of requests) {
       expect(method).toBe("GET");
-      expect(url.startsWith(API)).toBe(true);
-      expect(ALLOWED_PATHS.has(url.slice(API.length))).toBe(true);
+      const path = pathFromApiUrl(url);
+      expect(path).not.toBeNull();
+      expect(ALLOWED_PATHS.has(path!)).toBe(true);
     }
   });
 });
