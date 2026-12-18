@@ -90,10 +90,12 @@ screen is added to `MORE_SECTIONS` unless it truly belongs on the bottom menu.
 Routes are in [src/App.tsx](../src/App.tsx):
 
 - `/` Deals: ready deals first, On watch and Blocked folded. The status tiles
-  on the main Deals surface (Ready / Watching / Blocked) are the only status
-  filter (`?status=` in the URL); expert search, sort and strategy controls stay
-  under "For experts". Each card has an "Open position" button (see "Opening a
-  position") and a link to the deal page.
+  on the main Deals surface (All / Ready / Watching / Blocked) drive which board
+  columns are visible (`?status=` in the URL). When nothing is Ready, the
+  ready-empty banner still leaves the On watch and Blocked columns on the board
+  so those tiles can switch the feed. Expert search, sort and strategy controls
+  stay under "For experts". Each card has an "Open position" button (see
+  "Opening a position") and a link to the deal page.
 - `/deals/:symbol/:long/:short` Deal page: costs, both sides of the deal, a
   size calculator, the reasons a deal is blocked and the wrong-coin warning.
 - `/positions` My open deals (More > For experts): open pairs

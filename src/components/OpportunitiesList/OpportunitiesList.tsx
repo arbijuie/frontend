@@ -90,7 +90,7 @@ function CollapsedGroup({
         type="button"
         className={styles.groupToggle}
         aria-expanded={open}
-        aria-label={`${open ? "Hide" : "Show"} ${title.toLowerCase()} deals (${items.length})`}
+        aria-label={`${open ? "Collapse" : "Expand"} ${title.toLowerCase()} column (${items.length})`}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
         <span>
@@ -212,14 +212,26 @@ const OpportunitiesList = ({
     query.trim() === ""
       ? listed
       : listed.filter((i) => i.symbol.toLowerCase().includes(query.trim().toLowerCase()));
-  const byStatus =
-    statusFilter === "all" ? bySearch : bySearch.filter((i) => i.status === statusFilter);
-  const sorted = sortItems(byStatus, sortKey);
+  // Keep the full searched set for board columns; statusFilter selects which
+  // columns are visible instead of discarding rows before the board renders.
+  const sortedBoard = sortItems(bySearch, sortKey);
+  const sorted =
+    statusFilter === "all"
+      ? sortedBoard
+      : sortedBoard.filter((i) => i.status === statusFilter);
   const emptyMessage = buildEmptyMessage(query, statusFilter);
-  const groupByStatus = statusFilter === "all" && sortKey === "priority";
-  const readyItems = sorted.filter((i) => i.status === "ready");
+  const useBoardColumns = sortKey === "priority";
+  const showReadyColumn = statusFilter === "all" || statusFilter === "ready";
+  const showWatchingColumn = statusFilter === "all" || statusFilter === "watching";
+  const showBlockedColumn =
+    showBlocked && (statusFilter === "all" || statusFilter === "blocked");
+  const readyItems = sortedBoard.filter((i) => i.status === "ready");
+  const watchingItems = sortedBoard.filter((i) => i.status === "watching");
+  const blockedItems = sortedBoard.filter((i) => i.status === "blocked");
   const shownReady =
-    readyLimit != null && query.trim() === "" ? readyItems.slice(0, readyLimit) : readyItems;
+    statusFilter === "all" && readyLimit != null && query.trim() === ""
+      ? readyItems.slice(0, readyLimit)
+      : readyItems;
   const renderCards = (list: OpportunityItem[]) =>
     list.map((item) => {
       const longVenue = item.legs?.find((leg) => leg.side === "long")?.venue ?? "unknown";
@@ -236,6 +248,10 @@ const OpportunitiesList = ({
     });
   const hiddenByFilter =
     sorted.length === 0 && statusFilter !== "all" && query.trim() === "" && totalCount > 0;
+  const boardHasVisibleRows =
+    (showReadyColumn && (statusFilter === "ready" ? readyItems : shownReady).length > 0) ||
+    (showWatchingColumn && watchingItems.length > 0) ||
+    (showBlockedColumn && blockedItems.length > 0);
 
   return (
     <div>
@@ -263,25 +279,34 @@ const OpportunitiesList = ({
           </button>
         </div>
       )}
-      {sorted.length === 0 ? (
+      {sorted.length === 0 || (useBoardColumns && !boardHasVisibleRows) ? (
         <EmptyState title={emptyMessage.title} description={emptyMessage.description} />
-      ) : groupByStatus ? (
+      ) : useBoardColumns ? (
         <>
-          {renderCards(shownReady)}
-          <CollapsedGroup
-            title="On watch"
-            hint="Almost good enough. We keep checking them."
-            items={sorted.filter((i) => i.status === "watching")}
-            render={renderCards}
-          />
-          {showBlocked && (
-            <CollapsedGroup
-              title="Blocked"
-              hint="Cannot be opened right now. Open a deal to see why."
-              items={sorted.filter((i) => i.status === "blocked")}
-              render={renderCards}
-            />
-          )}
+          {showReadyColumn &&
+            renderCards(statusFilter === "ready" ? readyItems : shownReady)}
+          {showWatchingColumn &&
+            (statusFilter === "watching" ? (
+              renderCards(watchingItems)
+            ) : (
+              <CollapsedGroup
+                title="On watch"
+                hint="Almost good enough. We keep checking them."
+                items={watchingItems}
+                render={renderCards}
+              />
+            ))}
+          {showBlockedColumn &&
+            (statusFilter === "blocked" ? (
+              renderCards(blockedItems)
+            ) : (
+              <CollapsedGroup
+                title="Blocked"
+                hint="Cannot be opened right now. Open a deal to see why."
+                items={blockedItems}
+                render={renderCards}
+              />
+            ))}
         </>
       ) : (
         renderCards(sorted)

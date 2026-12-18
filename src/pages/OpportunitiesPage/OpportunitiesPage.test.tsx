@@ -463,7 +463,7 @@ describe("OpportunitiesPage", () => {
     expect(payload.data.opportunities.map((item) => item.symbol)).toEqual(["PRL", "BTC"]);
   });
 
-  it("shows the empty state with a watch count, one reason, and a health link", () => {
+  it("shows the ready-empty banner and still mounts the board with on-watch/blocked columns", () => {
     mockUseOpportunities.mockReturnValue(
       feed([
         {
@@ -492,7 +492,14 @@ describe("OpportunitiesPage", () => {
     expect(screen.getByRole("link", { name: "Check health" }).getAttribute("href")).toBe("/status");
     expect(screen.queryByText(/configured thresholds/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /notify/i })).toBeNull();
-    expect(mockOpportunitiesList).not.toHaveBeenCalled();
+    // Board stays mounted so status tiles can switch columns (Waiting/Blocked/Ready).
+    expect(mockOpportunitiesList).toHaveBeenCalled();
+    const passed = mockOpportunitiesList.mock.calls.at(-1)?.[0] as {
+      statusFilter: string;
+      showBlocked?: boolean;
+    };
+    expect(passed.statusFilter).toBe("all");
+    expect(passed.showBlocked ?? true).toBe(true);
   });
 
   it("says the server is starting until the first prices arrive", () => {
@@ -515,6 +522,8 @@ describe("OpportunitiesPage", () => {
     renderPage();
 
     expect(screen.getByText("No deals ready yet")).toBeTruthy();
+    // Fully empty All feed: banner only — do not also mount the list empty state.
+    expect(mockOpportunitiesList).not.toHaveBeenCalled();
   });
 
   it("renders the list empty state instead of a blank page when a filter matches zero deals", () => {
