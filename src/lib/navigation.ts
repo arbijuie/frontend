@@ -74,7 +74,7 @@ const LIVE_SETTINGS_SECTION: MoreSection = {
     {
       to: "/settings",
       label: "Settings",
-      description: "Style, alerts, hidden deals, and language.",
+      description: "Personal preferences home (style, alerts, hidden deals, language).",
       icon: Settings,
     },
   ],

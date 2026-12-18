@@ -131,8 +131,11 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     await page.goto("/");
 
     const nav = page.getByRole("navigation", { name: "Primary" });
-    const labels = await nav.getByRole("link").allTextContents();
-    expect(labels).toEqual([...LIVE_PRIMARY_NAV_LABELS]);
+    // Wait for preferences before reading labels — Nav starts on the default bar.
+    await expect(nav.getByRole("link", { name: "Auto", exact: true })).toBeVisible();
+    await expect
+      .poll(async () => nav.getByRole("link").allTextContents())
+      .toEqual([...LIVE_PRIMARY_NAV_LABELS]);
     await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
 
@@ -142,9 +145,12 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
       "href",
       "/settings"
     );
-    await expect(
-      settings.getByRole("link", { name: /Style|Notifications|Hidden deals|Language/ })
-    ).toHaveCount(0);
+    // One whole-home row only — not Style / Notifications / Hidden deals / Language hash rows.
+    await expect(settings.getByRole("link")).toHaveCount(1);
+    await expect(settings.locator('a[href*="#"]')).toHaveCount(0);
+    for (const label of ["Style", "Notifications", "Hidden deals", "Language"] as const) {
+      await expect(settings.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+    }
     const experts = page.getByRole("region", { name: "For experts" });
     await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
     await expect(experts.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
