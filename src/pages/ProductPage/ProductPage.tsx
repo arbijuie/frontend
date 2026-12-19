@@ -43,7 +43,7 @@ const ProductPage = () => {
         ))}
       </ul>
 
-      <h2 className={pageStyles.sectionTitle}>Product modes</h2>
+      <h2 className={pageStyles.sectionTitle}>Trading styles</h2>
       <p className={styles.lead}>
         A mode sets how strict the screener is. Stricter modes show fewer, steadier signals; looser
         modes show more signals sooner, with more noise. Each user picks a mode in Settings: the

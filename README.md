@@ -31,7 +31,7 @@ Bottom menu (via `OperatorLayout`):
 - Default bar: **Deals · Stats · Backtest · More**
 - Live-entry bar: **Deals · Auto · Stats · Backtest · More**
 
-Settings home is `/settings` (style, notifications, hidden deals, language) — always under More, never a bar tab; More does not list Style / Notifications / Hidden deals / Language rows. Stats (`/learn/statistics`, page title Statistics) is on the primary bar. Full config (shared runbook) stays under More → For experts → Full config (`/config`), distinct from personal Settings. Health (`/status`) is under More → For experts (not a bar tab). Backtest stays on the primary bar. About "Choose in Settings" goes to `/settings`; Full config bridges to Settings style via `/settings#style`. Operations (`/operations`) is the operator actions/positions/guardrails/continuity surface (renamed from System logs).
+Settings home is `/settings` (style, notifications, hidden deals, language) — always under More, never a bar tab; More does not list Style / Notifications / Hidden deals / Language rows. Stats (`/learn/statistics`, page title Statistics) is on the primary bar. Full config (shared runbook) stays under More → For experts → Full config (`/config`), distinct from personal Settings. Health (`/status`) is under More → For experts (not a bar tab). Backtest stays on the primary bar. About "Choose in Settings" goes to `/settings`; Full config bridges to Settings style via `/settings#style`. Operations (`/operations`) is the operator actions/positions/guardrails/snapshot-health surface (renamed from System logs). Execution readiness is `/execution/preflight`.
 
 ## Stack
 

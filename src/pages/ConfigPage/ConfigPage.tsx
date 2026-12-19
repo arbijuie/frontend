@@ -702,7 +702,7 @@ const ConfigPage = () => {
           <h2 className={layoutStyles.sectionTitle}>Live Configuration</h2>
           <ConfigAccordion config={data} />
 
-          <h2 className={layoutStyles.sectionTitle}>Product Modes</h2>
+          <h2 className={layoutStyles.sectionTitle}>Trading styles</h2>
           <p className={pageStyles.editorIntro}>
             A mode is your personal choice: it becomes the preset base of your Deals profile and
             clears your manual overrides. It does not change the shared runtime settings or other

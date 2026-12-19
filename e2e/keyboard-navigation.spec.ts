@@ -14,7 +14,7 @@ const PAGES = [
   { path: "/more", name: "More" },
   { path: "/welcome", name: "Welcome" },
   { path: "/automation", name: "Auto-trading" },
-  { path: "/execution/preflight", name: "Pre-trade check" },
+  { path: "/execution/preflight", name: "Execution readiness" },
   { path: "/deals/AERO/hyperliquid/lighter", name: "Deal page" },
   { path: "/operations", name: "Operations" },
 ];

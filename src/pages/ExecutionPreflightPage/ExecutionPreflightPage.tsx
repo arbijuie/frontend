@@ -18,7 +18,7 @@ const formatScore = (value: number | null | undefined): string => {
 };
 
 const ExecutionPreflightPage = () => {
-  usePageTitle("Pre-trade check");
+  usePageTitle("Execution readiness");
   const {
     data: preflight,
     error: preflightError,
@@ -50,8 +50,8 @@ const ExecutionPreflightPage = () => {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Pre-trade check"
-        subtitle="Readiness, preflight checks, and execution state"
+        title="Execution readiness"
+        subtitle="Global mode, gate, blockers, and candidate — not a single-trade wizard"
       />
 
       <div className={styles.summaryRow}>

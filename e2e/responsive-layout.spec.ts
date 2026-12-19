@@ -50,7 +50,7 @@ const PAGES: PageCase[] = [
       await expect(page.getByText("Total Snapshots")).toBeVisible();
     },
   },
-  { path: "/execution/preflight", heading: "Pre-trade check" },
+  { path: "/execution/preflight", heading: "Execution readiness" },
   {
     path: "/automation",
     heading: "Auto-trading",
@@ -71,7 +71,7 @@ const PAGES: PageCase[] = [
   { path: "/learn/how-it-works", heading: "How it works" },
   { path: "/learn/glossary", heading: "Glossary" },
   { path: "/learn/statistics", heading: "Statistics" },
-  { path: "/learn/journal", heading: "Journal" },
+  { path: "/learn/journal", heading: "Daily history" },
   { path: "/learn/onboarding", heading: "Check connection" },
 ];
 

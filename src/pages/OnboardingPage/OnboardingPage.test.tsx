@@ -439,7 +439,7 @@ describe("OnboardingPage", () => {
     expect(screen.getByRole("link", { name: "Daily journal" }).getAttribute("href")).toBe(
       "/learn/journal"
     );
-    expect(screen.getByRole("link", { name: "Product modes" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Trading styles" }).getAttribute("href")).toBe(
       "/learn/about"
     );
   });

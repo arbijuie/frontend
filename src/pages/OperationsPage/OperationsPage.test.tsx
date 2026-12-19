@@ -50,7 +50,7 @@ describe("OperationsPage", () => {
     expect(screen.getByText("Positions panel")).toBeTruthy();
     expect(screen.queryByText("Actions panel")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Continuity" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Snapshot health" }));
     expect(screen.getByText("Continuity panel")).toBeTruthy();
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toContain("continuity");
   });

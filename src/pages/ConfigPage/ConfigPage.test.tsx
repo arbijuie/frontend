@@ -1112,7 +1112,7 @@ describe("ConfigPage", () => {
       expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
         "/settings#style"
       );
-      expect(screen.getByRole("heading", { level: 2, name: "Product Modes" })).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 2, name: "Trading styles" })).toBeTruthy();
     });
 
     it("derives the active mode and the overrides flag from the personal profile", () => {

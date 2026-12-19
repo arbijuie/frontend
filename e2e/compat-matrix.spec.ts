@@ -8,12 +8,12 @@ import { LIVE_PRIMARY_NAV_LABELS, PRIMARY_NAV_LABELS } from "./fixtures/selector
 const API = "http://127.0.0.1:8000";
 
 const LEARN_PATHS = [
-  { path: "/learn/about", name: "About" },
-  { path: "/learn/how-it-works", name: "How it works" },
-  { path: "/learn/glossary", name: "Glossary" },
-  { path: "/learn/statistics", name: "Statistics" },
-  { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Check connection" },
+  { path: "/learn/about", name: "About", activeNav: "More" as const },
+  { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
+  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
+  { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
+  { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
+  { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
 ];
 
 function recordApiCalls(page: Page): string[] {
@@ -43,9 +43,7 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
   });
 
   for (const { to, label } of NAV_ITEMS) {
-    test(`${to} renders in the operator layout and never calls public projections`, async ({
-      page,
-    }) => {
+    test(`${to} renders in the operator layout`, async ({ page }) => {
       const calls = recordApiCalls(page);
       await mockApi(page);
       await page.goto(to);
@@ -58,7 +56,13 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
       await expect(page).toHaveTitle(new RegExp(`· Arbijuie$`));
 
       await page.waitForLoadState("networkidle");
-      expect(calls.filter((call) => call.includes("/public/"))).toEqual([]);
+      // Stats is the public projections page; other primary tabs stay off /public/*.
+      const publicCalls = calls.filter((call) => call.includes("/public/"));
+      if (to === "/learn/statistics") {
+        expect(publicCalls.length).toBeGreaterThan(0);
+      } else {
+        expect(publicCalls).toEqual([]);
+      }
     });
   }
 
@@ -73,7 +77,7 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
 });
 
 test.describe("Compatibility matrix: learn pages", () => {
-  for (const { path, name } of LEARN_PATHS) {
+  for (const { path, name, activeNav } of LEARN_PATHS) {
     test(`${path} renders in the operator layout`, async ({ page }) => {
       await mockApi(page);
       await page.goto(path);
@@ -83,7 +87,7 @@ test.describe("Compatibility matrix: learn pages", () => {
       await expect(
         page
           .getByRole("navigation", { name: "Primary" })
-          .getByRole("link", { name: "More", exact: true })
+          .getByRole("link", { name: activeNav, exact: true })
       ).toHaveAttribute("aria-current", "page");
     });
   }

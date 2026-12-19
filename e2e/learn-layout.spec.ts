@@ -3,19 +3,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { mockApi } from "./fixtures/mockApi";
 
 const LEARN_PAGES = [
-  { path: "/learn/about", name: "About" },
-  { path: "/learn/how-it-works", name: "How it works" },
-  { path: "/learn/glossary", name: "Glossary" },
-  { path: "/learn/statistics", name: "Statistics" },
-  { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Check connection" },
+  { path: "/learn/about", name: "About", activeNav: "More" as const },
+  { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
+  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
+  { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
+  { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
+  { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
 ];
 
 const REDIRECTS = [
   { from: "/product", to: "/learn/about", name: "About" },
   { from: "/how-it-works", to: "/learn/how-it-works", name: "How it works" },
   { from: "/statistics", to: "/learn/statistics", name: "Statistics" },
-  { from: "/journal", to: "/learn/journal", name: "Journal" },
+  { from: "/journal", to: "/learn/journal", name: "Daily history" },
   { from: "/onboarding", to: "/learn/onboarding", name: "Check connection" },
 ];
 
@@ -24,14 +24,14 @@ test.describe("Learn pages under the operator layout", () => {
     await mockApi(page);
   });
 
-  for (const { path, name } of LEARN_PAGES) {
-    test(`${name}: renders with the bottom menu and More highlighted`, async ({ page }) => {
+  for (const { path, name, activeNav } of LEARN_PAGES) {
+    test(`${name}: renders with the bottom menu and ${activeNav} highlighted`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       const nav = page.getByRole("navigation", { name: "Primary" });
       await expect(nav).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Public" })).toHaveCount(0);
-      await expect(nav.getByRole("link", { name: "More", exact: true })).toHaveAttribute(
+      await expect(nav.getByRole("link", { name: activeNav, exact: true })).toHaveAttribute(
         "aria-current",
         "page"
       );

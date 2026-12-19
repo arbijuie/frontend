@@ -28,7 +28,7 @@ describe("AppShell learn routes", () => {
     ["/learn/about", "About", "More"],
     ["/learn/how-it-works", "How it works", "More"],
     ["/learn/statistics", "Statistics", "Stats"],
-    ["/learn/journal", "Journal", "More"],
+    ["/learn/journal", "Daily history", "More"],
     ["/learn/onboarding", "Check connection", "More"],
   ])("renders %s with the bottom menu", (path, heading, activeNav) => {
     renderAt(path);
@@ -48,7 +48,7 @@ describe("AppShell learn routes", () => {
     ["/product", "About"],
     ["/how-it-works", "How it works"],
     ["/statistics", "Statistics"],
-    ["/journal", "Journal"],
+    ["/journal", "Daily history"],
     ["/onboarding", "Check connection"],
   ])("redirects the old address %s to its learn page", (path, heading) => {
     renderAt(path);

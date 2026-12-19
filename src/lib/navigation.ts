@@ -155,14 +155,14 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
       },
       {
         to: "/execution/preflight",
-        label: "Pre-trade check",
-        description: "Check a trade before it runs.",
+        label: "Execution readiness",
+        description: "Global execution readiness: mode, gate, blockers, and candidate.",
         icon: Play,
       },
       {
         to: "/operations",
         label: "Operations",
-        description: "Open/close actions, positions, guardrails, and continuity.",
+        description: "Open/close actions, positions, guardrails, and snapshot health.",
         icon: Wrench,
       },
     ],

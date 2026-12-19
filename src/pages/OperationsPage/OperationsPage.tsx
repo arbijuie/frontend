@@ -20,7 +20,7 @@ const SUBTITLE: Record<OperationsTab, string> = {
   actions: "Open and close two-leg pairs with explicit confirmation, and read the attempt history",
   positions: "Open pairs, venue accounts, and the daily PnL ledger",
   guardrails: "Risk guardrail decisions, entry blocks, closes, and capital limits",
-  continuity: "Durable snapshot capture health and gap windows",
+  continuity: "Durable snapshot capture health, gaps, and write failures",
 };
 
 /**

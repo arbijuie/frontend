@@ -2,8 +2,8 @@
 export const BACKTEST_TABS = [
   { key: "summary", label: "Summary" },
   { key: "replay", label: "Replay" },
-  { key: "gate", label: "Gate" },
-  { key: "locks", label: "Locks" },
+  { key: "gate", label: "Execution gate" },
+  { key: "locks", label: "Strategy locks" },
   { key: "lock-detail", label: "Detail" },
   { key: "history", label: "History" },
   { key: "survival", label: "Survival" },

@@ -117,7 +117,7 @@ test.describe("Onboarding wizard", () => {
       "href",
       "/learn/journal"
     );
-    await expect(page.getByRole("link", { name: "Product modes" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Trading styles" })).toHaveAttribute(
       "href",
       "/learn/about"
     );
