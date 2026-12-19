@@ -71,7 +71,6 @@ describe("MorePage", () => {
     expect(learnHrefs).toEqual([
       "/welcome",
       "/learn/how-it-works",
-      "/learn/glossary",
       "/learn/onboarding",
     ]);
     expect(screen.queryByRole("link", { name: /About the app|About|^Product/i })).toBeNull();

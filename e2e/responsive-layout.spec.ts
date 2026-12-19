@@ -63,7 +63,6 @@ const PAGES: PageCase[] = [
   },
   { path: "/learn/about", heading: "About" },
   { path: "/learn/how-it-works", heading: "How it works" },
-  { path: "/learn/glossary", heading: "Glossary" },
   { path: "/learn/statistics", heading: "Statistics" },
   { path: "/learn/journal", heading: "Daily history" },
   { path: "/learn/onboarding", heading: "Check connection" },

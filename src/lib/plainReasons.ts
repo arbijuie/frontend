@@ -15,10 +15,6 @@ export const PLAIN_REASON_TEXT: Readonly<Record<string, string>> = {
   execution_disabled: "Trading is turned off in settings",
 };
 
-export const PLAIN_REASON_ENTRIES: readonly { code: string; phrase: string }[] = Object.entries(
-  PLAIN_REASON_TEXT
-).map(([code, phrase]) => ({ code, phrase }));
-
 export interface ReasonLike {
   code: string;
   message: string;

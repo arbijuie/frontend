@@ -124,7 +124,6 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
     expect(learn?.items.map((item) => item.to)).toEqual([
       "/welcome",
       "/learn/how-it-works",
-      "/learn/glossary",
       "/learn/onboarding",
     ]);
     expect(learn?.items.find((item) => item.to === "/welcome")?.description).toMatch(

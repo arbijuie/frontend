@@ -7,7 +7,6 @@ const PAGES = [
   { path: "/", name: "Deals" },
   { path: "/status", name: "Health" },
   { path: "/settings/display-alerts", name: "Display & alerts" },
-  { path: "/learn/glossary", name: "Glossary" },
   { path: "/backtest", name: "Backtest" },
   { path: "/positions", name: "Positions" },
   { path: "/more", name: "More" },
