@@ -31,7 +31,7 @@ Bottom menu (via `OperatorLayout`):
 - Default bar: **Deals · Stats · Backtest · More**
 - Live-entry bar: **Deals · Auto · Stats · Backtest · More**
 
-Settings under More (split in progress): Display & alerts (`/settings/display-alerts`), Deal readiness filters (`/settings/deal-readiness`), Sizing & capital (`/settings/sizing-capital`), and temporary Screener (`/settings` — groups 4–7). Never bar tabs. Stats (`/learn/statistics`, page title Statistics) is on the primary bar. Legacy `/config` redirects to Screener; `/settings#style|notifications|hidden-deals` redirects to Display & alerts. Health (`/status`) is under More → Tools (not a bar tab). Backtest stays on the primary bar. About "Choose in Display & alerts" goes to `/settings/display-alerts`. Operations (`/operations`) is the operator actions/positions/guardrails/snapshot-health surface (renamed from System logs). Execution readiness is `/execution/preflight`.
+Settings under More (split in progress): Display & alerts (`/settings/display-alerts`), Deal readiness filters (`/settings/deal-readiness`), Sizing & capital (`/settings/sizing-capital`), Risk & safety (`/settings/risk-safety`), and temporary Screener (`/settings` — groups 5–7). Never bar tabs. Stats (`/learn/statistics`, page title Statistics) is on the primary bar. Legacy `/config` redirects to Screener; `/settings#style|notifications|hidden-deals` redirects to Display & alerts. Health (`/status`) is under More → Tools (not a bar tab). Backtest stays on the primary bar. About "Choose in Display & alerts" goes to `/settings/display-alerts`. Operations (`/operations`) is the operator actions/positions/guardrails/snapshot-health surface (renamed from System logs). Execution readiness is `/execution/preflight`.
 
 ## Stack
 

@@ -20,6 +20,7 @@ import TraderSettingsPage from "./pages/TraderSettingsPage/TraderSettingsPage";
 import DisplayAlertsPage from "./pages/DisplayAlertsPage/DisplayAlertsPage";
 import DealReadinessPage from "./pages/DealReadinessPage/DealReadinessPage";
 import SizingCapitalPage from "./pages/SizingCapitalPage/SizingCapitalPage";
+import RiskSafetyPage from "./pages/RiskSafetyPage/RiskSafetyPage";
 import GlossaryPage from "./pages/GlossaryPage/GlossaryPage";
 import OperatorLayout from "./layouts/OperatorLayout";
 import HistoryPositionProvider from "./components/HistoryPositionProvider/HistoryPositionProvider";
@@ -69,6 +70,7 @@ export function AppShell() {
           <Route path="/settings/display-alerts" element={<DisplayAlertsPage />} />
           <Route path="/settings/deal-readiness" element={<DealReadinessPage />} />
           <Route path="/settings/sizing-capital" element={<SizingCapitalPage />} />
+          <Route path="/settings/risk-safety" element={<RiskSafetyPage />} />
           <Route path="/settings" element={<TraderSettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

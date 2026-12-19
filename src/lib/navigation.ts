@@ -10,6 +10,7 @@ import {
   List,
   MoreHorizontal,
   Play,
+  Shield,
   ShieldCheck,
   SlidersHorizontal,
   Wallet,
@@ -35,6 +36,9 @@ export const DEAL_READINESS_PATH = "/settings/deal-readiness";
 
 /** Sizing & capital (group 3). */
 export const SIZING_CAPITAL_PATH = "/settings/sizing-capital";
+
+/** Risk & safety (group 4). */
+export const RISK_SAFETY_PATH = "/settings/risk-safety";
 
 /**
  * Hashes that used to live on `/settings` and now redirect to Display & alerts.
@@ -95,7 +99,7 @@ export interface MoreSection {
 
 /**
  * Settings → More split (in progress).
- * Groups 1–3 have their own rows. Groups 4–7 temporarily stay on Screener (`/settings`).
+ * Groups 1–4 have their own rows. Groups 5–7 temporarily stay on Screener (`/settings`).
  */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
@@ -119,10 +123,16 @@ const SETTINGS_SECTION: MoreSection = {
       icon: Wallet,
     },
     {
+      to: RISK_SAFETY_PATH,
+      label: "Risk & safety",
+      description: "Margin mode, ADL, correlation caps, and re-entry cooldown.",
+      icon: Shield,
+    },
+    {
       to: "/settings",
       label: "Screener",
       description:
-        "Temporary home for risk, strategy, fees, and shared defaults (groups 4–7).",
+        "Temporary home for strategy, fees, and shared defaults (groups 5–7).",
       icon: SlidersHorizontal,
     },
   ],
