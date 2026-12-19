@@ -61,11 +61,11 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - Default bar: **Deals · Stats · Backtest · More**
 - Live-entry bar (when this user can arm live entry): **Deals · Auto · Stats · Backtest · More**
 
-- `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts").
+- `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts"). Deals → For experts edits the five personal knobs `min_score_bps`, `expected_hold_hours`, `default_order_size_usd`, `max_entry_slippage_bps`, and `max_reasonable_apr` via `PATCH /me/preferences`.
 - `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
 - `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
-- `Display & alerts` (`/settings/display-alerts`): Trading style presets (Careful / Balanced / Bold / Discovery) with meaning-grouped editable values, Notifications, Hidden deals — More → Settings.
+- `Display & alerts` (`/settings/display-alerts`): Trading style presets (Careful / Balanced / Bold / Discovery) with meaning-grouped personal fields except the five Deals knobs, Notifications, Hidden deals — More → Settings.
 - `Fees & venues` (`/settings/fees-venues`): Read-only fees, paired venues, and book-fetch knobs — More → Settings.
 - `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults (full number set for operators) and runtime snapshot — More → Settings.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
@@ -77,7 +77,7 @@ Groups under More (order: Learn → Settings → Tools):
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
   in-app links but are not More rows (modes are chosen in Display & alerts; Daily history waits on
   backtest capture).
-- Settings (three rows): Display & alerts → `/settings/display-alerts` (presets + meaning-grouped personal fields); Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Legacy `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`, and `/settings/strategy-tuning` redirect to Display & alerts `#style`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults at page top).
+- Settings (three rows): Display & alerts → `/settings/display-alerts` (presets + meaning-grouped personal fields except the five Deals knobs); Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Legacy `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`, and `/settings/strategy-tuning` redirect to Display & alerts `#style`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults at page top).
 - Tools: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Legacy `/config` redirects to Shared defaults. Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
@@ -120,14 +120,15 @@ Routes are in [src/App.tsx](../src/App.tsx):
   (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
   acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
   `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/settings/display-alerts` Display & alerts: Style is the single personal preset entry
-  (Careful / Balanced / Bold / Discovery). Choosing a style loads its full number set into
-  meaning-grouped editable inputs (deal readiness, sizing, risk, strategy); Save writes
-  `PATCH /me/preferences` (`preset` + `runbook_overrides`) via `src/lib/runbookPreferences.ts`
-  (same helpers Deals expert knobs must reuse). Notifications and Hidden deals follow.
+- `/settings/display-alerts` Display & alerts: Style is the personal preset entry
+  (Careful / Balanced / Bold / Discovery). Choosing a style loads remaining Style-owned numbers into
+  meaning-grouped editable inputs (deal readiness, sizing, risk, strategy). Score, hold, order, slip,
+  and max diff APR stay editable on Deals → For experts and are hidden here. Save still writes the
+  full personal field set through `PATCH /me/preferences` (`preset` + `runbook_overrides`) via
+  `src/lib/runbookPreferences.ts` so hidden Deals overrides persist. Notifications and Hidden deals follow.
   Legacy `/settings#style|notifications|hidden-deals` redirects here.
 - `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`,
-  `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (fields live under Style).
+  `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (Style-owned fields live under Style; the five Deals knobs live on Deals).
 - `/settings/fees-venues` Fees & venues: read-only live snapshot of fees, paired venues, and
   book-fetch knobs (`ConfigAccordion` mode `fees-venues`).
 - `/settings/shared-defaults` Shared defaults: everyone-affecting runbook editor (`PATCH /config`

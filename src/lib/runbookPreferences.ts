@@ -8,6 +8,12 @@
  *
  * Shared defaults (operator everyone) stays on `PATCH /config` via
  * `configDraft` / SettingsScreenerPanel — do not route Deals edits there.
+ *
+ * Field ownership:
+ * - Deals layer 1 (`DEALS_LAYER1_FIELDS`): score / hold / order / slip /
+ *   max diff APR — edited on Deals → For experts (plus style presets there).
+ * - Style: meaning groups excluding Deals layer 1.
+ * - Shared defaults: full operator set via `/config`.
  */
 
 import type { ConfigPresetName, ConfigResponse } from "../api/types";
@@ -57,7 +63,8 @@ export function buildDraftFromRunbookValues(
   return draft;
 }
 
-function parseDraftPreferenceValue(value: string | boolean): RunbookPreferenceValue | null {
+/** Parse a draft value. Empty strings are invalid (`Number("")` must not become 0). */
+export function parseDraftPreferenceValue(value: string | boolean): RunbookPreferenceValue | null {
   if (typeof value === "boolean") {
     return value;
   }
@@ -187,6 +194,75 @@ export function buildEffectiveDisplayValues(
     }
   }
   return base;
+}
+
+/** Compact Deals expert knobs that map 1:1 to runbook preference fields. */
+export type RuntimeKnobField =
+  | "min_score_bps"
+  | "expected_hold_hours"
+  | "default_order_size_usd"
+  | "max_entry_slippage_bps"
+  | "max_reasonable_apr";
+
+export type RuntimeKnobDef = {
+  field: RuntimeKnobField;
+  shortLabel: string;
+  /** Optional leading affix (e.g. `$`). */
+  prefix?: string;
+  /** Optional trailing unit (e.g. `bps`). */
+  suffix?: string;
+};
+
+export const RUNTIME_KNOB_FIELDS: readonly RuntimeKnobDef[] = [
+  { field: "min_score_bps", shortLabel: "score", suffix: "bps" },
+  { field: "expected_hold_hours", shortLabel: "hold", suffix: "h" },
+  { field: "default_order_size_usd", shortLabel: "order", prefix: "$" },
+  { field: "max_entry_slippage_bps", shortLabel: "slip", suffix: "bps" },
+  { field: "max_reasonable_apr", shortLabel: "max diff APR", suffix: "%" },
+];
+
+export const RUNTIME_KNOB_FIELD_KEYS: readonly RuntimeKnobField[] = RUNTIME_KNOB_FIELDS.map(
+  (knob) => knob.field
+);
+
+/**
+ * First settings layer — owned by Deals expert Runtime Knobs.
+ * Style must not render these as editable fields.
+ */
+export const DEALS_LAYER1_FIELDS = RUNTIME_KNOB_FIELD_KEYS;
+
+export type DealsLayer1Field = RuntimeKnobField;
+
+const DEALS_LAYER1_SET = new Set<string>(DEALS_LAYER1_FIELDS);
+
+export function isDealsLayer1Field(field: string): boolean {
+  return DEALS_LAYER1_SET.has(field);
+}
+
+/** Drop Deals-owned knobs from a Style editable field list. */
+export function withoutDealsLayer1Fields(fields: readonly string[]): string[] {
+  return fields.filter((field) => !DEALS_LAYER1_SET.has(field));
+}
+
+/**
+ * Effective numeric values driving the Deals board: personal effective_runbook_values
+ * when present, otherwise live /config for the knob fields.
+ */
+export function resolveRuntimeKnobValues(
+  config: ConfigResponse,
+  effectiveRunbookValues?: Record<string, RunbookPreferenceValue> | null
+): Record<RuntimeKnobField, number> {
+  const values = {} as Record<RuntimeKnobField, number>;
+  for (const field of RUNTIME_KNOB_FIELD_KEYS) {
+    const fromPrefs = effectiveRunbookValues?.[field];
+    if (typeof fromPrefs === "number") {
+      values[field] = fromPrefs;
+      continue;
+    }
+    const fromConfig = config[field as keyof ConfigResponse];
+    values[field] = typeof fromConfig === "number" ? fromConfig : 0;
+  }
+  return values;
 }
 
 export { hasInvalidDraftValues };

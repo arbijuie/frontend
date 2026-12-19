@@ -129,20 +129,50 @@ describe("DisplayAlertsPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Display & alerts" })).toBeTruthy();
     expect(document.title).toBe("Display & alerts · Arbijuie");
     expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
 
     const discovery = screen.getByRole("radio", { name: /Discovery/ });
     fireEvent.click(discovery);
 
-    const score = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
-    expect(score.value).toBe("4");
+    const volume = screen.getByLabelText("Minimum 24h market volume ($)") as HTMLInputElement;
+    expect(volume.value).toBe("0");
 
-    fireEvent.change(score, { target: { value: "6" } });
+    fireEvent.change(volume, { target: { value: "1000" } });
     fireEvent.click(screen.getByRole("button", { name: "Save style" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         preset: "exploratory",
-        runbook_overrides: { min_score_bps: 6 },
+        runbook_overrides: { min_volume_24h: 1000 },
+      });
+    });
+  });
+
+  it("keeps a hidden Deals score override when Style saves a volume tweak", async () => {
+    mockedUseMePreferences.mockReturnValue({
+      data: makePreferences({
+        runbook_overrides: { min_score_bps: 11 },
+        effective_runbook_values: { min_score_bps: 11, min_volume_24h: 100000 },
+      }) as never,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
+    const volume = screen.getByLabelText("Minimum 24h market volume ($)") as HTMLInputElement;
+    expect(volume.value).toBe("100000");
+
+    fireEvent.change(volume, { target: { value: "50000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({
+        preset: "balanced",
+        runbook_overrides: { min_score_bps: 11, min_volume_24h: 50000 },
       });
     });
   });
