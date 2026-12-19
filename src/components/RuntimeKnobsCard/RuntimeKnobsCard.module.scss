@@ -7,6 +7,40 @@
   @include v.eyebrow(text-muted);
 }
 
+.intro {
+  margin: v.space(2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.presetRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.space("1-5");
+  margin-top: v.space(2);
+}
+
+.presetButton,
+.presetActive {
+  @include v.pill;
+  cursor: pointer;
+  border: 1px solid var(--color-border, currentColor);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.presetActive {
+  background: var(--color-surface-raised, rgba(0, 0, 0, 0.06));
+  font-weight: 600;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -19,4 +53,69 @@
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.knob {
+  @include v.pill;
+  display: inline-flex;
+  align-items: center;
+  gap: v.space(1);
+  max-width: 100%;
+  cursor: text;
+}
+
+.knobLabel {
+  font-weight: 600;
+}
+
+.affix {
+  opacity: 0.75;
+}
+
+.knobInput {
+  width: 5.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+
+  &:focus {
+    outline: 2px solid var(--color-focus, Highlight);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+
+  /* Hide spinner arrows so the compact pill stays tidy. */
+  appearance: textfield;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+.saving {
+  opacity: 0.7;
+}
+
+.error {
+  margin-top: v.space(2);
+  color: var(--color-danger, #b00020);
+  font-size: var(--font-size-sm);
+}
+
+.hint {
+  margin-top: v.space(2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }

@@ -288,7 +288,13 @@ export default function OpportunitiesPage() {
                 <span className={styles.summaryPill}>raw: {rawCandidates ?? "—"}</span>
                 <span className={styles.summaryPill}>post-cost: {postCostCandidates ?? "—"}</span>
               </div>
-              {config && <RuntimeKnobsCard config={config} />}
+              {config && (
+                <RuntimeKnobsCard
+                  config={config}
+                  mePreferences={mePreferences.data ?? null}
+                  editable
+                />
+              )}
               {status && <PipelineDiagnosticsHint status={status} />}
             </div>
           )}
