@@ -570,7 +570,7 @@ describe("OpportunitiesPage", () => {
     };
     expect(passed.items.map((item) => item.symbol)).toEqual(["ETH"]);
     expect(screen.getByRole("link", { name: "Manage hidden deals" }).getAttribute("href")).toBe(
-      "/settings#hidden-deals"
+      "/settings/display-alerts#hidden-deals"
     );
   });
 

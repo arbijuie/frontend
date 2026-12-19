@@ -1,12 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { Settings } from "lucide-react";
+import { Bell, SlidersHorizontal } from "lucide-react";
 import {
+  FEES_VENUES_PATH,
   getMoreSections,
   getNavItems,
   LIVE_NAV_ITEMS,
   MORE_SECTIONS,
   NAV_ITEMS,
+  SHARED_DEFAULTS_PATH,
+  DISPLAY_ALERTS_PATH,
+  DEAL_READINESS_PATH,
+  SIZING_CAPITAL_PATH,
+  RISK_SAFETY_PATH,
+  STRATEGY_TUNING_PATH,
 } from "./navigation";
+
+const SETTINGS_GROUP_PATHS = [
+  DISPLAY_ALERTS_PATH,
+  DEAL_READINESS_PATH,
+  SIZING_CAPITAL_PATH,
+  RISK_SAFETY_PATH,
+  STRATEGY_TUNING_PATH,
+  FEES_VENUES_PATH,
+  SHARED_DEFAULTS_PATH,
+] as const;
 
 describe("navigation registry (Stats on bar, Settings in More)", () => {
   it.each([
@@ -14,7 +31,7 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
       canArmLiveEntry: false,
       bar: ["Deals", "Stats", "Backtest", "More"],
       hrefs: ["/", "/learn/statistics", "/backtest", "/more"],
-      moreTitles: ["Settings", "Learn", "Tools"],
+      moreTitles: ["Learn", "Settings", "Tools"],
       toolHrefs: [
         "/status",
         "/automation",
@@ -27,7 +44,7 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
       canArmLiveEntry: true,
       bar: ["Deals", "Auto", "Stats", "Backtest", "More"],
       hrefs: ["/", "/automation", "/learn/statistics", "/backtest", "/more"],
-      moreTitles: ["Settings", "Learn", "Tools"],
+      moreTitles: ["Learn", "Settings", "Tools"],
       toolHrefs: ["/status", "/positions", "/execution/preflight", "/operations"],
     },
   ])(
@@ -51,9 +68,13 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
       expect(experts?.items.find((item) => item.to === "/status")?.label).toBe("Health");
 
       const settings = more.find((section) => section.title === "Settings");
-      expect(settings?.items.map((item) => item.to)).toEqual(["/settings"]);
-      expect(settings?.items[0]?.icon).toBe(Settings);
-      expect(settings?.items[0]?.description).toMatch(/screener filters/);
+      expect(settings?.items.map((item) => item.to)).toEqual([...SETTINGS_GROUP_PATHS]);
+      expect(settings?.items).toHaveLength(7);
+      expect(settings?.items[0]?.icon).toBe(Bell);
+      expect(settings?.items[0]?.description).toMatch(/Style, notifications/);
+      expect(settings?.items.at(-1)?.icon).toBe(SlidersHorizontal);
+      expect(settings?.items.at(-1)?.to).toBe(SHARED_DEFAULTS_PATH);
+      expect(settings?.items.some((item) => item.to === "/settings")).toBe(false);
       expect(settings?.items.some((item) => item.to.includes("#"))).toBe(false);
       expect(
         nav.find((item) => item.to === "/more")?.matchPrefixes?.includes("/settings")
@@ -66,13 +87,14 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
       expect(moreHrefs).not.toContain("/learn/statistics");
       expect(moreHrefs).not.toContain("/backtest");
       expect(moreHrefs).not.toContain("/config");
+      expect(moreHrefs).not.toContain("/settings");
     }
   );
 
-  it("keeps MORE_SECTIONS as the base with Settings first and no Stats/Backtest/legacy config rows", () => {
+  it("keeps MORE_SECTIONS as Learn → Settings → Tools with no Stats/Backtest/legacy config rows", () => {
     expect(MORE_SECTIONS.map((section) => section.title)).toEqual([
-      "Settings",
       "Learn",
+      "Settings",
       "Tools",
     ]);
     expect(MORE_SECTIONS).toEqual(getMoreSections(false));

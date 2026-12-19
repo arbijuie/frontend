@@ -8,7 +8,7 @@ export const PRIMARY_NAV_LABELS = [
   "More",
 ] as const;
 
-/** Live-entry chrome: Deals | Auto | Stats | Backtest | More (Settings is one More row). */
+/** Live-entry chrome: Deals | Auto | Stats | Backtest | More (Settings is seven More rows). */
 export const LIVE_PRIMARY_NAV_LABELS = [
   "Deals",
   "Auto",

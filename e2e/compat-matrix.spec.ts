@@ -146,13 +146,18 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
 
     await page.goto("/more");
     const settings = page.getByRole("region", { name: "Settings" });
-    await expect(settings.getByRole("link", { name: /^Settings/ })).toHaveAttribute(
+    // Exactly seven group rows (SRP) — not Style / Notifications / Hidden deals hash rows.
+    await expect(settings.getByRole("link")).toHaveCount(7);
+    await expect(settings.getByRole("link", { name: /^Display & alerts/ })).toHaveAttribute(
       "href",
-      "/settings"
+      "/settings/display-alerts"
     );
-    // One whole-home row only — not Style / Notifications / Hidden deals hash rows.
-    await expect(settings.getByRole("link")).toHaveCount(1);
+    await expect(settings.getByRole("link", { name: /^Shared defaults/ })).toHaveAttribute(
+      "href",
+      "/settings/shared-defaults"
+    );
     await expect(settings.locator('a[href*="#"]')).toHaveCount(0);
+    await expect(settings.getByRole("link", { name: /^Screener/ })).toHaveCount(0);
     for (const label of ["Style", "Notifications", "Hidden deals"] as const) {
       await expect(settings.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     }
@@ -179,7 +184,7 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     await expect(page.getByText("This deal is hidden from your Deals list.")).toBeVisible();
 
     await page.getByRole("link", { name: "Manage hidden deals" }).first().click();
-    await expect(page).toHaveURL(/\/settings#hidden-deals$/);
+    await expect(page).toHaveURL(/\/settings\/display-alerts#hidden-deals$/);
     const hiddenSection = page.getByRole("region", { name: "Hidden deals" });
     await expect(hiddenSection.getByText("AERO")).toBeVisible();
 
@@ -200,7 +205,7 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
         body: 'window.Telegram = { WebApp: { initData: "user=%7B%22id%22%3A42%7D" } };',
       })
     );
-    await page.goto("/settings");
+    await page.goto("/settings/display-alerts");
     const toggle = page.getByRole("switch", { name: "Tell me when a deal is ready" });
     await expect(toggle).toBeVisible();
     await expect(toggle).not.toBeChecked();

@@ -2,19 +2,42 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ME_PREFERENCES_QUERY_KEY } from "../../hooks/useMePreferences";
+import {
+  DEAL_READINESS_PATH,
+  DISPLAY_ALERTS_PATH,
+  FEES_VENUES_PATH,
+  RISK_SAFETY_PATH,
+  SHARED_DEFAULTS_PATH,
+  SIZING_CAPITAL_PATH,
+  STRATEGY_TUNING_PATH,
+} from "../../lib/navigation";
 import MorePage from "./MorePage";
 
+const SETTINGS_GROUP_PATHS = [
+  DISPLAY_ALERTS_PATH,
+  DEAL_READINESS_PATH,
+  SIZING_CAPITAL_PATH,
+  RISK_SAFETY_PATH,
+  STRATEGY_TUNING_PATH,
+  FEES_VENUES_PATH,
+  SHARED_DEFAULTS_PATH,
+];
+
 describe("MorePage", () => {
-  it("keeps Settings first, Learn without Stats, and Tools with Health + Operations", () => {
+  it("keeps Learn first, seven Settings groups, and Tools with Health + Operations", () => {
     render(
       <MemoryRouter>
         <MorePage />
       </MemoryRouter>
     );
+
+    const regions = screen.getAllByRole("region").map((el) => el.getAttribute("aria-label"));
+    expect(regions).toEqual(["Learn", "Settings", "Tools"]);
+
     const settings = screen.getByRole("region", { name: "Settings" });
-    expect(Array.from(settings.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
-      "/settings",
-    ]);
+    expect(Array.from(settings.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual(
+      SETTINGS_GROUP_PATHS
+    );
 
     const tools = screen.getByRole("region", { name: "Tools" });
     const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));
@@ -26,9 +49,12 @@ describe("MorePage", () => {
       "/operations",
     ]);
     expect(screen.queryByRole("region", { name: "For experts" })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Full config/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /^Settings/ }).textContent).toMatch(
-      /screener filters/
+    expect(screen.queryByRole("link", { name: /Full config|^Screener/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Display & alerts/ }).getAttribute("href")).toBe(
+      DISPLAY_ALERTS_PATH
+    );
+    expect(screen.getByRole("link", { name: /^Shared defaults/ }).getAttribute("href")).toBe(
+      SHARED_DEFAULTS_PATH
     );
     expect(screen.getByRole("link", { name: /^Operations/ }).getAttribute("href")).toBe(
       "/operations"
@@ -85,8 +111,10 @@ describe("MorePage", () => {
     const settingsHrefs = Array.from(settings.querySelectorAll("a")).map((a) =>
       a.getAttribute("href")
     );
-    expect(settingsHrefs).toEqual(["/settings"]);
-    expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("href")).toBe("/settings");
+    expect(settingsHrefs).toEqual(SETTINGS_GROUP_PATHS);
+    expect(screen.getByRole("link", { name: /^Shared defaults/ }).getAttribute("href")).toBe(
+      SHARED_DEFAULTS_PATH
+    );
 
     const tools = screen.getByRole("region", { name: "Tools" });
     const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));

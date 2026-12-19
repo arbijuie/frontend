@@ -38,10 +38,13 @@ const mockedUseUpdateConfig = vi.mocked(useUpdateConfig);
 const mockedUseMePreferences = vi.mocked(useMePreferences);
 const mockedUseUpdateMePreferences = vi.mocked(useUpdateMePreferences);
 
-function renderPanel() {
+function renderPanel(
+  props: { personalVisibleFields?: readonly string[]; hideExperts?: boolean } = {}
+) {
   return render(
     <MemoryRouter>
-      <SettingsScreenerPanel />
+      {/* Personal group pages pass visible fields; default here keeps min_score_bps editable. */}
+      <SettingsScreenerPanel personalVisibleFields={["min_score_bps"]} {...props} />
     </MemoryRouter>
   );
 }
@@ -381,7 +384,7 @@ describe("SettingsScreenerPanel", () => {
     });
     rerender(
       <MemoryRouter>
-        <SettingsScreenerPanel />
+        <SettingsScreenerPanel personalVisibleFields={["min_score_bps"]} />
       </MemoryRouter>
     );
 
@@ -735,7 +738,7 @@ describe("SettingsScreenerPanel", () => {
     });
     rerender(
       <MemoryRouter>
-        <SettingsScreenerPanel />
+        <SettingsScreenerPanel personalVisibleFields={["min_score_bps"]} />
       </MemoryRouter>
     );
 
@@ -768,7 +771,7 @@ describe("SettingsScreenerPanel", () => {
     });
     rerender(
       <MemoryRouter>
-        <SettingsScreenerPanel />
+        <SettingsScreenerPanel personalVisibleFields={["min_score_bps"]} />
       </MemoryRouter>
     );
     expect(screen.getByRole("alert")).toBeTruthy();

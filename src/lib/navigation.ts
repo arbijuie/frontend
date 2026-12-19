@@ -1,15 +1,21 @@
 import {
   Activity,
+  Bell,
   BookOpen,
   Briefcase,
   Bot,
+  Building2,
+  Filter,
   FlaskConical,
+  Gauge,
   LineChart,
   List,
   MoreHorizontal,
   Play,
-  Settings,
+  Shield,
   ShieldCheck,
+  SlidersHorizontal,
+  Wallet,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -24,10 +30,41 @@ export interface NavItem {
   matchPrefixes?: readonly string[];
 }
 
+/** Display & alerts (group 1 of the Settings → More split). */
+export const DISPLAY_ALERTS_PATH = "/settings/display-alerts";
+
+/** Deal readiness filters (group 2). */
+export const DEAL_READINESS_PATH = "/settings/deal-readiness";
+
+/** Sizing & capital (group 3). */
+export const SIZING_CAPITAL_PATH = "/settings/sizing-capital";
+
+/** Risk & safety (group 4). */
+export const RISK_SAFETY_PATH = "/settings/risk-safety";
+
+/** Strategy tuning (group 5). */
+export const STRATEGY_TUNING_PATH = "/settings/strategy-tuning";
+
+/** Fees & venues (group 6, read-only). */
+export const FEES_VENUES_PATH = "/settings/fees-venues";
+
+/** Shared defaults & operator runtime (group 7). */
+export const SHARED_DEFAULTS_PATH = "/settings/shared-defaults";
+
+/**
+ * Hashes that used to live on `/settings` and now redirect to Display & alerts.
+ * Other `/settings` hashes (and bare `/settings`) redirect to Shared defaults.
+ */
+export const DISPLAY_ALERTS_HASHES: ReadonlySet<string> = new Set([
+  "style",
+  "notifications",
+  "hidden-deals",
+]);
+
 /**
  * Default bottom menu:
  * Deals | Stats | Backtest | More.
- * Settings lives under More (always). Health (`/status`) stays routable for deep links/ops
+ * Settings groups live under More (always). Health (`/status`) stays routable for deep links/ops
  * but is not a bar tab — it appears under More → Tools.
  * Auto/Positions stay under More → Tools until live entry is allowed.
  */
@@ -46,7 +83,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 /**
  * Live-entry bottom menu: Auto sits between Deals and Stats (five tabs).
- * Settings stays one More row (whole Settings home). More stays highlighted on /settings
+ * Settings groups stay under More. More stays highlighted on `/settings*`
  * and other Learn pages that are not Stats. Backtest stays on the bar just before More.
  */
 export const LIVE_NAV_ITEMS: readonly NavItem[] = [
@@ -71,102 +108,139 @@ export interface MoreSection {
   items: readonly { to: string; label: string; description: string; icon: LucideIcon }[];
 }
 
-/** Settings home — always under More (never a bottom-bar tab). */
+/**
+ * Settings → More: exactly seven group rows (single responsibility each).
+ * No combined Screener / leftover stub.
+ */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
   items: [
     {
-      to: "/settings",
-      label: "Settings",
-      description: "Style, alerts, screener filters, and hidden deals.",
-      icon: Settings,
+      to: DISPLAY_ALERTS_PATH,
+      label: "Display & alerts",
+      description: "Style, notifications, and hidden deals.",
+      icon: Bell,
+    },
+    {
+      to: DEAL_READINESS_PATH,
+      label: "Deal readiness filters",
+      description: "Score, volume, open interest, persistence, feed age, and APR floors.",
+      icon: Filter,
+    },
+    {
+      to: SIZING_CAPITAL_PATH,
+      label: "Sizing & capital",
+      description: "Deal size, budget share, volume share, slippage, and hold time.",
+      icon: Wallet,
+    },
+    {
+      to: RISK_SAFETY_PATH,
+      label: "Risk & safety",
+      description: "Margin mode, ADL, correlation caps, and re-entry cooldown.",
+      icon: Shield,
+    },
+    {
+      to: STRATEGY_TUNING_PATH,
+      label: "Strategy tuning",
+      description: "Basis-convergence and cash-and-carry scoring knobs.",
+      icon: Gauge,
+    },
+    {
+      to: FEES_VENUES_PATH,
+      label: "Fees & venues",
+      description: "Read-only fees, paired venues, and book-fetch knobs.",
+      icon: Building2,
+    },
+    {
+      to: SHARED_DEFAULTS_PATH,
+      label: "Shared defaults",
+      description: "Everyone-affecting runbook defaults and operator runtime snapshot.",
+      icon: SlidersHorizontal,
+    },
+  ],
+};
+
+const LEARN_SECTION: MoreSection = {
+  title: "Learn",
+  items: [
+    {
+      to: "/welcome",
+      label: "Getting started",
+      description: "Three short screens: what the app does, three risks, then a style choice.",
+      icon: Rocket,
+    },
+    {
+      to: "/learn/how-it-works",
+      label: "How it works",
+      description: "How the app finds deals, and what it does not do.",
+      icon: BookOpen,
+    },
+    {
+      to: "/learn/glossary",
+      label: "Glossary",
+      description: "Plain phrases for the checks on a deal.",
+      icon: List,
+    },
+    {
+      to: "/learn/onboarding",
+      label: "Check connection",
+      description: "Confirm this device can reach the app and the exchanges.",
+      icon: ShieldCheck,
+    },
+  ],
+};
+
+const TOOLS_SECTION: MoreSection = {
+  title: "Tools",
+  items: [
+    {
+      to: "/status",
+      label: "Health",
+      description: "Runtime traffic light, exchange feeds, and recovery gates.",
+      icon: Activity,
+    },
+    {
+      to: "/automation",
+      label: "Auto",
+      description: "Automatic entries when trading is armed.",
+      icon: Bot,
+    },
+    {
+      to: "/positions",
+      label: "My open deals",
+      description: "Positions you hold now.",
+      icon: Briefcase,
+    },
+    {
+      to: "/execution/preflight",
+      label: "Execution readiness",
+      description: "Global execution readiness: mode, gate, blockers, and candidate.",
+      icon: Play,
+    },
+    {
+      to: "/operations",
+      label: "Operations",
+      description: "Open/close actions, positions, guardrails, and snapshot health.",
+      icon: Wrench,
     },
   ],
 };
 
 /**
- * Every page lives under the operator layout, so the bottom menu is on every screen.
- * More always starts with Settings, then Learn, then Tools.
- * "For experts" is reserved for collapsed advanced blocks inside Settings (and similar
- * page-local disclosures) — do not reuse that label as a More section title.
- * Stats (`/learn/statistics`) is on the primary bar — do not duplicate it under Learn.
- * Do not add Style / Notifications / Hidden deals / Screener rows under More.
- * Product (`/learn/about`, titled About) stays routable for deep links and in-app links,
- * but is not a More row — modes are chosen in Settings, and capability explanation lives
- * in How it works. Journal (`/learn/journal`) stays off More until backtest capture is on.
- * Backtest never appears under More (it is on the bar).
+ * More order: Learn → Settings (7 groups) → Tools.
+ * "For experts" is reserved for collapsed advanced blocks inside pages — not a More section title.
+ * Stats is on the primary bar — do not duplicate under Learn.
+ * About / Journal stay routable but off More.
  */
 export const MORE_SECTIONS: readonly MoreSection[] = [
+  LEARN_SECTION,
   SETTINGS_SECTION,
-  {
-    title: "Learn",
-    items: [
-      {
-        to: "/welcome",
-        label: "Getting started",
-        description: "Three short screens: what the app does, three risks, then a style choice.",
-        icon: Rocket,
-      },
-      {
-        to: "/learn/how-it-works",
-        label: "How it works",
-        description: "How the app finds deals, and what it does not do.",
-        icon: BookOpen,
-      },
-      {
-        to: "/learn/glossary",
-        label: "Glossary",
-        description: "Plain phrases for the checks on a deal.",
-        icon: List,
-      },
-      {
-        to: "/learn/onboarding",
-        label: "Check connection",
-        description: "Confirm this device can reach the app and the exchanges.",
-        icon: ShieldCheck,
-      },
-    ],
-  },
-  {
-    title: "Tools",
-    items: [
-      {
-        to: "/status",
-        label: "Health",
-        description: "Runtime traffic light, exchange feeds, and recovery gates.",
-        icon: Activity,
-      },
-      {
-        to: "/automation",
-        label: "Auto",
-        description: "Automatic entries when trading is armed.",
-        icon: Bot,
-      },
-      {
-        to: "/positions",
-        label: "My open deals",
-        description: "Positions you hold now.",
-        icon: Briefcase,
-      },
-      {
-        to: "/execution/preflight",
-        label: "Execution readiness",
-        description: "Global execution readiness: mode, gate, blockers, and candidate.",
-        icon: Play,
-      },
-      {
-        to: "/operations",
-        label: "Operations",
-        description: "Open/close actions, positions, guardrails, and snapshot health.",
-        icon: Wrench,
-      },
-    ],
-  },
+  TOOLS_SECTION,
 ];
 
 /**
  * Live mode: omit Auto from Tools when Auto already sits on the primary bar.
- * Settings and Stats are never duplicated (Settings always More; Stats always bar).
+ * Settings groups and Stats are never duplicated (Settings always More; Stats always bar).
  */
 export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[] {
   if (!canArmLiveEntry) {

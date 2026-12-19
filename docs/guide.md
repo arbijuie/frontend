@@ -64,19 +64,25 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts").
 - `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
-- `More` (`/more`): Settings, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings`.
-- `Settings` (`/settings`): Style, Notifications, Hidden deals, and Screener filters (personal overrides; shared defaults under a collapsed For experts block) — always one More row (whole home), never a bottom-bar tab; do not list Style / Notifications / Hidden deals / Screener as separate More rows. "For experts" is a Settings disclosure label only — not a More section title.
+- `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
+- `Display & alerts` (`/settings/display-alerts`): Style (Careful / Balanced / Bold / Discovery), Notifications, Hidden deals — More → Settings.
+- `Deal readiness filters` (`/settings/deal-readiness`): Personal score / volume / OI / persistence / feed-age / APR floors — More → Settings.
+- `Sizing & capital` (`/settings/sizing-capital`): Deal size, budget share, volume share, slippage, and hold time — More → Settings.
+- `Risk & safety` (`/settings/risk-safety`): Margin mode, ADL, correlation caps, and re-entry cooldown — More → Settings.
+- `Strategy tuning` (`/settings/strategy-tuning`): Basis-convergence and cash-and-carry scoring knobs — More → Settings.
+- `Fees & venues` (`/settings/fees-venues`): Read-only fees, paired venues, and book-fetch knobs — More → Settings.
+- `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults and operator runtime snapshot — More → Settings.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
-Groups under More:
+Groups under More (order: Learn → Settings → Tools):
 
-- Settings: one row → `/settings`.
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
-  in-app links but are not More rows (modes are chosen in Settings; Daily history waits on
+  in-app links but are not More rows (modes are chosen in Display & alerts; Daily history waits on
   backtest capture).
-- Tools: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Screener editors live in Settings (legacy `/config` redirects there). Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
+- Settings (exactly seven groups): Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Sizing & capital → `/settings/sizing-capital`; Risk & safety → `/settings/risk-safety`; Strategy tuning → `/settings/strategy-tuning`; Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults).
+- Tools: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Legacy `/config` redirects to Shared defaults. Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
 including filter changes on Deals, and stay reachable with the keyboard when
@@ -118,15 +124,27 @@ Routes are in [src/App.tsx](../src/App.tsx):
   (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
   acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
   `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/settings` Settings: Style (preset via `PATCH /me/preferences`), Notifications, Hidden deals,
-  and Screener (personal deal-filter overrides grouped by purpose; advanced filters under
-  "More filters"). Shared defaults that affect every user, plus a read-only live fee/venue
-  snapshot, sit under a collapsed **For experts** block and use `PATCH /config` only for the
-  shared editor. Runtime-based personal profiles inherit the latest shared defaults after
-  shared saves. "Disable profile" clears only personal preset/override fields and keeps
-  tutorial progress flags. Applying a style clears manual overrides and never calls
-  `PATCH /config`.
-- `/config` redirects to `/settings` (legacy SPA address for screener settings).
+- `/settings/display-alerts` Display & alerts: Style (preset via `PATCH /me/preferences`,
+  clears overrides), Notifications, Hidden deals. Legacy `/settings#style|notifications|hidden-deals`
+  redirects here.
+- `/settings/deal-readiness` Deal readiness filters: personal overrides for readiness floors
+  (`min_score_bps`, volume, OI, persistence, stale feed, max APR) with the usual Save screener chrome.
+- `/settings/sizing-capital` Sizing & capital: personal deal size, portfolio share, volume share,
+  entry slippage, and expected hold time.
+- `/settings/risk-safety` Risk & safety: isolated margin, unknown margin mode, ADL level,
+  correlation threshold/cap, and anti-churn cooldown/multiplier.
+- `/settings/strategy-tuning` Strategy tuning: basis-convergence and cash-and-carry scoring
+  fields (weights, entry/exit gaps, hold multipliers, borrow/lend rates).
+- `/settings/fees-venues` Fees & venues: read-only live snapshot of fees, paired venues, and
+  book-fetch knobs (`ConfigAccordion` mode `fees-venues`).
+- `/settings/shared-defaults` Shared defaults: everyone-affecting runbook editor (`PATCH /config`
+  with persist / preview / preset revert) plus a read-only operator runtime snapshot without
+  fees/venues. Runtime-based personal profiles inherit the latest shared defaults after shared
+  saves. "Disable profile" on personal group pages clears only personal preset/override fields
+  and keeps tutorial progress flags.
+- `/settings` redirects: `#style|notifications|hidden-deals` → Display & alerts; otherwise →
+  Shared defaults (legacy hub; no fields of its own).
+- `/config` redirects to `/settings/shared-defaults` (legacy SPA address).
 - `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
   (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).
 - `/execution/preflight` Execution readiness (More > Tools).
@@ -173,8 +191,8 @@ Learn pages (under the same layout, so the bottom menu stays):
 Known limitation (deep links): the single-host nginx template routes `/status`,
 `/config`, `/positions`, `/opportunities`, `/automation`, `/backtest` and
 `/execution/preflight` to the API, so a full-page load or refresh of those
-paths returns API JSON instead of the SPA. Prefer `/settings` for screener
-editors (in-app `/config` redirects there). Template:
+paths returns API JSON instead of the SPA. Prefer `/settings/shared-defaults` for the
+shared runbook editor (in-app `/config` redirects there). Template:
 [nginx-arbitrage-single-host.conf](https://github.com/arbijuie/backend/blob/main/docs/operations/templates/nginx-arbitrage-single-host.conf).
 
 Navigation registry:

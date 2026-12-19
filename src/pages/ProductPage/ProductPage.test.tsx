@@ -39,8 +39,8 @@ describe("ProductPage", () => {
 
     for (const name of ["Careful", "Balanced", "Bold", "Discovery"]) {
       const card = within(screen.getByRole("article", { name }));
-      const link = card.getByRole("link", { name: `Choose in Settings: ${name}` });
-      expect(link.getAttribute("href")).toBe("/settings");
+      const link = card.getByRole("link", { name: `Choose in Display & alerts: ${name}` });
+      expect(link.getAttribute("href")).toBe("/settings/display-alerts");
     }
   });
 });
