@@ -144,7 +144,10 @@ export const STRATEGY_TUNING_FIELDS: readonly string[] = [
 ];
 
 /** Personal fields already moved off the temporary Screener home (groups 2+). */
-export const SPLIT_PERSONAL_FIELDS: readonly string[] = [...DEAL_READINESS_FIELDS];
+export const SPLIT_PERSONAL_FIELDS: readonly string[] = [
+  ...DEAL_READINESS_FIELDS,
+  ...SIZING_CAPITAL_FIELDS,
+];
 
 /**
  * Everyday screener fields shown first in Settings. Everything else lives

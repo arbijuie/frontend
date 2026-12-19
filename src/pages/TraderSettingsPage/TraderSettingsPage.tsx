@@ -63,7 +63,7 @@ const TraderSettingsPage = () => {
     <div className={pageStyles.page}>
       <PageHeader
         title="Screener"
-        subtitle="Remaining personal filters plus shared defaults. Display & alerts and Deal readiness have their own More items."
+        subtitle="Remaining personal filters plus shared defaults. Display & alerts, Deal readiness, and Sizing & capital have their own More items."
       />
       <SettingsScreenerPanel />
     </div>

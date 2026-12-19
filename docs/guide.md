@@ -67,12 +67,13 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
 - `Display & alerts` (`/settings/display-alerts`): Style (Careful / Balanced / Bold / Discovery), Notifications, Hidden deals — More → Settings.
 - `Deal readiness filters` (`/settings/deal-readiness`): Personal score / volume / OI / persistence / feed-age / APR floors — More → Settings.
-- `Screener` (`/settings`): Temporary home for remaining settings groups 3–7 (sizing, risk, strategy, fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
+- `Sizing & capital` (`/settings/sizing-capital`): Deal size, budget share, volume share, slippage, and hold time — More → Settings.
+- `Screener` (`/settings`): Temporary home for remaining settings groups 4–7 (risk, strategy, fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
 Groups under More:
 
-- Settings: Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Screener (temporary) → `/settings`.
+- Settings: Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Sizing & capital → `/settings/sizing-capital`; Screener (temporary) → `/settings`.
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
@@ -125,7 +126,9 @@ Routes are in [src/App.tsx](../src/App.tsx):
   redirects here.
 - `/settings/deal-readiness` Deal readiness filters: personal overrides for readiness floors
   (`min_score_bps`, volume, OI, persistence, stale feed, max APR) with the usual Save screener chrome.
-- `/settings` Screener (temporary): remaining personal fields (sizing, risk, strategy) under
+- `/settings/sizing-capital` Sizing & capital: personal deal size, portfolio share, volume share,
+  entry slippage, and expected hold time.
+- `/settings` Screener (temporary): remaining personal fields (risk, strategy) under
   "More filters" as needed. Shared defaults that affect every user, plus a read-only live
   fee/venue snapshot, sit under a collapsed **For experts** block and use `PATCH /config`
   only for the shared editor. Runtime-based personal profiles inherit the latest shared

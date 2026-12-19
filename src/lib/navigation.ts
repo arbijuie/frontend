@@ -12,6 +12,7 @@ import {
   Play,
   ShieldCheck,
   SlidersHorizontal,
+  Wallet,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -31,6 +32,9 @@ export const DISPLAY_ALERTS_PATH = "/settings/display-alerts";
 
 /** Deal readiness filters (group 2). */
 export const DEAL_READINESS_PATH = "/settings/deal-readiness";
+
+/** Sizing & capital (group 3). */
+export const SIZING_CAPITAL_PATH = "/settings/sizing-capital";
 
 /**
  * Hashes that used to live on `/settings` and now redirect to Display & alerts.
@@ -91,7 +95,7 @@ export interface MoreSection {
 
 /**
  * Settings → More split (in progress).
- * Groups 1–2 have their own rows. Groups 3–7 temporarily stay on Screener (`/settings`).
+ * Groups 1–3 have their own rows. Groups 4–7 temporarily stay on Screener (`/settings`).
  */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
@@ -109,10 +113,16 @@ const SETTINGS_SECTION: MoreSection = {
       icon: Filter,
     },
     {
+      to: SIZING_CAPITAL_PATH,
+      label: "Sizing & capital",
+      description: "Deal size, budget share, volume share, slippage, and hold time.",
+      icon: Wallet,
+    },
+    {
       to: "/settings",
       label: "Screener",
       description:
-        "Temporary home for sizing, risk, strategy, fees, and shared defaults (groups 3–7).",
+        "Temporary home for risk, strategy, fees, and shared defaults (groups 4–7).",
       icon: SlidersHorizontal,
     },
   ],
