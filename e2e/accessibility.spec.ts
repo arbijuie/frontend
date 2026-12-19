@@ -138,11 +138,9 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Settings: deal readiness editor with More filters expanded", async ({ page }) => {
-    await page.goto("/settings/deal-readiness");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Deal readiness filters" })
-    ).toBeVisible();
+  test("Settings: shared defaults editor with More filters expanded", async ({ page }) => {
+    await page.goto("/settings/shared-defaults");
+    await expect(page.getByRole("heading", { level: 1, name: "Shared defaults" })).toBeVisible();
     await page.getByText(/More filters/i).first().click();
     await expectNoSeriousViolations(page);
   });
