@@ -35,15 +35,43 @@ const TraderSettingsPage = () => {
   const [applyError, setApplyError] = useState<string | null>(null);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [hiddenDealsError, setHiddenDealsError] = useState<string | null>(null);
+  /** Remount screener panel after style apply so unsaved profile drafts cannot stick. */
+  const [screenerResetKey, setScreenerResetKey] = useState(0);
 
+  // Hash targets like #screener mount only after config loads; retry until present.
   useEffect(() => {
     const id = hash.replace(/^#/, "");
     if (!id) return;
-    const target = document.getElementById(id);
-    if (target && typeof target.scrollIntoView === "function") {
+
+    let cancelled = false;
+    const tryScroll = (): boolean => {
+      const target = document.getElementById(id);
+      if (!target || typeof target.scrollIntoView !== "function") {
+        return false;
+      }
       target.scrollIntoView();
+      return true;
+    };
+
+    if (tryScroll()) {
+      return;
     }
-  }, [hash]);
+
+    const timers = [0, 50, 150, 400].map((ms) =>
+      window.setTimeout(() => {
+        if (!cancelled) {
+          tryScroll();
+        }
+      }, ms)
+    );
+
+    return () => {
+      cancelled = true;
+      for (const timer of timers) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [hash, config.data, mePreferences.data]);
 
   const presets = config.data ? buildPresets(config.data) : [];
   const presetByKey = new Map(presets.map((preset) => [preset.key, preset]));
@@ -65,6 +93,8 @@ const TraderSettingsPage = () => {
           preset: preset.key,
           runbook_overrides: {},
         });
+        // Drop any unsaved screener field drafts mounted below Style.
+        setScreenerResetKey((key) => key + 1);
       } catch (error) {
         setApplyError(error instanceof Error ? error.message : "Failed to apply mode");
       } finally {
@@ -265,7 +295,7 @@ const TraderSettingsPage = () => {
         )}
       </section>
 
-      <SettingsScreenerPanel />
+      <SettingsScreenerPanel key={screenerResetKey} />
     </div>
   );
 };

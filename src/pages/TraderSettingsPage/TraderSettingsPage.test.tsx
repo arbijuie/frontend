@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigResponse } from "../../api/types";
@@ -12,8 +12,13 @@ import {
 import { PRODUCT_MODES } from "../../lib/productModes";
 import TraderSettingsPage from "./TraderSettingsPage";
 
+const screenerPanelMounts = vi.fn();
+
 vi.mock("../SettingsScreenerPanel/SettingsScreenerPanel", () => ({
-  default: () => <div data-testid="settings-screener-panel" />,
+  default: () => {
+    screenerPanelMounts();
+    return <div data-testid="settings-screener-panel" />;
+  },
 }));
 
 vi.mock("../../hooks/useConfig", () => ({
@@ -69,6 +74,7 @@ describe("TraderSettingsPage", () => {
     mutateAsync.mockResolvedValue({});
     updateTelegramMutateAsync.mockClear();
     updateTelegramMutateAsync.mockResolvedValue({});
+    screenerPanelMounts.mockClear();
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -124,13 +130,46 @@ describe("TraderSettingsPage", () => {
     expect(
       within(screen.getByRole("article", { name: balanced?.label })).getByRole("status").textContent
     ).toBe("Currently active");
+    const mountsBeforeApply = screenerPanelMounts.mock.calls.length;
+    expect(mountsBeforeApply).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getByRole("button", { name: `Apply ${discovery?.label} mode` }));
 
-    expect(mutateAsync).toHaveBeenCalledWith({
-      preset: "exploratory",
-      runbook_overrides: {},
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({
+        preset: "exploratory",
+        runbook_overrides: {},
+      });
     });
+    // Remount clears unsaved screener drafts that would otherwise stick after style apply.
+    await waitFor(() => {
+      expect(screenerPanelMounts.mock.calls.length).toBeGreaterThan(mountsBeforeApply);
+    });
+  });
+
+  it("retries hash scroll until #screener exists (cold-load #screener)", () => {
+    vi.useFakeTimers();
+    const scrollIntoView = vi.fn();
+
+    render(
+      <MemoryRouter initialEntries={["/settings#screener"]}>
+        <TraderSettingsPage />
+      </MemoryRouter>
+    );
+
+    expect(document.getElementById("screener")).toBeNull();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    const el = document.createElement("section");
+    el.id = "screener";
+    el.scrollIntoView = scrollIntoView;
+    document.body.appendChild(el);
+
+    vi.advanceTimersByTime(400);
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    el.remove();
+    vi.useRealTimers();
   });
 
   it("omits the notifications toggle when alerts are unavailable and drops unused Language", () => {
