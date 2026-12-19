@@ -1749,10 +1749,6 @@
             "title": "Backtest Capture Enabled",
             "type": "boolean"
           },
-          "backtest_db_path": {
-            "title": "Backtest Db Path",
-            "type": "string"
-          },
           "backtest_entry_score_bps": {
             "title": "Backtest Entry Score Bps",
             "type": "number"
@@ -2345,7 +2341,6 @@
           "bybit_base_url",
           "extended_base_url",
           "backtest_capture_enabled",
-          "backtest_db_path",
           "durable_snapshots_enabled",
           "durable_snapshots_retention_days",
           "durable_snapshots_prune_interval_s",

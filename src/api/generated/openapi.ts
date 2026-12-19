@@ -1560,8 +1560,6 @@ export interface components {
             backtest_basis_reversal_exit: boolean;
             /** Backtest Capture Enabled */
             backtest_capture_enabled: boolean;
-            /** Backtest Db Path */
-            backtest_db_path: string;
             /** Backtest Entry Score Bps */
             backtest_entry_score_bps: number;
             /** Backtest Exit Score Bps */
