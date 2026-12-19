@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigResponse } from "../../api/types";
@@ -15,9 +16,23 @@ import TraderSettingsPage from "./TraderSettingsPage";
 const screenerPanelMounts = vi.fn();
 
 vi.mock("../SettingsScreenerPanel/SettingsScreenerPanel", () => ({
-  default: () => {
+  default: function MockSettingsScreenerPanel() {
     screenerPanelMounts();
-    return <div data-testid="settings-screener-panel" />;
+    // Local draft state resets only when TraderSettingsPage remounts this panel
+    // (screenerResetKey) after a successful Style apply — no setState-in-effect.
+    const [draft, setDraft] = useState("");
+    return (
+      <div data-testid="settings-screener-panel">
+        <label>
+          Screener draft
+          <input
+            aria-label="Screener draft"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </label>
+      </div>
+    );
   },
 }));
 
@@ -132,6 +147,9 @@ describe("TraderSettingsPage", () => {
     ).toBe("Currently active");
     const mountsBeforeApply = screenerPanelMounts.mock.calls.length;
     expect(mountsBeforeApply).toBeGreaterThanOrEqual(1);
+    const draftInput = screen.getByLabelText("Screener draft") as HTMLInputElement;
+    fireEvent.change(draftInput, { target: { value: "unsaved-override" } });
+    expect(draftInput.value).toBe("unsaved-override");
 
     fireEvent.click(screen.getByRole("button", { name: `Apply ${discovery?.label} mode` }));
 
@@ -144,6 +162,7 @@ describe("TraderSettingsPage", () => {
     // Remount clears unsaved screener drafts that would otherwise stick after style apply.
     await waitFor(() => {
       expect(screenerPanelMounts.mock.calls.length).toBeGreaterThan(mountsBeforeApply);
+      expect((screen.getByLabelText("Screener draft") as HTMLInputElement).value).toBe("");
     });
   });
 
