@@ -9,18 +9,10 @@ import {
   NAV_ITEMS,
   SHARED_DEFAULTS_PATH,
   DISPLAY_ALERTS_PATH,
-  DEAL_READINESS_PATH,
-  SIZING_CAPITAL_PATH,
-  RISK_SAFETY_PATH,
-  STRATEGY_TUNING_PATH,
 } from "./navigation";
 
 const SETTINGS_GROUP_PATHS = [
   DISPLAY_ALERTS_PATH,
-  DEAL_READINESS_PATH,
-  SIZING_CAPITAL_PATH,
-  RISK_SAFETY_PATH,
-  STRATEGY_TUNING_PATH,
   FEES_VENUES_PATH,
   SHARED_DEFAULTS_PATH,
 ] as const;
@@ -69,9 +61,9 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
 
       const settings = more.find((section) => section.title === "Settings");
       expect(settings?.items.map((item) => item.to)).toEqual([...SETTINGS_GROUP_PATHS]);
-      expect(settings?.items).toHaveLength(7);
+      expect(settings?.items).toHaveLength(3);
       expect(settings?.items[0]?.icon).toBe(Bell);
-      expect(settings?.items[0]?.description).toMatch(/Style, notifications/);
+      expect(settings?.items[0]?.description).toMatch(/Trading style presets/);
       expect(settings?.items.at(-1)?.icon).toBe(SlidersHorizontal);
       expect(settings?.items.at(-1)?.to).toBe(SHARED_DEFAULTS_PATH);
       expect(settings?.items.some((item) => item.to === "/settings")).toBe(false);
@@ -88,6 +80,10 @@ describe("navigation registry (Stats on bar, Settings in More)", () => {
       expect(moreHrefs).not.toContain("/backtest");
       expect(moreHrefs).not.toContain("/config");
       expect(moreHrefs).not.toContain("/settings");
+      expect(moreHrefs).not.toContain("/settings/deal-readiness");
+      expect(moreHrefs).not.toContain("/settings/sizing-capital");
+      expect(moreHrefs).not.toContain("/settings/risk-safety");
+      expect(moreHrefs).not.toContain("/settings/strategy-tuning");
     }
   );
 

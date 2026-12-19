@@ -7,6 +7,7 @@ import SkipLink from "../components/SkipLink/SkipLink";
 import MainLandmark from "../components/MainLandmark/MainLandmark";
 import RouteAnnouncer from "../components/RouteAnnouncer/RouteAnnouncer";
 import RouteErrorBoundary from "../components/RouteErrorBoundary/RouteErrorBoundary";
+import ScrollToTop from "../components/ScrollToTop/ScrollToTop";
 import OperatorSessionGate from "../components/OperatorSessionGate/OperatorSessionGate";
 import OpportunitiesSocketProvider from "../components/OpportunitiesSocketProvider/OpportunitiesSocketProvider";
 import DealsWelcomeGate from "../pages/WelcomePage/DealsWelcomeGate";
@@ -28,6 +29,7 @@ const OperatorLayout = () => {
     <OperatorSessionGate>
       <OpportunitiesSocketProvider>
         <div className={styles.operatorShell}>
+          <ScrollToTop />
           <SkipLink />
           <AppHeader>
             <Nav />

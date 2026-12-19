@@ -5,16 +5,12 @@ import {
   Briefcase,
   Bot,
   Building2,
-  Filter,
   FlaskConical,
-  Gauge,
   LineChart,
   MoreHorizontal,
   Play,
-  Shield,
   ShieldCheck,
   SlidersHorizontal,
-  Wallet,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -32,17 +28,14 @@ export interface NavItem {
 /** Display & alerts (group 1 of the Settings → More split). */
 export const DISPLAY_ALERTS_PATH = "/settings/display-alerts";
 
-/** Deal readiness filters (group 2). */
+/** Legacy personal group paths — redirect to Display & alerts Style. */
 export const DEAL_READINESS_PATH = "/settings/deal-readiness";
-
-/** Sizing & capital (group 3). */
 export const SIZING_CAPITAL_PATH = "/settings/sizing-capital";
-
-/** Risk & safety (group 4). */
 export const RISK_SAFETY_PATH = "/settings/risk-safety";
-
-/** Strategy tuning (group 5). */
 export const STRATEGY_TUNING_PATH = "/settings/strategy-tuning";
+
+/** Style section on Display & alerts (preset + meaning-grouped fields). */
+export const DISPLAY_ALERTS_STYLE_PATH = `${DISPLAY_ALERTS_PATH}#style`;
 
 /** Fees & venues (group 6, read-only). */
 export const FEES_VENUES_PATH = "/settings/fees-venues";
@@ -108,8 +101,9 @@ export interface MoreSection {
 }
 
 /**
- * Settings → More: exactly seven group rows (single responsibility each).
- * No combined Screener / leftover stub.
+ * Settings → More: three rows after preset consolidation.
+ * Style (presets + meaning-grouped personal fields) lives under Display & alerts.
+ * Deal readiness / sizing / risk / strategy are no longer separate More items.
  */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
@@ -117,32 +111,8 @@ const SETTINGS_SECTION: MoreSection = {
     {
       to: DISPLAY_ALERTS_PATH,
       label: "Display & alerts",
-      description: "Style, notifications, and hidden deals.",
+      description: "Trading style presets, notifications, and hidden deals.",
       icon: Bell,
-    },
-    {
-      to: DEAL_READINESS_PATH,
-      label: "Deal readiness filters",
-      description: "Score, volume, open interest, persistence, feed age, and APR floors.",
-      icon: Filter,
-    },
-    {
-      to: SIZING_CAPITAL_PATH,
-      label: "Sizing & capital",
-      description: "Deal size, budget share, volume share, slippage, and hold time.",
-      icon: Wallet,
-    },
-    {
-      to: RISK_SAFETY_PATH,
-      label: "Risk & safety",
-      description: "Margin mode, ADL, correlation caps, and re-entry cooldown.",
-      icon: Shield,
-    },
-    {
-      to: STRATEGY_TUNING_PATH,
-      label: "Strategy tuning",
-      description: "Basis-convergence and cash-and-carry scoring knobs.",
-      icon: Gauge,
     },
     {
       to: FEES_VENUES_PATH,

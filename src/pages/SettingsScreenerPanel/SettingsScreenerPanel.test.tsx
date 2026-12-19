@@ -271,7 +271,7 @@ describe("SettingsScreenerPanel", () => {
     });
   });
 
-  it("allows saving runtime defaults when current profile stores manual overrides", async () => {
+  it("clears manual overrides by saving the live runtime value with a null preset base", async () => {
     const mutateAsync = vi.fn().mockResolvedValue({
       selected_preset: null,
       runbook_overrides: {},
@@ -321,7 +321,10 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    // Match live runtime (5); override drops out of the PATCH payload.
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+      target: { value: "5" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
@@ -393,72 +396,11 @@ describe("SettingsScreenerPanel", () => {
     ).toBe("7");
   });
 
-  it("saves selected personal preset as profile base", async () => {
+  it("saves personal field overrides while preserving the Style-chosen preset base", async () => {
     const mutateAsync = vi.fn().mockResolvedValue({
       selected_preset: "balanced",
-      runbook_overrides: {},
-      effective_runbook_values: { min_score_bps: 8 },
-      runbook_config_fields: ["min_score_bps"],
-      runbook_presets: { balanced: { min_score_bps: 8 } },
-      tutorial: {
-        welcome_hint_dismissed: false,
-        welcome_completed: false,
-        onboarding_completed: false,
-      },
-      updated_at: null,
-    });
-
-    mockedUseConfig.mockReturnValue({
-      data: makeConfig(),
-      error: null,
-      loading: false,
-      fetching: false,
-      refetch,
-    });
-    mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
-    mockedUseMePreferences.mockReturnValue({
-      data: {
-        selected_preset: null,
-        runbook_overrides: {},
-        effective_runbook_values: { min_score_bps: 5 },
-        runbook_config_fields: ["min_score_bps"],
-        runbook_presets: { balanced: { min_score_bps: 8 } },
-        tutorial: {
-          welcome_hint_dismissed: false,
-          welcome_completed: false,
-          onboarding_completed: false,
-        },
-        updated_at: null,
-      },
-      error: null,
-      loading: false,
-      fetching: false,
-      refetch: vi.fn(),
-    });
-    mockedUseUpdateMePreferences.mockReturnValue({
-      mutateAsync,
-      mutate: vi.fn(),
-      isPending: false,
-    } as never);
-
-    renderPanel();
-
-    fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
-
-    await waitFor(() => {
-      expect(mutateAsync).toHaveBeenCalledWith({
-        preset: "balanced",
-        runbook_overrides: {},
-      });
-    });
-  });
-
-  it("keeps saved overrides when reloading the already selected personal preset", async () => {
-    const mutateAsync = vi.fn().mockResolvedValue({
-      selected_preset: "balanced",
-      runbook_overrides: { min_score_bps: 9 },
-      effective_runbook_values: { min_score_bps: 9 },
+      runbook_overrides: { min_score_bps: 11 },
+      effective_runbook_values: { min_score_bps: 11 },
       runbook_config_fields: ["min_score_bps"],
       runbook_presets: { balanced: { min_score_bps: 8 } },
       tutorial: {
@@ -480,8 +422,8 @@ describe("SettingsScreenerPanel", () => {
     mockedUseMePreferences.mockReturnValue({
       data: {
         selected_preset: "balanced",
-        runbook_overrides: { min_score_bps: 9 },
-        effective_runbook_values: { min_score_bps: 9 },
+        runbook_overrides: {},
+        effective_runbook_values: { min_score_bps: 8 },
         runbook_config_fields: ["min_score_bps"],
         runbook_presets: { balanced: { min_score_bps: 8 } },
         tutorial: {
@@ -504,16 +446,16 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
-    expect(
-      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
-    ).toBe("9");
+    expect(screen.queryByText(/Load from preset/i)).toBeNull();
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+      target: { value: "11" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         preset: "balanced",
-        runbook_overrides: { min_score_bps: 9 },
+        runbook_overrides: { min_score_bps: 11 },
       });
     });
   });
@@ -606,6 +548,7 @@ describe("SettingsScreenerPanel", () => {
     renderPanel();
 
     expect(screen.getByText(/invalid · base live defaults/i)).toBeTruthy();
+    expect(screen.getByText(/change style under Display & alerts/i)).toBeTruthy();
     expect(screen.getByText(/stored personal profile is invalid/i)).toBeTruthy();
     const disableButton = screen.getByRole("button", { name: "Disable profile" }) as HTMLButtonElement;
     expect(disableButton.disabled).toBe(false);
@@ -692,8 +635,7 @@ describe("SettingsScreenerPanel", () => {
     });
   });
 
-  it("loads preset values into the draft without submitting on revert-to-preset", () => {
-    const mutateAsync = vi.fn();
+  it("does not offer shared revert-to-preset controls", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -701,16 +643,12 @@ describe("SettingsScreenerPanel", () => {
       fetching: false,
       refetch,
     });
-    mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
+    mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderPanel();
+    renderPanel({ hideExperts: false });
 
-    fireEvent.click(screen.getByRole("button", { name: /^balanced$/i }));
-
-    expect(mutateAsync).not.toHaveBeenCalled();
-    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
-    expect(scoreInput.value).toBe("8");
-    expect(screen.getByRole("button", { name: /preview changes \(1\)/i })).toBeTruthy();
+    expect(screen.queryByText(/Revert draft to preset/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^balanced$/i })).toBeNull();
   });
 
   it("shows a conflict banner when the live config changes after the draft started", () => {

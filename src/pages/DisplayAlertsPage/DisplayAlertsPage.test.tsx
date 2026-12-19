@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigResponse } from "../../api/types";
@@ -9,7 +9,6 @@ import {
   useTelegramSubscription,
   useUpdateTelegramSubscription,
 } from "../../hooks/useTelegramSubscription";
-import { PRODUCT_MODES } from "../../lib/productModes";
 import DisplayAlertsPage from "./DisplayAlertsPage";
 
 vi.mock("../../hooks/useConfig", () => ({
@@ -38,14 +37,38 @@ const mockedUseUpdateTelegramSubscription = vi.mocked(useUpdateTelegramSubscript
 function makeConfig(): ConfigResponse {
   return {
     min_score_bps: 8,
-    runbook_config_fields: ["min_score_bps"],
+    min_volume_24h: 100000,
+    runbook_config_fields: ["min_score_bps", "min_volume_24h"],
     runbook_presets: {
-      conservative: { min_score_bps: 12 },
-      balanced: { min_score_bps: 8 },
-      aggressive: { min_score_bps: 5 },
-      exploratory: { min_score_bps: 4 },
+      conservative: { min_score_bps: 12, min_volume_24h: 250000 },
+      balanced: { min_score_bps: 8, min_volume_24h: 100000 },
+      aggressive: { min_score_bps: 5, min_volume_24h: 50000 },
+      exploratory: { min_score_bps: 4, min_volume_24h: 0 },
     },
   } as unknown as ConfigResponse;
+}
+
+function makePreferences(overrides: Record<string, unknown> = {}) {
+  return {
+    selected_preset: "balanced",
+    runbook_overrides: {},
+    effective_runbook_values: { min_score_bps: 8, min_volume_24h: 100000 },
+    runbook_config_fields: ["min_score_bps", "min_volume_24h"],
+    runbook_presets: {
+      conservative: { min_score_bps: 12, min_volume_24h: 250000 },
+      balanced: { min_score_bps: 8, min_volume_24h: 100000 },
+      aggressive: { min_score_bps: 5, min_volume_24h: 50000 },
+      exploratory: { min_score_bps: 4, min_volume_24h: 0 },
+    },
+    tutorial: {
+      welcome_hint_dismissed: false,
+      welcome_completed: false,
+      onboarding_completed: false,
+    },
+    hidden_deals: [],
+    updated_at: null,
+    ...overrides,
+  };
 }
 
 function renderPage(path = "/settings/display-alerts") {
@@ -73,11 +96,7 @@ describe("DisplayAlertsPage", () => {
       refetch: vi.fn(),
     });
     mockedUseMePreferences.mockReturnValue({
-      data: {
-        selected_preset: "balanced",
-        runbook_overrides: {},
-        hidden_deals: [],
-      } as never,
+      data: makePreferences() as never,
       error: null,
       loading: false,
       fetching: false,
@@ -104,29 +123,26 @@ describe("DisplayAlertsPage", () => {
     } as never);
   });
 
-  it("renders style cards and applies the unchanged preset key with empty overrides", async () => {
+  it("shows preset radios and editable values; save writes preset + overrides", async () => {
     renderPage();
 
     expect(screen.getByRole("heading", { level: 1, name: "Display & alerts" })).toBeTruthy();
     expect(document.title).toBe("Display & alerts · Arbijuie");
-    const balanced = PRODUCT_MODES.find((mode) => mode.preset === "balanced");
-    const discovery = PRODUCT_MODES.find((mode) => mode.preset === "exploratory");
-    expect(balanced).toBeTruthy();
-    expect(discovery).toBeTruthy();
-    const cards = screen.getAllByRole("article");
-    expect(cards.map((card) => card.querySelector("h3")?.textContent)).toEqual(
-      PRODUCT_MODES.map((mode) => mode.label)
-    );
-    expect(
-      within(screen.getByRole("article", { name: balanced?.label })).getByRole("status").textContent
-    ).toBe("Currently active");
+    expect(screen.queryByRole("article")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: `Apply ${discovery?.label} mode` }));
+    const discovery = screen.getByRole("radio", { name: /Discovery/ });
+    fireEvent.click(discovery);
+
+    const score = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
+    expect(score.value).toBe("4");
+
+    fireEvent.change(score, { target: { value: "6" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
         preset: "exploratory",
-        runbook_overrides: {},
+        runbook_overrides: { min_score_bps: 6 },
       });
     });
   });
@@ -152,7 +168,6 @@ describe("DisplayAlertsPage", () => {
       "Telegram alerts are turned off on this server."
     );
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("region", { name: "Language" })).toBeNull();
   });
 
@@ -189,11 +204,9 @@ describe("DisplayAlertsPage", () => {
 
   it("lists hidden deals and lets the user unhide one or all of them", () => {
     mockedUseMePreferences.mockReturnValue({
-      data: {
-        selected_preset: "balanced",
-        runbook_overrides: {},
+      data: makePreferences({
         hidden_deals: ["PRL:lighter:binance", "AERO:hyperliquid:lighter"],
-      } as never,
+      }) as never,
       error: null,
       loading: false,
       fetching: false,
@@ -227,24 +240,13 @@ describe("DisplayAlertsPage", () => {
     });
     renderPage();
 
-    expect(screen.queryByRole("button", { name: /Apply .* mode/ })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Trading style preset" })).toBeNull();
     expect(
       screen.getByText(/until your profile and the runtime settings load/)
     ).toBeTruthy();
   });
 
-  it("disables style Apply while any preference write is pending", () => {
-    mockedUseMePreferences.mockReturnValue({
-      data: {
-        selected_preset: "balanced",
-        runbook_overrides: {},
-        hidden_deals: ["AERO:hyperliquid:lighter"],
-      } as never,
-      error: null,
-      loading: false,
-      fetching: false,
-      refetch: vi.fn(),
-    });
+  it("disables style Save while any preference write is pending", () => {
     mockedUseUpdateMePreferences.mockReturnValue({
       mutateAsync,
       isPending: true,
@@ -252,10 +254,8 @@ describe("DisplayAlertsPage", () => {
 
     renderPage();
 
-    const discovery = PRODUCT_MODES.find((mode) => mode.preset === "exploratory");
-    const apply = screen.getByRole("button", {
-      name: `Apply ${discovery?.label} mode`,
-    }) as HTMLButtonElement;
-    expect(apply.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /Discovery/ }));
+    const save = screen.getByRole("button", { name: "Save style" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
   });
 });

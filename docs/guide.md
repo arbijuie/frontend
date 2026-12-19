@@ -65,13 +65,9 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
 - `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
-- `Display & alerts` (`/settings/display-alerts`): Style (Careful / Balanced / Bold / Discovery), Notifications, Hidden deals — More → Settings.
-- `Deal readiness filters` (`/settings/deal-readiness`): Personal score / volume / OI / persistence / feed-age / APR floors — More → Settings.
-- `Sizing & capital` (`/settings/sizing-capital`): Deal size, budget share, volume share, slippage, and hold time — More → Settings.
-- `Risk & safety` (`/settings/risk-safety`): Margin mode, ADL, correlation caps, and re-entry cooldown — More → Settings.
-- `Strategy tuning` (`/settings/strategy-tuning`): Basis-convergence and cash-and-carry scoring knobs — More → Settings.
+- `Display & alerts` (`/settings/display-alerts`): Trading style presets (Careful / Balanced / Bold / Discovery) with meaning-grouped editable values, Notifications, Hidden deals — More → Settings.
 - `Fees & venues` (`/settings/fees-venues`): Read-only fees, paired venues, and book-fetch knobs — More → Settings.
-- `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults and operator runtime snapshot — More → Settings.
+- `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults (full number set for operators) and runtime snapshot — More → Settings.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
 Groups under More (order: Learn → Settings → Tools):
@@ -81,7 +77,7 @@ Groups under More (order: Learn → Settings → Tools):
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
   in-app links but are not More rows (modes are chosen in Display & alerts; Daily history waits on
   backtest capture).
-- Settings (exactly seven groups): Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Sizing & capital → `/settings/sizing-capital`; Risk & safety → `/settings/risk-safety`; Strategy tuning → `/settings/strategy-tuning`; Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults).
+- Settings (three rows): Display & alerts → `/settings/display-alerts` (presets + meaning-grouped personal fields); Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Legacy `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`, and `/settings/strategy-tuning` redirect to Display & alerts `#style`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults at page top).
 - Tools: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Legacy `/config` redirects to Shared defaults. Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
@@ -124,26 +120,22 @@ Routes are in [src/App.tsx](../src/App.tsx):
   (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
   acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
   `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/settings/display-alerts` Display & alerts: Style (preset via `PATCH /me/preferences`,
-  clears overrides), Notifications, Hidden deals. Legacy `/settings#style|notifications|hidden-deals`
-  redirects here.
-- `/settings/deal-readiness` Deal readiness filters: personal overrides for readiness floors
-  (`min_score_bps`, volume, OI, persistence, stale feed, max APR) with the usual Save screener chrome.
-- `/settings/sizing-capital` Sizing & capital: personal deal size, portfolio share, volume share,
-  entry slippage, and expected hold time.
-- `/settings/risk-safety` Risk & safety: isolated margin, unknown margin mode, ADL level,
-  correlation threshold/cap, and anti-churn cooldown/multiplier.
-- `/settings/strategy-tuning` Strategy tuning: basis-convergence and cash-and-carry scoring
-  fields (weights, entry/exit gaps, hold multipliers, borrow/lend rates).
+- `/settings/display-alerts` Display & alerts: Style is the single personal preset entry
+  (Careful / Balanced / Bold / Discovery). Choosing a style loads its full number set into
+  meaning-grouped editable inputs (deal readiness, sizing, risk, strategy); Save writes
+  `PATCH /me/preferences` (`preset` + `runbook_overrides`) via `src/lib/runbookPreferences.ts`
+  (same helpers Deals expert knobs must reuse). Notifications and Hidden deals follow.
+  Legacy `/settings#style|notifications|hidden-deals` redirects here.
+- `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`,
+  `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (fields live under Style).
 - `/settings/fees-venues` Fees & venues: read-only live snapshot of fees, paired venues, and
   book-fetch knobs (`ConfigAccordion` mode `fees-venues`).
 - `/settings/shared-defaults` Shared defaults: everyone-affecting runbook editor (`PATCH /config`
-  with persist / preview / preset revert) plus a read-only operator runtime snapshot without
-  fees/venues. Runtime-based personal profiles inherit the latest shared defaults after shared
-  saves. "Disable profile" on personal group pages clears only personal preset/override fields
-  and keeps tutorial progress flags.
+  with persist / preview; no preset revert buttons) plus a read-only operator runtime snapshot
+  without fees/venues. This is the only Settings screen that shows the full shared number set at
+  once. Runtime-based personal profiles inherit the latest shared defaults after shared saves.
 - `/settings` redirects: `#style|notifications|hidden-deals` → Display & alerts; otherwise →
-  Shared defaults (legacy hub; no fields of its own).
+  Shared defaults at page top (legacy hashes like `#shared-screener` are dropped).
 - `/config` redirects to `/settings/shared-defaults` (legacy SPA address).
 - `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
   (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).

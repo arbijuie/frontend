@@ -3,28 +3,16 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ME_PREFERENCES_QUERY_KEY } from "../../hooks/useMePreferences";
 import {
-  DEAL_READINESS_PATH,
   DISPLAY_ALERTS_PATH,
   FEES_VENUES_PATH,
-  RISK_SAFETY_PATH,
   SHARED_DEFAULTS_PATH,
-  SIZING_CAPITAL_PATH,
-  STRATEGY_TUNING_PATH,
 } from "../../lib/navigation";
 import MorePage from "./MorePage";
 
-const SETTINGS_GROUP_PATHS = [
-  DISPLAY_ALERTS_PATH,
-  DEAL_READINESS_PATH,
-  SIZING_CAPITAL_PATH,
-  RISK_SAFETY_PATH,
-  STRATEGY_TUNING_PATH,
-  FEES_VENUES_PATH,
-  SHARED_DEFAULTS_PATH,
-];
+const SETTINGS_GROUP_PATHS = [DISPLAY_ALERTS_PATH, FEES_VENUES_PATH, SHARED_DEFAULTS_PATH];
 
 describe("MorePage", () => {
-  it("keeps Learn first, seven Settings groups, and Tools with Health + Operations", () => {
+  it("keeps Learn first, three Settings rows, and Tools with Health + Operations", () => {
     render(
       <MemoryRouter>
         <MorePage />
@@ -56,6 +44,10 @@ describe("MorePage", () => {
     expect(screen.getByRole("link", { name: /^Shared defaults/ }).getAttribute("href")).toBe(
       SHARED_DEFAULTS_PATH
     );
+    expect(screen.queryByRole("link", { name: /Deal readiness/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Sizing & capital/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Risk & safety/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Strategy tuning/ })).toBeNull();
     expect(screen.getByRole("link", { name: /^Operations/ }).getAttribute("href")).toBe(
       "/operations"
     );
