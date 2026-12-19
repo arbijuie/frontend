@@ -1,10 +1,16 @@
+import { describe, expect, it } from "vitest";
 import type { ConfigResponse } from "../api/types";
+import type { MePreferencesResponse } from "../api/me-preferences";
 import {
   buildDraftFromRunbookValues,
+  buildEffectiveDisplayValues,
+  buildPreferencesPatchFromDraft,
   buildProfileOverridePayload,
   buildRunbookBaseValues,
+  editableRunbookFields,
   isRunbookPreferenceValue,
   parseDraftPreferenceValue,
+  presetValuesForSelection,
   resolveRuntimeKnobValues,
   RUNTIME_KNOB_FIELD_KEYS,
 } from "./runbookPreferences";
@@ -13,25 +19,93 @@ function makeConfig(overrides: Partial<ConfigResponse> = {}): ConfigResponse {
   return {
     min_score_bps: 5,
     expected_hold_hours: 48,
-    default_order_size_usd: 100,
+    default_order_size_usd: 1000,
     max_entry_slippage_bps: 20,
     max_reasonable_apr: 500,
     min_depth_quality: "B",
-    runbook_config_fields: [...RUNTIME_KNOB_FIELD_KEYS],
+    runbook_config_fields: ["min_score_bps", "default_order_size_usd", "expected_hold_hours"],
     runbook_presets: {
-      balanced: {
-        min_score_bps: 8,
-        expected_hold_hours: 48,
-        default_order_size_usd: 100,
-        max_entry_slippage_bps: 20,
-        max_reasonable_apr: 500,
-      },
+      balanced: { min_score_bps: 8, default_order_size_usd: 1000, expected_hold_hours: 48 },
     },
     ...overrides,
-  } as ConfigResponse;
+  } as unknown as ConfigResponse;
+}
+
+function makePreferences(
+  overrides: Partial<MePreferencesResponse> = {}
+): MePreferencesResponse {
+  return {
+    selected_preset: "balanced",
+    runbook_overrides: {},
+    effective_runbook_values: { min_score_bps: 8, default_order_size_usd: 1000 },
+    runbook_config_fields: ["min_score_bps", "default_order_size_usd"],
+    runbook_presets: {
+      balanced: { min_score_bps: 8, default_order_size_usd: 1000 },
+    },
+    tutorial: {
+      welcome_hint_dismissed: false,
+      welcome_completed: false,
+      onboarding_completed: false,
+    },
+    hidden_deals: [],
+    updated_at: null,
+    ...overrides,
+  } as MePreferencesResponse;
 }
 
 describe("runbookPreferences", () => {
+  it("lists editable fields from effective_runbook_values", () => {
+    expect(editableRunbookFields(makePreferences())).toEqual([
+      "min_score_bps",
+      "default_order_size_usd",
+    ]);
+  });
+
+  it("builds PATCH /me/preferences from draft vs preset base", () => {
+    const base = buildRunbookBaseValues(
+      makeConfig(),
+      ["min_score_bps", "default_order_size_usd"],
+      presetValuesForSelection(makePreferences(), "balanced")
+    );
+    const draft = buildDraftFromRunbookValues(base, ["min_score_bps", "default_order_size_usd"]);
+    draft.min_score_bps = "11";
+
+    const { patch, invalidFields } = buildPreferencesPatchFromDraft(
+      draft,
+      ["min_score_bps", "default_order_size_usd"],
+      base,
+      "balanced"
+    );
+    expect(invalidFields).toEqual([]);
+    expect(patch).toEqual({
+      preset: "balanced",
+      runbook_overrides: { min_score_bps: 11 },
+    });
+  });
+
+  it("folds saved overrides into display values when requested", () => {
+    const preferences = makePreferences({
+      runbook_overrides: { min_score_bps: 12 },
+      effective_runbook_values: { min_score_bps: 12, default_order_size_usd: 1000 },
+    });
+    const withOverrides = buildEffectiveDisplayValues(
+      makeConfig(),
+      preferences,
+      ["min_score_bps", "default_order_size_usd"],
+      "balanced",
+      true
+    );
+    const purePreset = buildEffectiveDisplayValues(
+      makeConfig(),
+      preferences,
+      ["min_score_bps", "default_order_size_usd"],
+      "balanced",
+      false
+    );
+    expect(withOverrides.min_score_bps).toBe(12);
+    expect(purePreset.min_score_bps).toBe(8);
+  });
+
   it("accepts only number and boolean preference values", () => {
     expect(isRunbookPreferenceValue(9)).toBe(true);
     expect(isRunbookPreferenceValue(true)).toBe(true);
@@ -49,8 +123,10 @@ describe("runbookPreferences", () => {
 
   it("parses draft preference values and rejects empty/invalid numbers", () => {
     expect(parseDraftPreferenceValue("12.5")).toBe(12.5);
+    expect(parseDraftPreferenceValue("0")).toBe(0);
     expect(parseDraftPreferenceValue(true)).toBe(true);
     expect(parseDraftPreferenceValue("")).toBeNull();
+    expect(parseDraftPreferenceValue("   ")).toBeNull();
     expect(parseDraftPreferenceValue("nope")).toBeNull();
   });
 
@@ -75,9 +151,8 @@ describe("runbookPreferences", () => {
 
   it("resolves knob values from effective preferences first, then config", () => {
     const config = makeConfig({ min_score_bps: 5 });
+    expect(RUNTIME_KNOB_FIELD_KEYS).toContain("min_score_bps");
     expect(resolveRuntimeKnobValues(config).min_score_bps).toBe(5);
-    expect(
-      resolveRuntimeKnobValues(config, { min_score_bps: 11 }).min_score_bps
-    ).toBe(11);
+    expect(resolveRuntimeKnobValues(config, { min_score_bps: 11 }).min_score_bps).toBe(11);
   });
 });

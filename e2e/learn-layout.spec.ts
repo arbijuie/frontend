@@ -5,7 +5,6 @@ import { mockApi } from "./fixtures/mockApi";
 const LEARN_PAGES = [
   { path: "/learn/about", name: "About", activeNav: "More" as const },
   { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
-  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
   { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
   { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
   { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },

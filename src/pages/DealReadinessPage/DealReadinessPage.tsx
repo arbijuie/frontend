@@ -1,31 +1,7 @@
-import pageStyles from "../../styles/Page.module.scss";
-import PageHeader from "../../components/PageHeader/PageHeader";
-import { usePageTitle } from "../../hooks/usePageTitle";
-import { DEAL_READINESS_FIELDS } from "../../lib/settingsLabels";
-import SettingsScreenerPanel from "../SettingsScreenerPanel/SettingsScreenerPanel";
+import { Navigate } from "react-router-dom";
+import { DISPLAY_ALERTS_STYLE_PATH } from "../../lib/navigation";
 
-/**
- * Deal readiness filters (More → Settings group 2).
- * Personal profile fields that gate when a deal can show as ready.
- */
-const DealReadinessPage = () => {
-  usePageTitle("Deal readiness filters");
-
-  return (
-    <div className={pageStyles.page}>
-      <PageHeader
-        title="Deal readiness filters"
-        subtitle="What must be true before a deal can show as ready."
-      />
-      <SettingsScreenerPanel
-        personalVisibleFields={DEAL_READINESS_FIELDS}
-        personalGroupLabel="Deal readiness"
-        personalSectionTitle="Deal readiness filters"
-        personalIntro="Personal filters for your Deals feed. Style under Display & alerts sets the preset base; overrides here win until you apply a new style."
-        hideExperts
-      />
-    </div>
-  );
-};
+/** Legacy More item — Style presets + meaning groups live under Display & alerts. */
+const DealReadinessPage = () => <Navigate to={DISPLAY_ALERTS_STYLE_PATH} replace />;
 
 export default DealReadinessPage;

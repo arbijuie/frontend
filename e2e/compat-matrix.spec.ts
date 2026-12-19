@@ -10,7 +10,6 @@ const API = "http://127.0.0.1:8000";
 const LEARN_PATHS = [
   { path: "/learn/about", name: "About", activeNav: "More" as const },
   { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
-  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
   { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
   { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
   { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
@@ -146,11 +145,15 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
 
     await page.goto("/more");
     const settings = page.getByRole("region", { name: "Settings" });
-    // Exactly seven group rows (SRP) — not Style / Notifications / Hidden deals hash rows.
-    await expect(settings.getByRole("link")).toHaveCount(7);
+    // Three Settings rows after preset consolidation (Style lives under Display & alerts).
+    await expect(settings.getByRole("link")).toHaveCount(3);
     await expect(settings.getByRole("link", { name: /^Display & alerts/ })).toHaveAttribute(
       "href",
       "/settings/display-alerts"
+    );
+    await expect(settings.getByRole("link", { name: /^Fees & venues/ })).toHaveAttribute(
+      "href",
+      "/settings/fees-venues"
     );
     await expect(settings.getByRole("link", { name: /^Shared defaults/ })).toHaveAttribute(
       "href",
@@ -158,7 +161,15 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     );
     await expect(settings.locator('a[href*="#"]')).toHaveCount(0);
     await expect(settings.getByRole("link", { name: /^Screener/ })).toHaveCount(0);
-    for (const label of ["Style", "Notifications", "Hidden deals"] as const) {
+    for (const label of [
+      "Style",
+      "Notifications",
+      "Hidden deals",
+      "Deal readiness filters",
+      "Sizing & capital",
+      "Risk & safety",
+      "Strategy tuning",
+    ] as const) {
       await expect(settings.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     }
     const tools = page.getByRole("region", { name: "Tools" });

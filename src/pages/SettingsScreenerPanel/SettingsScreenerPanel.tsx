@@ -13,15 +13,20 @@ import {
   type Draft,
   editableFieldsFromConfig,
   buildDraftFromConfig,
-  buildDraftFromPreset,
   buildDiffRows,
   buildPatchPayload,
   detectConflicts,
   hasInvalidDraftValues,
 } from "../../lib/configDraft";
 import type { ConfigResponse } from "../../api/types";
-import type { MePreferencesUpdateRequest, RunbookPreferenceValue } from "../../api/me-preferences";
+import type { RunbookPreferenceValue } from "../../api/me-preferences";
 import { POLL_INTERVAL_MS } from "../../api/config";
+import {
+  buildDraftFromRunbookValues,
+  buildRunbookOverridePayload,
+  buildRunbookBaseValues,
+  isRunbookPreferenceValue,
+} from "../../lib/runbookPreferences";
 import {
   FIELD_LABELS,
   SPLIT_PERSONAL_FIELDS,
@@ -29,14 +34,6 @@ import {
   fieldLabel,
   splitBasicAndExpertFields,
 } from "../../lib/settingsLabels";
-import {
-  buildDraftFromRunbookValues,
-  buildProfileOverridePayload,
-  buildRunbookBaseValues,
-  isRunbookPreferenceValue,
-} from "../../lib/runbookPreferences";
-
-type ProfilePreset = Exclude<MePreferencesUpdateRequest["preset"], undefined>;
 
 export interface SettingsScreenerPanelProps {
   /**
@@ -232,6 +229,7 @@ const SplitFieldEditor = ({
 
 /**
  * Personal runbook editors (groups 2–5) and shared-defaults / operator snapshot (group 7).
+ * Style preset choice lives only on Display & alerts; these pages edit field overrides.
  */
 export const SettingsScreenerPanel = ({
   personalVisibleFields,
@@ -269,13 +267,9 @@ export const SettingsScreenerPanel = ({
   } = useMePreferences();
   const updateMePreferences = useUpdateMePreferences();
 
-  const [profilePresetDraft, setProfilePresetDraft] = useState<ProfilePreset | undefined>(undefined);
   const [profileDraftOverrides, setProfileDraftOverrides] = useState<Partial<Draft>>({});
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileHint, setProfileHint] = useState<string | null>(null);
-
-  // Unsaved profile drafts are cleared by remounting this panel (TraderSettingsPage
-  // bumps screenerResetKey after a successful Style apply) — avoid setState-in-effect.
 
   useEffect(() => {
     if (!previewOpen && restoreFocusRef.current && !updateConfig.isPending) {
@@ -304,8 +298,6 @@ export const SettingsScreenerPanel = ({
     return profileEditableFields.filter((field) => !moved.has(field));
   }, [personalVisibleFields, profileEditableFields]);
   const savedProfilePreset = mePreferences?.selected_preset ?? null;
-  const selectedProfilePreset =
-    profilePresetDraft === undefined ? savedProfilePreset : profilePresetDraft;
 
   const profileBaseValues = useMemo(() => {
     if (!mePreferences) {
@@ -318,29 +310,20 @@ export const SettingsScreenerPanel = ({
           .filter(([, value]) => isRunbookPreferenceValue(value))
       ) as Record<string, RunbookPreferenceValue>;
     }
-    const resolvedPreset =
-      profilePresetDraft === undefined ? savedProfilePreset : selectedProfilePreset;
-    const presetValues = resolvedPreset ? mePreferences.runbook_presets[resolvedPreset] ?? null : null;
+    const presetValues = savedProfilePreset
+      ? mePreferences.runbook_presets[savedProfilePreset] ?? null
+      : null;
     const baseValues = buildRunbookBaseValues(data, profileEditableFields, presetValues);
 
-    if (profilePresetDraft === undefined) {
-      for (const field of profileEditableFields) {
-        const overrideValue = mePreferences.runbook_overrides[field];
-        if (isRunbookPreferenceValue(overrideValue)) {
-          baseValues[field] = overrideValue;
-        }
+    for (const field of profileEditableFields) {
+      const overrideValue = mePreferences.runbook_overrides[field];
+      if (isRunbookPreferenceValue(overrideValue)) {
+        baseValues[field] = overrideValue;
       }
     }
 
     return baseValues;
-  }, [
-    data,
-    mePreferences,
-    profileEditableFields,
-    profilePresetDraft,
-    savedProfilePreset,
-    selectedProfilePreset,
-  ]);
+  }, [data, mePreferences, profileEditableFields, savedProfilePreset]);
 
   const draft: Draft | null = data
     ? (Object.fromEntries(
@@ -367,22 +350,7 @@ export const SettingsScreenerPanel = ({
     : [];
   const conflicts =
     data && baselineConfig ? detectConflicts(baselineConfig, data, editableFields) : [];
-  const profilePresetChanged =
-    profilePresetDraft !== undefined && profilePresetDraft !== savedProfilePreset;
-  const profileOverridesClearedToRuntimeBase =
-    profilePresetDraft === null &&
-    savedProfilePreset === null &&
-    Object.keys(mePreferences?.runbook_overrides ?? {}).length > 0 &&
-    Object.keys(profileDraftOverrides).length === 0;
-  const profileHasDraft =
-    Object.keys(profileDraftOverrides).length > 0 ||
-    profilePresetChanged ||
-    profileOverridesClearedToRuntimeBase;
-
-  const presetKeys = data ? Object.keys(data.runbook_presets) : [];
-  const profilePresetKeys = mePreferences
-    ? (Object.keys(mePreferences.runbook_presets) as Array<Exclude<ProfilePreset, null>>)
-    : [];
+  const profileHasDraft = Object.keys(profileDraftOverrides).length > 0;
 
   const startEditingIfNeeded = () => {
     if (!baselineConfig && data) {
@@ -407,17 +375,6 @@ export const SettingsScreenerPanel = ({
     setPreviewOpen(false);
     setLocalError(null);
     setHint("Draft reset to live config");
-  };
-
-  const onRevertToPreset = (presetKey: string) => {
-    if (!data) return;
-    startEditingIfNeeded();
-    const presetValues = data.runbook_presets[presetKey];
-    const newDraft = buildDraftFromPreset(presetValues, editableFields, data);
-    setDraftOverrides(newDraft);
-    setPreviewOpen(false);
-    setLocalError(null);
-    setHint(`Draft loaded from "${presetKey}" preset — review and save to apply`);
   };
 
   const onOpenPreview = () => {
@@ -465,36 +422,13 @@ export const SettingsScreenerPanel = ({
   };
 
   const onResetProfileDraft = () => {
-    setProfilePresetDraft(undefined);
     setProfileDraftOverrides({});
     setProfileError(null);
     setProfileHint("Profile draft reset to your current personal settings");
   };
 
-  const onLoadProfilePreset = (presetKey: Exclude<ProfilePreset, null>) => {
-    if (!mePreferences) return;
-    setProfilePresetDraft(presetKey);
-    setProfileError(null);
-    if (presetKey === savedProfilePreset) {
-      setProfileDraftOverrides(
-        buildDraftFromRunbookValues(mePreferences.runbook_overrides, profileEditableFields)
-      );
-      setProfileHint(`Preset "${presetKey}" loaded with your saved overrides`);
-      return;
-    }
-    setProfileDraftOverrides({});
-    setProfileHint(`Preset base set to "${presetKey}" — review and save`);
-  };
-
-  const onUseRuntimeBase = () => {
-    setProfilePresetDraft(null);
-    setProfileDraftOverrides({});
-    setProfileError(null);
-    setProfileHint("Preset base cleared — using live runtime defaults");
-  };
-
   const onSaveProfile = async () => {
-    if (!data || !profileDraft) return;
+    if (!data || !profileDraft || !mePreferences) return;
     if (!profileHasDraft) {
       setProfileHint("No personal changes to save");
       return;
@@ -508,12 +442,14 @@ export const SettingsScreenerPanel = ({
       return;
     }
 
+    // Preserve the Style-chosen preset base; this page only writes field overrides.
+    // Merge draft against the pure preset/runtime base (not the override-folded display base).
     const presetBaseValues = buildRunbookBaseValues(
       data,
       profileEditableFields,
-      selectedProfilePreset ? data.runbook_presets[selectedProfilePreset] ?? null : null
+      savedProfilePreset ? data.runbook_presets[savedProfilePreset] ?? null : null
     );
-    const { overrides, invalidFields: payloadInvalidFields } = buildProfileOverridePayload(
+    const { overrides, invalidFields: payloadInvalidFields } = buildRunbookOverridePayload(
       profileDraft,
       profileEditableFields,
       presetBaseValues
@@ -530,20 +466,19 @@ export const SettingsScreenerPanel = ({
 
     try {
       await updateMePreferences.mutateAsync({
-        preset: selectedProfilePreset,
+        preset: savedProfilePreset,
         runbook_overrides: overrides,
       });
-      setProfilePresetDraft(undefined);
       setProfileDraftOverrides({});
       setProfileError(null);
       setProfileHint(
-        selectedProfilePreset === null
+        savedProfilePreset === null
           ? Object.keys(overrides).length > 0
             ? "Personal profile updated (runtime base + manual overrides)"
             : "Personal profile now matches live runtime settings"
           : Object.keys(overrides).length > 0
-            ? `Personal profile updated (preset "${selectedProfilePreset}" + overrides)`
-            : `Personal profile updated (preset "${selectedProfilePreset}")`
+            ? `Personal profile updated (preset "${savedProfilePreset}" + overrides)`
+            : `Personal profile updated (preset "${savedProfilePreset}")`
       );
     } catch (e) {
       setProfileError(e instanceof Error ? e.message : "Failed to update personal profile");
@@ -553,7 +488,6 @@ export const SettingsScreenerPanel = ({
   const onDisableProfile = async () => {
     try {
       await updateMePreferences.mutateAsync({ preset: null, runbook_overrides: {} });
-      setProfilePresetDraft(undefined);
       setProfileDraftOverrides({});
       setProfileError(null);
       setProfileHint("Personal profile disabled");
@@ -620,9 +554,10 @@ export const SettingsScreenerPanel = ({
               <div className={pageStyles.revertRow}>
                 <span className={pageStyles.revertLabel}>
                   {profileStatusLabel}
-                  {selectedProfilePreset
-                    ? ` · base ${selectedProfilePreset}`
+                  {savedProfilePreset
+                    ? ` · base ${savedProfilePreset}`
                     : " · base live defaults"}
+                  {" · change style under Display & alerts"}
                 </span>
                 {mePreferencesFetching && (
                   <span className={pageStyles.revertLabel}>Refreshing…</span>
@@ -647,31 +582,6 @@ export const SettingsScreenerPanel = ({
                     idPrefix={`${baseId}-profile`}
                     onChange={setProfileFieldOverride}
                   />
-
-                  {profilePresetKeys.length > 0 && (
-                    <div className={pageStyles.revertRow}>
-                      <span className={pageStyles.revertLabel}>Load from preset:</span>
-                      {profilePresetKeys.map((key) => (
-                        <button
-                          key={`profile-preset-${key}`}
-                          type="button"
-                          className={pageStyles.buttonSecondary}
-                          onClick={() => onLoadProfilePreset(key)}
-                          disabled={profileSubmitting}
-                        >
-                          {key}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className={pageStyles.buttonSecondary}
-                        onClick={onUseRuntimeBase}
-                        disabled={profileSubmitting}
-                      >
-                        Use live defaults
-                      </button>
-                    </div>
-                  )}
 
                   <div className={pageStyles.actions}>
                     <button
@@ -735,23 +645,6 @@ export const SettingsScreenerPanel = ({
                             Save permanently to .env (uncheck for this session only)
                           </label>
                         </div>
-
-                        {presetKeys.length > 0 && (
-                          <div className={pageStyles.revertRow}>
-                            <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
-                            {presetKeys.map((key) => (
-                              <button
-                                key={key}
-                                type="button"
-                                className={pageStyles.buttonSecondary}
-                                onClick={() => onRevertToPreset(key)}
-                                disabled={updateConfig.isPending}
-                              >
-                                {key}
-                              </button>
-                            ))}
-                          </div>
-                        )}
 
                         <div className={pageStyles.actions}>
                           <button

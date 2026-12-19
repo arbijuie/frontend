@@ -142,7 +142,7 @@ describe("Nav", () => {
 
   it("keeps More highlighted on a Learn page that is not Stats", () => {
     render(
-      <MemoryRouter initialEntries={["/learn/glossary"]}>
+      <MemoryRouter initialEntries={["/learn/how-it-works"]}>
         <Nav />
       </MemoryRouter>
     );

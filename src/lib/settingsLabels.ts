@@ -96,8 +96,9 @@ export const FIELD_HELP: Record<string, string> = {
 };
 
 /**
- * Settings → More field groups (placement only). Keys match RUNBOOK_CONFIG_FIELDS.
- * Groups 2–5 are personal profile editors; 6–7 are experts/read-only surfaces.
+ * Meaning-based field groups (Settings layer 2). Keys match RUNBOOK_CONFIG_FIELDS.
+ * Personal Style and Deals knobs import these via `settingsModel.SETTINGS_MEANING_GROUPS`.
+ * Shared defaults uses `splitBasicAndExpertFields` over the same keys.
  */
 export const DEAL_READINESS_FIELDS: readonly string[] = [
   "min_score_bps",

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { ConfigResponse, ConfigPresetName } from "../../api/types";
 import type {
   MePreferencesResponse,
@@ -8,9 +8,12 @@ import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import { PRODUCT_MODES, modeForPreset } from "../../lib/productModes";
 import {
   buildDraftFromRunbookValues,
-  buildProfileOverridePayload,
+  buildPreferencesPatchFromDraft,
   buildRunbookBaseValues,
+  editableRunbookFields,
   isRunbookPreferenceValue,
+  parseDraftPreferenceValue,
+  presetValuesForSelection,
   resolveRuntimeKnobValues,
   RUNTIME_KNOB_FIELDS,
   type RuntimeKnobField,
@@ -24,16 +27,25 @@ interface RuntimeKnobsCardProps {
    * When set with `editable`, knobs write PATCH /me/preferences (preset +
    * runbook_overrides) — same numeric model as Settings. Omit for read-only
    * (e.g. Health → For experts).
+   *
+   * ARB-30 editable knobs: personal prefs only via `src/lib/runbookPreferences.ts`.
+   * Do not PATCH /config (Shared defaults).
    */
   mePreferences?: MePreferencesResponse | null;
   /** Enable in-place edits that refresh the Deals board via preferences. */
   editable?: boolean;
 }
 
-function formatKnobDisplay(field: RuntimeKnobField, value: number): string {
+/** Grouped display for read-only pills. Editable inputs must stay ungrouped. */
+function formatKnobPill(field: RuntimeKnobField, value: number): string {
   if (field === "default_order_size_usd") {
     return value.toLocaleString();
   }
+  return String(value);
+}
+
+/** `type="number"` cannot show locale grouping; keep the raw numeric string. */
+function formatKnobInput(value: number): string {
   return String(value);
 }
 
@@ -44,6 +56,7 @@ const RuntimeKnobsCard = ({
 }: RuntimeKnobsCardProps) => {
   const baseId = useId();
   const updateMePreferences = useUpdateMePreferences();
+  const skipBlurCommitRef = useRef(false);
   const [draftByField, setDraftByField] = useState<Partial<Record<RuntimeKnobField, string>>>(
     {}
   );
@@ -69,7 +82,8 @@ const RuntimeKnobsCard = ({
 
     const current = knobValues[field];
     const trimmed = rawDraft.trim();
-    if (trimmed === formatKnobDisplay(field, current) || trimmed === String(current)) {
+    const label = FIELD_LABELS[field] ?? field;
+    if (trimmed === formatKnobInput(current)) {
       setDraftByField((prev) => {
         const next = { ...prev };
         delete next[field];
@@ -78,20 +92,15 @@ const RuntimeKnobsCard = ({
       return;
     }
 
-    const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed)) {
-      setError(`Invalid value for ${FIELD_LABELS[field] ?? field}`);
+    const parsed = parseDraftPreferenceValue(trimmed);
+    if (parsed === null || typeof parsed !== "number") {
+      setError(`Invalid value for ${label}`);
       return;
     }
 
     // Full personal field set so PATCH (replace) keeps overrides outside these knobs.
-    const profileFields = mePreferences.runbook_config_fields.filter((name) =>
-      isRunbookPreferenceValue(mePreferences.effective_runbook_values[name])
-    );
-
-    const presetValues = selectedPreset
-      ? mePreferences.runbook_presets[selectedPreset] ?? null
-      : null;
+    const profileFields = editableRunbookFields(mePreferences);
+    const presetValues = presetValuesForSelection(mePreferences, selectedPreset);
     const baseValues = buildRunbookBaseValues(config, profileFields, presetValues);
 
     const currentEffective: Record<string, RunbookPreferenceValue> = {};
@@ -104,14 +113,15 @@ const RuntimeKnobsCard = ({
     currentEffective[field] = parsed;
 
     const draft = buildDraftFromRunbookValues(currentEffective, profileFields);
-    const { overrides, invalidFields } = buildProfileOverridePayload(
+    const { patch, invalidFields } = buildPreferencesPatchFromDraft(
       draft,
       profileFields,
-      baseValues
+      baseValues,
+      selectedPreset
     );
 
     if (invalidFields.length > 0) {
-      setError(`Invalid value for ${FIELD_LABELS[field] ?? field}`);
+      setError(`Invalid value for ${label}`);
       return;
     }
 
@@ -119,10 +129,7 @@ const RuntimeKnobsCard = ({
     setHint(null);
     setSavingField(field);
     try {
-      await updateMePreferences.mutateAsync({
-        preset: selectedPreset,
-        runbook_overrides: overrides,
-      });
+      await updateMePreferences.mutateAsync(patch);
       setDraftByField((prev) => {
         const next = { ...prev };
         delete next[field];
@@ -162,22 +169,40 @@ const RuntimeKnobsCard = ({
   };
 
   const onKnobBlur = (field: RuntimeKnobField, value: string) => {
+    if (skipBlurCommitRef.current) {
+      skipBlurCommitRef.current = false;
+      return;
+    }
     void commitField(field, value);
+  };
+
+  const suppressBlurCommit = () => {
+    skipBlurCommitRef.current = true;
+    // If blur does not fire, do not leave the next real blur ignored.
+    window.setTimeout(() => {
+      skipBlurCommitRef.current = false;
+    }, 0);
   };
 
   const onKnobKeyDown = (event: KeyboardEvent<HTMLInputElement>, field: RuntimeKnobField) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      event.currentTarget.blur();
+      // Commit here so Enter still saves when blur does not fire. Skip the
+      // following blur so the same draft is not PATCHed twice.
+      suppressBlurCommit();
       void commitField(field, event.currentTarget.value);
+      event.currentTarget.blur();
+      return;
     }
     if (event.key === "Escape") {
       event.preventDefault();
+      suppressBlurCommit();
       setDraftByField((prev) => {
         const next = { ...prev };
         delete next[field];
         return next;
       });
+      setError(null);
       event.currentTarget.blur();
     }
   };
@@ -216,7 +241,7 @@ const RuntimeKnobsCard = ({
         {RUNTIME_KNOB_FIELDS.map((knob) => {
           const value = knobValues[knob.field];
           const draft = draftByField[knob.field];
-          const display = draft ?? formatKnobDisplay(knob.field, value);
+          const display = draft ?? formatKnobInput(value);
           const inputId = `${baseId}-${knob.field}`;
           const label = FIELD_LABELS[knob.field] ?? knob.shortLabel;
 
@@ -224,7 +249,7 @@ const RuntimeKnobsCard = ({
             return (
               <span key={knob.field} className={styles.pill}>
                 {knob.shortLabel}: {knob.prefix ?? ""}
-                {formatKnobDisplay(knob.field, value)}
+                {formatKnobPill(knob.field, value)}
                 {knob.suffix ? ` ${knob.suffix}` : ""}
               </span>
             );

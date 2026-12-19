@@ -155,4 +155,88 @@ describe("RuntimeKnobsCard", () => {
       runbook_overrides: {},
     });
   });
+
+  it("shows an ungrouped order size in the editable number input", () => {
+    const preferences = makePreferences({
+      effective_runbook_values: {
+        min_score_bps: 8,
+        expected_hold_hours: 48,
+        default_order_size_usd: 1000,
+        max_entry_slippage_bps: 20,
+        max_reasonable_apr: 500,
+        min_volume_24h: 250_000,
+      },
+    });
+    render(<RuntimeKnobsCard config={makeConfig()} mePreferences={preferences} editable />);
+    expect((screen.getByLabelText(/Default deal size/i) as HTMLInputElement).value).toBe("1000");
+  });
+
+  it("keeps grouped order size on read-only pills", () => {
+    render(<RuntimeKnobsCard config={makeConfig({ default_order_size_usd: 1000 })} />);
+    expect(
+      screen.getByText(new RegExp(`order:\\s*\\$${Number(1000).toLocaleString()}`))
+    ).toBeTruthy();
+  });
+
+  it("rejects an empty knob draft instead of saving zero", async () => {
+    render(
+      <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
+    );
+    const score = screen.getByLabelText(/Minimum expected profit/i) as HTMLInputElement;
+    fireEvent.change(score, { target: { value: "" } });
+    fireEvent.blur(score);
+
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toMatch(/Invalid value/i);
+    expect(score.value).toBe("");
+  });
+
+  it("saves a typed zero when it differs from the current value", async () => {
+    render(
+      <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
+    );
+    const score = screen.getByLabelText(/Minimum expected profit/i);
+    fireEvent.change(score, { target: { value: "0" } });
+    fireEvent.blur(score);
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith({
+      preset: "balanced",
+      runbook_overrides: {
+        min_score_bps: 0,
+      },
+    });
+  });
+
+  it("cancels a pending knob edit on Escape without saving", () => {
+    render(
+      <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
+    );
+    const score = screen.getByLabelText(/Minimum expected profit/i) as HTMLInputElement;
+    score.focus();
+    fireEvent.change(score, { target: { value: "11" } });
+    fireEvent.keyDown(score, { key: "Escape" });
+    fireEvent.blur(score);
+
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(score.value).toBe("8");
+  });
+
+  it("saves once on Enter", async () => {
+    render(
+      <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
+    );
+    const score = screen.getByLabelText(/Minimum expected profit/i);
+    score.focus();
+    fireEvent.change(score, { target: { value: "11" } });
+    fireEvent.keyDown(score, { key: "Enter" });
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith({
+      preset: "balanced",
+      runbook_overrides: {
+        min_score_bps: 11,
+      },
+    });
+  });
 });
