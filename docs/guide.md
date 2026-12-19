@@ -76,7 +76,7 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 
 Groups under More (order: Learn → Settings → Tools):
 
-- Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
+- Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`),
   Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
   in-app links but are not More rows (modes are chosen in Display & alerts; Daily history waits on
@@ -173,7 +173,6 @@ Learn pages (under the same layout, so the bottom menu stays):
 - `/learn/how-it-works` explains the pipeline, the READY/WATCHING/BLOCKED
   verdicts (each links to Deals with that status), and the costs taken off the
   edge (static, no API calls).
-- `/learn/glossary` Glossary: renders plain-English deal check phrases directly from `plainReasons.ts` (static, no API calls).
 - `/learn/statistics` and `/learn/journal` (Daily history) show live aggregates and daily
   history from the read-only `/public/*` projections, and explain
   closed-channel, rate-limit and network failures. Cards and rows on Statistics

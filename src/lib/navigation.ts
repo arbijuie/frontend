@@ -9,7 +9,6 @@ import {
   FlaskConical,
   Gauge,
   LineChart,
-  List,
   MoreHorizontal,
   Play,
   Shield,
@@ -174,12 +173,6 @@ const LEARN_SECTION: MoreSection = {
       label: "How it works",
       description: "How the app finds deals, and what it does not do.",
       icon: BookOpen,
-    },
-    {
-      to: "/learn/glossary",
-      label: "Glossary",
-      description: "Plain phrases for the checks on a deal.",
-      icon: List,
     },
     {
       to: "/learn/onboarding",

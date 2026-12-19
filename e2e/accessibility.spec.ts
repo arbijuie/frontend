@@ -217,7 +217,6 @@ test.describe("Accessibility baseline (trader screens)", () => {
   const TRADER_PAGES = [
     { path: "/settings/display-alerts", name: "Display & alerts" },
     { path: "/settings/shared-defaults", name: "Shared defaults" },
-    { path: "/learn/glossary", name: "Glossary" },
     { path: "/positions", name: "Positions" },
     { path: "/more", name: "More" },
     { path: "/welcome", name: "Welcome" },
