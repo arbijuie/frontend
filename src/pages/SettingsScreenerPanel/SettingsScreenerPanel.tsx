@@ -251,8 +251,8 @@ function buildProfileOverridePayload(
 }
 
 /**
- * Screener / runbook editors embedded in Settings. Personal style, notifications,
- * and hidden deals stay on TraderSettingsPage above this panel.
+ * Screener / runbook editors on the temporary `/settings` Screener route (groups 2–7).
+ * Style, notifications, and hidden deals live on Display & alerts.
  */
 export const SettingsScreenerPanel = () => {
   const baseId = useId();

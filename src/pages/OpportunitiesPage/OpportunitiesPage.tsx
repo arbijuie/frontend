@@ -341,7 +341,7 @@ export default function OpportunitiesPage() {
                 <p className={styles.notifyStatus} role="status">
                   Telegram alerts are on — we will message you when a deal is ready.
                 </p>
-                <Link to="/settings#notifications" className={styles.notifyLink}>
+                <Link to="/settings/display-alerts#notifications" className={styles.notifyLink}>
                   Manage in Settings
                 </Link>
               </>
@@ -382,7 +382,7 @@ export default function OpportunitiesPage() {
               ? `${hiddenFromFeedCount} hidden ${hiddenFromFeedCount === 1 ? "deal" : "deals"} excluded from this list.`
               : `${hiddenDeals.length} hidden ${hiddenDeals.length === 1 ? "deal" : "deals"} saved.`}
           </span>
-          <Link to="/settings#hidden-deals" className={styles.notifyLink}>
+          <Link to="/settings/display-alerts#hidden-deals" className={styles.notifyLink}>
             Manage hidden deals
           </Link>
         </div>

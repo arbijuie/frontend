@@ -17,6 +17,7 @@ import JournalPage from "./pages/JournalPage/JournalPage";
 import OnboardingPage from "./pages/OnboardingPage/OnboardingPage";
 import HowItWorksPage from "./pages/HowItWorksPage/HowItWorksPage";
 import TraderSettingsPage from "./pages/TraderSettingsPage/TraderSettingsPage";
+import DisplayAlertsPage from "./pages/DisplayAlertsPage/DisplayAlertsPage";
 import GlossaryPage from "./pages/GlossaryPage/GlossaryPage";
 import OperatorLayout from "./layouts/OperatorLayout";
 import HistoryPositionProvider from "./components/HistoryPositionProvider/HistoryPositionProvider";
@@ -29,7 +30,7 @@ const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ["/statistics", "/learn/statistics"],
   ["/journal", "/learn/journal"],
   ["/onboarding", "/learn/onboarding"],
-  // Legacy /config SPA route — screener editors live under Settings.
+  // Legacy /config SPA route — screener editors live under temporary Screener (`/settings`).
   ["/config", "/settings"],
 ];
 
@@ -63,6 +64,7 @@ export function AppShell() {
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
           <Route path="/learn/glossary" element={<GlossaryPage />} />
           <Route path="/learn/journal" element={<JournalPage />} />
+          <Route path="/settings/display-alerts" element={<DisplayAlertsPage />} />
           <Route path="/settings" element={<TraderSettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

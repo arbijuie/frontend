@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   BookOpen,
   Briefcase,
   Bot,
@@ -8,8 +9,8 @@ import {
   List,
   MoreHorizontal,
   Play,
-  Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -24,10 +25,24 @@ export interface NavItem {
   matchPrefixes?: readonly string[];
 }
 
+/** Display & alerts (group 1 of the Settings → More split). */
+export const DISPLAY_ALERTS_PATH = "/settings/display-alerts";
+
+/**
+ * Hashes that used to live on `/settings` and now redirect to Display & alerts.
+ * Screener hashes (`#screener`, `#settings-experts`, …) stay on `/settings`.
+ */
+export const DISPLAY_ALERTS_HASHES: ReadonlySet<string> = new Set([
+  "style",
+  "style-thresholds",
+  "notifications",
+  "hidden-deals",
+]);
+
 /**
  * Default bottom menu:
  * Deals | Stats | Backtest | More.
- * Settings lives under More (always). Health (`/status`) stays routable for deep links/ops
+ * Settings groups live under More (always). Health (`/status`) stays routable for deep links/ops
  * but is not a bar tab — it appears under More → Tools.
  * Auto/Positions stay under More → Tools until live entry is allowed.
  */
@@ -46,7 +61,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 /**
  * Live-entry bottom menu: Auto sits between Deals and Stats (five tabs).
- * Settings stays one More row (whole Settings home). More stays highlighted on /settings
+ * Settings groups stay under More. More stays highlighted on `/settings*`
  * and other Learn pages that are not Stats. Backtest stays on the bar just before More.
  */
 export const LIVE_NAV_ITEMS: readonly NavItem[] = [
@@ -71,15 +86,25 @@ export interface MoreSection {
   items: readonly { to: string; label: string; description: string; icon: LucideIcon }[];
 }
 
-/** Settings home — always under More (never a bottom-bar tab). */
+/**
+ * Settings → More split (in progress).
+ * Group 1: Display & alerts. Groups 2–7 temporarily stay on Screener (`/settings`).
+ */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
   items: [
     {
+      to: DISPLAY_ALERTS_PATH,
+      label: "Display & alerts",
+      description: "Style presets, style thresholds, notifications, and hidden deals.",
+      icon: Bell,
+    },
+    {
       to: "/settings",
-      label: "Settings",
-      description: "Style, alerts, screener filters, and hidden deals.",
-      icon: Settings,
+      label: "Screener",
+      description:
+        "Temporary home for deal filters, sizing, risk, strategy, fees, and shared defaults (groups 2–7).",
+      icon: SlidersHorizontal,
     },
   ],
 };
@@ -87,13 +112,12 @@ const SETTINGS_SECTION: MoreSection = {
 /**
  * Every page lives under the operator layout, so the bottom menu is on every screen.
  * More always starts with Settings, then Learn, then Tools.
- * "For experts" is reserved for collapsed advanced blocks inside Settings (and similar
+ * "For experts" is reserved for collapsed advanced blocks inside Screener (and similar
  * page-local disclosures) — do not reuse that label as a More section title.
  * Stats (`/learn/statistics`) is on the primary bar — do not duplicate it under Learn.
- * Do not add Style / Notifications / Hidden deals / Screener rows under More.
  * Product (`/learn/about`, titled About) stays routable for deep links and in-app links,
- * but is not a More row — modes are chosen in Settings, and capability explanation lives
- * in How it works. Journal (`/learn/journal`) stays off More until backtest capture is on.
+ * but is not a More row — modes are chosen in Display & alerts, and capability explanation
+ * lives in How it works. Journal (`/learn/journal`) stays off More until backtest capture is on.
  * Backtest never appears under More (it is on the bar).
  */
 export const MORE_SECTIONS: readonly MoreSection[] = [
@@ -166,7 +190,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
 
 /**
  * Live mode: omit Auto from Tools when Auto already sits on the primary bar.
- * Settings and Stats are never duplicated (Settings always More; Stats always bar).
+ * Settings groups and Stats are never duplicated (Settings always More; Stats always bar).
  */
 export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[] {
   if (!canArmLiveEntry) {

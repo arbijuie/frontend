@@ -8,6 +8,16 @@
   }
 }
 
+.thresholdGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.space(4);
+
+  @include v.bp-up(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .note {
   margin: 0 0 v.space(3);
   font-size: v.font-size(sm);

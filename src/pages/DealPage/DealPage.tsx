@@ -282,7 +282,7 @@ const DealPage = () => {
             >
               <Eye size={16} aria-hidden="true" /> Show this deal again
             </button>
-            <Link to="/settings#hidden-deals" className={styles.manageLink}>
+            <Link to="/settings/display-alerts#hidden-deals" className={styles.manageLink}>
               Manage hidden deals
             </Link>
           </div>
@@ -387,7 +387,7 @@ const DealPage = () => {
               </>
             )}
           </button>
-          <Link to="/settings#hidden-deals" className={styles.manageLink}>
+          <Link to="/settings/display-alerts#hidden-deals" className={styles.manageLink}>
             Manage hidden deals
           </Link>
         </div>
@@ -456,7 +456,7 @@ const DealPage = () => {
           telegramSubscription.subscribed ? (
             <div className={styles.notifyStatus} role="status">
               <span>Telegram alerts are on — we will message you when deals turn ready.</span>
-              <Link to="/settings#notifications" className={styles.manageLink}>
+              <Link to="/settings/display-alerts#notifications" className={styles.manageLink}>
                 Manage in Settings
               </Link>
             </div>

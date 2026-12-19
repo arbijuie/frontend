@@ -205,7 +205,7 @@ const AutomationPage = () => {
             </button>
           </div>
 
-          <Link className={styles.styleLink} to="/settings#style">
+          <Link className={styles.styleLink} to="/settings/display-alerts#style">
             Style
           </Link>
 
