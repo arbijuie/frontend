@@ -87,7 +87,6 @@ function makeConfig(): ConfigResponse {
     bybit_base_url: "https://api.bybit.com",
     extended_base_url: "https://api.starknet.extended.exchange",
     backtest_capture_enabled: false,
-    backtest_db_path: "data/backtest.sqlite3",
     backtest_entry_score_bps: 10,
     backtest_exit_score_bps: 3,
     backtest_replay_cycle_hours: 1,
