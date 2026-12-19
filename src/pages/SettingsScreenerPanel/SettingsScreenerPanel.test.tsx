@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-import ConfigPage from "./ConfigPage";
+import SettingsScreenerPanel from "./SettingsScreenerPanel";
 import {
   type ConfigResponse,
   TEST_HYPERLIQUID_TAKER_FEE,
@@ -38,10 +38,10 @@ const mockedUseUpdateConfig = vi.mocked(useUpdateConfig);
 const mockedUseMePreferences = vi.mocked(useMePreferences);
 const mockedUseUpdateMePreferences = vi.mocked(useUpdateMePreferences);
 
-function renderConfigPage() {
+function renderPanel() {
   return render(
     <MemoryRouter>
-      <ConfigPage />
+      <SettingsScreenerPanel />
     </MemoryRouter>
   );
 }
@@ -153,7 +153,7 @@ function makeConfig(overrides: Partial<ConfigResponse> = {}): ConfigResponse {
   } as unknown as ConfigResponse;
 }
 
-describe("ConfigPage", () => {
+describe("SettingsScreenerPanel", () => {
   const refetch = vi.fn();
 
   beforeEach(() => {
@@ -187,7 +187,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     const input = screen.getByLabelText("Minimum expected profit (bps)");
     fireEvent.change(input, { target: { value: "9" } });
@@ -253,7 +253,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
       target: { value: "9" },
@@ -316,7 +316,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
@@ -360,7 +360,7 @@ describe("ConfigPage", () => {
       refetch: vi.fn(),
     });
 
-    const { rerender } = renderConfigPage();
+    const { rerender } = renderPanel();
     expect(
       (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
     ).toBe("5");
@@ -381,7 +381,7 @@ describe("ConfigPage", () => {
     });
     rerender(
       <MemoryRouter>
-        <ConfigPage />
+        <SettingsScreenerPanel />
       </MemoryRouter>
     );
 
@@ -438,7 +438,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
@@ -499,7 +499,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
     expect(
@@ -551,7 +551,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: "Disable profile" }));
 
@@ -600,7 +600,7 @@ describe("ConfigPage", () => {
       isPending: false,
     } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     expect(screen.getByText(/invalid · base live defaults/i)).toBeTruthy();
     expect(screen.getByText(/stored personal profile is invalid/i)).toBeTruthy();
@@ -627,7 +627,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     expect(screen.getByRole("button", { name: /preview changes \(0\)/i })).toBeTruthy();
 
@@ -648,7 +648,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -672,7 +672,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByLabelText(/save permanently to \.env/i));
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
@@ -700,7 +700,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: /^balanced$/i }));
 
@@ -720,7 +720,7 @@ describe("ConfigPage", () => {
       refetch,
     });
 
-    const { rerender } = renderConfigPage();
+    const { rerender } = renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -735,7 +735,7 @@ describe("ConfigPage", () => {
     });
     rerender(
       <MemoryRouter>
-        <ConfigPage />
+        <SettingsScreenerPanel />
       </MemoryRouter>
     );
 
@@ -754,7 +754,7 @@ describe("ConfigPage", () => {
       refetch,
     });
 
-    const { rerender } = renderConfigPage();
+    const { rerender } = renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -768,7 +768,7 @@ describe("ConfigPage", () => {
     });
     rerender(
       <MemoryRouter>
-        <ConfigPage />
+        <SettingsScreenerPanel />
       </MemoryRouter>
     );
     expect(screen.getByRole("alert")).toBeTruthy();
@@ -793,7 +793,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     const marginCheckbox = screen.getByLabelText(/use isolated margin only/i) as HTMLInputElement;
     expect(marginCheckbox.type).toBe("checkbox");
@@ -825,7 +825,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "not-a-number" },
@@ -848,7 +848,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
@@ -867,7 +867,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -892,7 +892,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -918,7 +918,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -943,7 +943,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: /^refresh$/i }));
 
@@ -960,7 +960,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },
@@ -984,7 +984,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     // Everyday field has plain label and one-line help, no technical key clutter.
     const scoreInput = screen.getByLabelText("Minimum expected profit (bps)");
@@ -1010,7 +1010,7 @@ describe("ConfigPage", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderConfigPage();
+    renderPanel();
 
     fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
       target: { value: "9" },

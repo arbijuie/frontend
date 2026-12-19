@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import layoutStyles from "../../styles/Page.module.scss";
-import pageStyles from "./ConfigPage.module.scss";
+import pageStyles from "./SettingsScreenerPanel.module.scss";
 import { useConfig } from "../../hooks/useConfig";
 import { useUpdateConfig } from "../../hooks/useUpdateConfig";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
@@ -252,9 +252,9 @@ function buildProfileOverridePayload(
 
 /**
  * Screener / runbook editors embedded in Settings. Personal style, notifications,
- * hidden deals, and language stay on TraderSettingsPage above this panel.
+ * and hidden deals stay on TraderSettingsPage above this panel.
  */
-export const ConfigSettingsPanel = () => {
+export const SettingsScreenerPanel = () => {
   const baseId = useId();
 
   const [draftOverrides, setDraftOverrides] = useState<Partial<Draft>>({});
@@ -811,4 +811,4 @@ export const ConfigSettingsPanel = () => {
   );
 };
 
-export default ConfigSettingsPanel;
+export default SettingsScreenerPanel;

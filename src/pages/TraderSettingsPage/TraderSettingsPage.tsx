@@ -16,7 +16,7 @@ import { buildPresets, type Preset } from "../../lib/presets";
 import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
-import { ConfigSettingsPanel } from "../ConfigPage/ConfigPage";
+import SettingsScreenerPanel from "../SettingsScreenerPanel/SettingsScreenerPanel";
 
 /**
  * Unified Settings: style, notifications, hidden deals, and screener thresholds.
@@ -265,7 +265,7 @@ const TraderSettingsPage = () => {
         )}
       </section>
 
-      <ConfigSettingsPanel />
+      <SettingsScreenerPanel />
     </div>
   );
 };

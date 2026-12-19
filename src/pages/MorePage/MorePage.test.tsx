@@ -5,7 +5,7 @@ import { ME_PREFERENCES_QUERY_KEY } from "../../hooks/useMePreferences";
 import MorePage from "./MorePage";
 
 describe("MorePage", () => {
-  it("keeps Settings first, Learn without Stats, and experts with Health + Operations", () => {
+  it("keeps Settings first, Learn without Stats, and Tools with Health + Operations", () => {
     render(
       <MemoryRouter>
         <MorePage />
@@ -16,8 +16,8 @@ describe("MorePage", () => {
       "/settings",
     ]);
 
-    const experts = screen.getByRole("region", { name: "For experts" });
-    const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const tools = screen.getByRole("region", { name: "Tools" });
+    const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual([
       "/status",
       "/automation",
@@ -25,6 +25,7 @@ describe("MorePage", () => {
       "/execution/preflight",
       "/operations",
     ]);
+    expect(screen.queryByRole("region", { name: "For experts" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Full config/ })).toBeNull();
     expect(screen.getByRole("link", { name: /^Settings/ }).textContent).toMatch(
       /screener filters/
@@ -54,7 +55,7 @@ describe("MorePage", () => {
     expect(screen.queryByRole("link", { name: /Daily history|Journal/i })).toBeNull();
   });
 
-  it("omits Auto from For experts when Auto is on the bottom tab", () => {
+  it("omits Auto from Tools when Auto is on the bottom tab", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
@@ -87,8 +88,8 @@ describe("MorePage", () => {
     expect(settingsHrefs).toEqual(["/settings"]);
     expect(screen.getByRole("link", { name: /^Settings/ }).getAttribute("href")).toBe("/settings");
 
-    const experts = screen.getByRole("region", { name: "For experts" });
-    const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const tools = screen.getByRole("region", { name: "Tools" });
+    const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).not.toContain("/automation");
     expect(hrefs).not.toContain("/backtest");
     expect(hrefs).not.toContain("/learn/statistics");
@@ -96,7 +97,7 @@ describe("MorePage", () => {
     expect(hrefs).toContain("/status");
   });
 
-  it("links expert open deals under For experts", () => {
+  it("links open deals under Tools", () => {
     render(
       <MemoryRouter>
         <MorePage />

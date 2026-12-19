@@ -28,8 +28,8 @@ export interface NavItem {
  * Default bottom menu:
  * Deals | Stats | Backtest | More.
  * Settings lives under More (always). Health (`/status`) stays routable for deep links/ops
- * but is not a bar tab — it appears under More → For experts.
- * Auto/Positions stay under More → For experts until live entry is allowed.
+ * but is not a bar tab — it appears under More → Tools.
+ * Auto/Positions stay under More → Tools until live entry is allowed.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
@@ -86,7 +86,9 @@ const SETTINGS_SECTION: MoreSection = {
 
 /**
  * Every page lives under the operator layout, so the bottom menu is on every screen.
- * More always starts with Settings, then Learn, then For experts.
+ * More always starts with Settings, then Learn, then Tools.
+ * "For experts" is reserved for collapsed advanced blocks inside Settings (and similar
+ * page-local disclosures) — do not reuse that label as a More section title.
  * Stats (`/learn/statistics`) is on the primary bar — do not duplicate it under Learn.
  * Do not add Style / Notifications / Hidden deals / Screener rows under More.
  * Product (`/learn/about`, titled About) stays routable for deep links and in-app links,
@@ -126,7 +128,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
     ],
   },
   {
-    title: "For experts",
+    title: "Tools",
     items: [
       {
         to: "/status",
@@ -163,7 +165,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
 ];
 
 /**
- * Live mode: omit Auto from For experts when Auto already sits on the primary bar.
+ * Live mode: omit Auto from Tools when Auto already sits on the primary bar.
  * Settings and Stats are never duplicated (Settings always More; Stats always bar).
  */
 export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[] {
@@ -171,7 +173,7 @@ export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[
     return MORE_SECTIONS;
   }
   return MORE_SECTIONS.map((section) =>
-    section.title === "For experts"
+    section.title === "Tools"
       ? {
           ...section,
           items: section.items.filter((item) => item.to !== "/automation"),

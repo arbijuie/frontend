@@ -1,5 +1,5 @@
 /**
- * Plain-English labels, one-line help text, and Basic vs For experts grouping
+ * Plain-English labels, one-line help text, and everyday vs advanced grouping
  * for every editable runbook field in Settings → Screener.
  *
  * Keys strictly match `RUNBOOK_CONFIG_FIELDS` from `src/core/runbook.py` so
@@ -97,7 +97,7 @@ export const FIELD_HELP: Record<string, string> = {
 
 /**
  * Everyday screener fields shown first in Settings. Everything else lives
- * under the collapsible "For experts" field groups.
+ * under the collapsible "More filters" groups inside Screener.
  */
 export const BASIC_FIELDS: readonly string[] = [
   "min_score_bps",

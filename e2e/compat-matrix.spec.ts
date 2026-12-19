@@ -156,15 +156,16 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     for (const label of ["Style", "Notifications", "Hidden deals"] as const) {
       await expect(settings.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     }
-    const experts = page.getByRole("region", { name: "For experts" });
-    await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
-    await expect(experts.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
-    await expect(experts.getByRole("link", { name: /^Stats|^Statistics|Results so far/i })).toHaveCount(
+    const tools = page.getByRole("region", { name: "Tools" });
+    await expect(tools.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
+    await expect(tools.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
+    await expect(tools.getByRole("link", { name: /^Stats|^Statistics|Results so far/i })).toHaveCount(
       0
     );
-    await expect(experts.getByRole("link", { name: /^Health/ })).toHaveAttribute("href", "/status");
-    await expect(experts.getByRole("link", { name: /Full config/ })).toHaveCount(0);
-    await expect(experts.getByRole("link", { name: /^Operations/ })).toHaveAttribute(
+    await expect(tools.getByRole("link", { name: /^Health/ })).toHaveAttribute("href", "/status");
+    await expect(tools.getByRole("link", { name: /Full config/ })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "For experts" })).toHaveCount(0);
+    await expect(tools.getByRole("link", { name: /^Operations/ })).toHaveAttribute(
       "href",
       "/operations"
     );

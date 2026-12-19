@@ -12,8 +12,8 @@ import {
 import { PRODUCT_MODES } from "../../lib/productModes";
 import TraderSettingsPage from "./TraderSettingsPage";
 
-vi.mock("../ConfigPage/ConfigPage", () => ({
-  ConfigSettingsPanel: () => <div data-testid="config-settings-panel" />,
+vi.mock("../SettingsScreenerPanel/SettingsScreenerPanel", () => ({
+  default: () => <div data-testid="settings-screener-panel" />,
 }));
 
 vi.mock("../../hooks/useConfig", () => ({
@@ -142,7 +142,7 @@ describe("TraderSettingsPage", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("region", { name: "Language" })).toBeNull();
-    expect(screen.getByTestId("config-settings-panel")).toBeTruthy();
+    expect(screen.getByTestId("settings-screener-panel")).toBeTruthy();
   });
 
   it("renders a working Telegram notification switch when the user can manage alerts", () => {

@@ -29,7 +29,7 @@ const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ["/statistics", "/learn/statistics"],
   ["/journal", "/learn/journal"],
   ["/onboarding", "/learn/onboarding"],
-  // Former Full config page — screener editors now live under Settings.
+  // Legacy /config SPA route — screener editors live under Settings.
   ["/config", "/settings"],
 ];
 
