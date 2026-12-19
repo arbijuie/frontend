@@ -287,20 +287,8 @@ export const SettingsScreenerPanel = () => {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileHint, setProfileHint] = useState<string | null>(null);
 
-  // When Style (or another client) updates the saved profile, drop unsaved field drafts
-  // so a later save cannot reintroduce overrides cleared by that update.
-  const savedProfileKey = mePreferences
-    ? `${mePreferences.selected_preset ?? "null"}:${JSON.stringify(mePreferences.runbook_overrides)}`
-    : "";
-
-  useEffect(() => {
-    if (!savedProfileKey) {
-      return;
-    }
-    setProfilePresetDraft(undefined);
-    setProfileDraftOverrides({});
-    setProfileError(null);
-  }, [savedProfileKey]);
+  // Unsaved profile drafts are cleared by remounting this panel (TraderSettingsPage
+  // bumps screenerResetKey after a successful Style apply) — avoid setState-in-effect.
 
   useEffect(() => {
     if (!previewOpen && restoreFocusRef.current && !updateConfig.isPending) {
