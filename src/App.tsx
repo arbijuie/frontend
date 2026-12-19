@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import OpportunitiesPage from "./pages/OpportunitiesPage/OpportunitiesPage";
 import PositionsPage from "./pages/PositionsPage/PositionsPage";
-import ConfigPage from "./pages/ConfigPage/ConfigPage";
 import StatusPage from "./pages/StatusPage/StatusPage";
 import BacktestPage from "./pages/BacktestPage/BacktestPage";
 import ExecutionPreflightPage from "./pages/ExecutionPreflightPage/ExecutionPreflightPage";
@@ -30,6 +29,8 @@ const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ["/statistics", "/learn/statistics"],
   ["/journal", "/learn/journal"],
   ["/onboarding", "/learn/onboarding"],
+  // Former Full config page — screener editors now live under Settings.
+  ["/config", "/settings"],
 ];
 
 function LegacyRedirect({ to }: { to: string }) {
@@ -49,7 +50,6 @@ export function AppShell() {
           <Route path="/" element={<OpportunitiesPage />} />
           <Route path="/positions" element={<PositionsPage />} />
           <Route path="/status" element={<StatusPage />} />
-          <Route path="/config" element={<ConfigPage />} />
           <Route path="/backtest" element={<BacktestPage />} />
           <Route path="/execution/preflight" element={<ExecutionPreflightPage />} />
           <Route path="/automation" element={<AutomationPage />} />

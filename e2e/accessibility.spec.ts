@@ -138,16 +138,17 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Config: editor with Basic and expanded For experts fields", async ({ page }) => {
-    await page.goto("/config");
-    await expect(page.getByRole("heading", { level: 1, name: "Full config" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Custom Runbook Fields" })).toBeVisible();
-    await page.getByText(/For experts: advanced settings/i).last().click();
+  test("Settings: screener editor with More filters expanded", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Screener" })).toBeVisible();
+    await page.getByText(/More filters/i).first().click();
     await expectNoSeriousViolations(page);
   });
 
-  test("Config: diff preview dialog is open", async ({ page }) => {
-    await page.goto("/config");
+  test("Settings: shared defaults diff preview dialog is open", async ({ page }) => {
+    await page.goto("/settings");
+    await page.getByText(/For experts: fees, venues, and shared defaults/i).click();
     await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
     await page.getByRole("button", { name: /preview changes/i }).click();
     await expect(page.getByRole("dialog", { name: /preview config changes/i })).toBeVisible();
@@ -258,7 +259,7 @@ test.describe("Accessibility baseline (backend unavailable)", () => {
   const PAGES = [
     { path: "/", name: "Deals" },
     { path: "/status", name: "Health" },
-    { path: "/config", name: "Full config" },
+    { path: "/settings", name: "Settings" },
     { path: "/backtest", name: "Backtest" },
   ];
 

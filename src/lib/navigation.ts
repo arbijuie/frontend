@@ -10,7 +10,6 @@ import {
   Play,
   Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Wrench,
   type LucideIcon,
   Rocket,
@@ -72,14 +71,14 @@ export interface MoreSection {
   items: readonly { to: string; label: string; description: string; icon: LucideIcon }[];
 }
 
-/** Personal Settings home — always under More (never a bottom-bar tab). */
+/** Settings home — always under More (never a bottom-bar tab). */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
   items: [
     {
       to: "/settings",
       label: "Settings",
-      description: "Personal preferences home (style, alerts, hidden deals, language).",
+      description: "Style, alerts, screener filters, and hidden deals.",
       icon: Settings,
     },
   ],
@@ -89,7 +88,7 @@ const SETTINGS_SECTION: MoreSection = {
  * Every page lives under the operator layout, so the bottom menu is on every screen.
  * More always starts with Settings, then Learn, then For experts.
  * Stats (`/learn/statistics`) is on the primary bar — do not duplicate it under Learn.
- * Do not add Style / Notifications / Hidden deals / Language rows under More.
+ * Do not add Style / Notifications / Hidden deals / Screener rows under More.
  * Product (`/learn/about`, titled About) stays routable for deep links and in-app links,
  * but is not a More row — modes are chosen in Settings, and capability explanation lives
  * in How it works. Journal (`/learn/journal`) stays off More until backtest capture is on.
@@ -134,12 +133,6 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
         label: "Health",
         description: "Runtime traffic light, exchange feeds, and recovery gates.",
         icon: Activity,
-      },
-      {
-        to: "/config",
-        label: "Full config",
-        description: "Shared runbook and runtime settings (not personal Settings).",
-        icon: SlidersHorizontal,
       },
       {
         to: "/automation",

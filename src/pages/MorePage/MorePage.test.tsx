@@ -20,22 +20,23 @@ describe("MorePage", () => {
     const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual([
       "/status",
-      "/config",
       "/automation",
       "/positions",
       "/execution/preflight",
       "/operations",
     ]);
-    expect(screen.getByRole("link", { name: /Full config/ }).getAttribute("href")).toBe("/config");
-    expect(screen.getByRole("link", { name: /Full config/ }).textContent).toMatch(
-      /Shared runbook and runtime settings/
+    expect(screen.queryByRole("link", { name: /Full config/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /^Settings/ }).textContent).toMatch(
+      /screener filters/
     );
     expect(screen.getByRole("link", { name: /^Operations/ }).getAttribute("href")).toBe(
       "/operations"
     );
     expect(screen.getByRole("link", { name: /^Health/ }).getAttribute("href")).toBe("/status");
     expect(screen.queryByRole("link", { name: /^Backtest/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Style|Notifications|Hidden deals|Language/ })).toBeNull();
+    for (const label of ["Style", "Notifications", "Hidden deals", "Language"] as const) {
+      expect(screen.queryByRole("link", { name: new RegExp(`^${label}$`) })).toBeNull();
+    }
     expect(screen.queryByRole("link", { name: /Results so far|Statistics|^Stats/i })).toBeNull();
 
     const learn = screen.getByRole("region", { name: "Learn" });
@@ -91,7 +92,7 @@ describe("MorePage", () => {
     expect(hrefs).not.toContain("/automation");
     expect(hrefs).not.toContain("/backtest");
     expect(hrefs).not.toContain("/learn/statistics");
-    expect(hrefs).toContain("/config");
+    expect(hrefs).not.toContain("/config");
     expect(hrefs).toContain("/status");
   });
 

@@ -65,7 +65,7 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
 - `More` (`/more`): Settings, Learn pages, and For experts tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings`.
-- `Settings` (`/settings`): Short trader settings (Style, Notifications, Hidden deals, Language) — always one More row (whole home), never a bottom-bar tab; do not list Style / Notifications / Hidden deals / Language as separate More rows.
+- `Settings` (`/settings`): Style, Notifications, Hidden deals, and Screener filters (personal overrides; shared defaults under a collapsed For experts block) — always one More row (whole home), never a bottom-bar tab; do not list Style / Notifications / Hidden deals / Screener as separate More rows.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → For experts (not a bottom-bar tab); deep links still work.
 
 Groups under More:
@@ -76,7 +76,7 @@ Groups under More:
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
   in-app links but are not More rows (modes are chosen in Settings; Daily history waits on
   backtest capture).
-- For experts: Health (`/status`), Full config (`/config`, shared runbook — distinct from personal Settings), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
+- For experts: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Full config was merged into Settings (legacy `/config` redirects there). Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
 including filter changes on Deals, and stay reachable with the keyboard when
@@ -118,18 +118,15 @@ Routes are in [src/App.tsx](../src/App.tsx):
   (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
   acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
   `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/settings` Settings: short trader settings (Style via `PATCH /me/preferences`, Notifications
-  status, and Language).
-- `/config` Full config (More > For experts): split between personal Deals profile overrides
-  ("My Deals Profile", applied
-  only to that user's feed; supports preset base + manual overrides) and
-  shared runtime/operator settings. Runtime-based personal profiles inherit the
-  latest shared runtime defaults after shared config saves. "Disable profile"
-  clears only personal preset/override fields and keeps tutorial progress flags.
-  "Trading styles" (product mode presets) are personal too: applying a style saves its preset as
-  the user's profile base through `PATCH /me/preferences` (clearing manual
-  overrides) and never calls `PATCH /config`; only "Custom Runbook Fields"
-  change the shared runtime settings.
+- `/settings` Settings: Style (preset via `PATCH /me/preferences`), Notifications, Hidden deals,
+  and Screener (personal deal-filter overrides grouped by purpose; advanced filters under
+  "More filters"). Shared defaults that affect every user, plus a read-only live fee/venue
+  snapshot, sit under a collapsed **For experts** block and use `PATCH /config` only for the
+  shared editor. Runtime-based personal profiles inherit the latest shared defaults after
+  shared saves. "Disable profile" clears only personal preset/override fields and keeps
+  tutorial progress flags. Applying a style clears manual overrides and never calls
+  `PATCH /config`.
+- `/config` redirects to `/settings` (legacy Full config address).
 - `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
   (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).
 - `/execution/preflight` Execution readiness (More > For experts).
@@ -176,8 +173,8 @@ Learn pages (under the same layout, so the bottom menu stays):
 Known limitation (deep links): the single-host nginx template routes `/status`,
 `/config`, `/positions`, `/opportunities`, `/automation`, `/backtest` and
 `/execution/preflight` to the API, so a full-page load or refresh of those
-operator routes returns API JSON instead of the SPA; in-app navigation is
-unaffected. Template:
+paths returns API JSON instead of the SPA. Prefer `/settings` for screener
+editors (in-app `/config` redirects there). Template:
 [nginx-arbitrage-single-host.conf](https://github.com/arbijuie/backend/blob/main/docs/operations/templates/nginx-arbitrage-single-host.conf).
 
 Navigation registry:

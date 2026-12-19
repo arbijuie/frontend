@@ -12,7 +12,6 @@ import { useConfig } from "../../hooks/useConfig";
 import { useUpdateConfig } from "../../hooks/useUpdateConfig";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import { useMePreferences } from "../../hooks/useMePreferences";
-import type { MePreferencesResponse } from "../../api/me-preferences";
 
 vi.mock("../../hooks/useConfig", () => ({
   useConfig: vi.fn(),
@@ -28,37 +27,6 @@ vi.mock("../../hooks/useMePreferences", () => ({
 
 vi.mock("../../hooks/useUpdateMePreferences", () => ({
   useUpdateMePreferences: vi.fn(),
-}));
-
-vi.mock("../../components/ProductModes/ProductModes", () => ({
-  default: ({
-    selectedPreset,
-    hasOverrides,
-    onApplyPreset,
-    applyingPresetKey,
-    disableAll,
-  }: {
-    selectedPreset: string | null;
-    hasOverrides: boolean;
-    onApplyPreset: (preset: { key: string; name: string; values: Record<string, number> }) => void;
-    applyingPresetKey: string | null;
-    disableAll: boolean;
-  }) => (
-    <div>
-      <span data-testid="modes-selected">{selectedPreset ?? "none"}</span>
-      <span data-testid="modes-overrides">{hasOverrides ? "overrides" : "no-overrides"}</span>
-      <span data-testid="modes-applying">{applyingPresetKey ?? "idle"}</span>
-      <button
-        type="button"
-        disabled={disableAll}
-        onClick={() =>
-          onApplyPreset({ key: "balanced", name: "Balanced", values: { min_score_bps: 8 } })
-        }
-      >
-        Apply Balanced mode
-      </button>
-    </div>
-  ),
 }));
 
 vi.mock("../../components/ConfigAccordion/ConfigAccordion", () => ({
@@ -290,7 +258,7 @@ describe("ConfigPage", () => {
     fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
       target: { value: "9" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
@@ -350,8 +318,8 @@ describe("ConfigPage", () => {
 
     renderConfigPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Use runtime defaults" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
@@ -473,7 +441,7 @@ describe("ConfigPage", () => {
     renderConfigPage();
 
     fireEvent.click(screen.getAllByRole("button", { name: "balanced" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
@@ -537,7 +505,7 @@ describe("ConfigPage", () => {
     expect(
       (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
     ).toBe("9");
-    fireEvent.click(screen.getByRole("button", { name: "Save personal profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith({
@@ -634,7 +602,7 @@ describe("ConfigPage", () => {
 
     renderConfigPage();
 
-    expect(screen.getByText("Profile status: invalid")).toBeTruthy();
+    expect(screen.getByText(/invalid · base live defaults/i)).toBeTruthy();
     expect(screen.getByText(/stored personal profile is invalid/i)).toBeTruthy();
     const disableButton = screen.getByRole("button", { name: "Disable profile" }) as HTMLButtonElement;
     expect(disableButton.disabled).toBe(false);
@@ -771,8 +739,9 @@ describe("ConfigPage", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText(/live config changed while you were editing/i)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /live screener settings changed while you were editing/i
+    );
   });
 
   it("resets the draft and clears the conflict banner on Reset", () => {
@@ -964,7 +933,7 @@ describe("ConfigPage", () => {
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
   });
 
-  it("calls refetch when Refresh Live is clicked", () => {
+  it("calls refetch when Refresh is clicked", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -976,7 +945,7 @@ describe("ConfigPage", () => {
 
     renderConfigPage();
 
-    fireEvent.click(screen.getByRole("button", { name: /refresh live/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^refresh$/i }));
 
     expect(refetch).toHaveBeenCalledTimes(1);
   });
@@ -1002,7 +971,7 @@ describe("ConfigPage", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /preview changes/i }));
   });
 
-  it("splits Basic fields from For experts and shows technical keys only under expert labels", () => {
+  it("splits deal-filter fields from More filters and shows technical keys only under expert labels", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig({
         runbook_config_fields: ["min_score_bps", "allow_unknown_margin_mode"],
@@ -1017,13 +986,13 @@ describe("ConfigPage", () => {
 
     renderConfigPage();
 
-    // Basic field has plain label and one-line help, no technical key clutter.
+    // Everyday field has plain label and one-line help, no technical key clutter.
     const scoreInput = screen.getByLabelText("Minimum expected profit (bps)");
     expect(scoreInput.getAttribute("aria-describedby")).toBeTruthy();
     expect(screen.queryByText("min_score_bps")).toBeNull();
 
-    // Expert field is tucked under "For experts" and shows technical key beneath plain label.
-    const expertSummary = screen.getByText(/for experts: advanced settings \(1\)/i);
+    // Expert field is tucked under More filters and shows technical key beneath plain label.
+    const expertSummary = screen.getByText(/more filters \(1\)/i);
     fireEvent.click(expertSummary);
     const checkbox = screen.getByRole("checkbox", { name: "Allow unknown margin mode" });
     expect(checkbox).toBeTruthy();
@@ -1051,171 +1020,5 @@ describe("ConfigPage", () => {
     expect(screen.getByRole("status").textContent).toBe("Draft reset to live config");
   });
 
-  describe("product modes (issue #714)", () => {
-    const preferences: MePreferencesResponse = {
-      selected_preset: null,
-      runbook_overrides: {},
-      effective_runbook_values: { min_score_bps: 5 },
-      runbook_config_fields: ["min_score_bps"],
-      runbook_presets: { balanced: { min_score_bps: 8 } },
-      tutorial: {
-        welcome_hint_dismissed: false,
-        welcome_completed: false,
-        onboarding_completed: false,
-      },
-      updated_at: null,
-    };
 
-    function renderWithProfile(
-      profile: Partial<MePreferencesResponse> = {},
-      mutateAsync = vi.fn()
-    ) {
-      const configMutateAsync = vi.fn();
-      mockedUseConfig.mockReturnValue({
-        data: makeConfig(),
-        error: null,
-        loading: false,
-        fetching: false,
-        refetch,
-      });
-      mockedUseUpdateConfig.mockReturnValue({
-        mutateAsync: configMutateAsync,
-        isPending: false,
-      } as never);
-      mockedUseMePreferences.mockReturnValue({
-        data: { ...preferences, ...profile },
-        error: null,
-        loading: false,
-        fetching: false,
-        refetch: vi.fn(),
-      });
-      mockedUseUpdateMePreferences.mockReturnValue({
-        mutateAsync,
-        mutate: vi.fn(),
-        isPending: false,
-      } as never);
-      renderConfigPage();
-      return { configMutateAsync };
-    }
-
-    it("titles the page Full config to distinguish it from short trader Settings", () => {
-      renderWithProfile();
-
-      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Full config");
-      expect(document.title).toBe("Full config · Arbijuie");
-      expect(screen.queryByRole("heading", { level: 1, name: "Config" })).toBeNull();
-    });
-
-    it("bridges personal style to Settings without removing expert mode apply", () => {
-      renderWithProfile();
-
-      expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
-        "/settings#style"
-      );
-      expect(screen.getByRole("heading", { level: 2, name: "Trading styles" })).toBeTruthy();
-    });
-
-    it("derives the active mode and the overrides flag from the personal profile", () => {
-      renderWithProfile({ selected_preset: "balanced", runbook_overrides: { min_score_bps: 9 } });
-
-      expect(screen.getByTestId("modes-selected").textContent).toBe("balanced");
-      expect(screen.getByTestId("modes-overrides").textContent).toBe("overrides");
-      expect(screen.getByText(/a mode is your personal choice/i)).toBeTruthy();
-    });
-
-    it("applies a mode to the personal profile and never to the shared config", async () => {
-      const mutateAsync = vi.fn().mockResolvedValue({
-        ...preferences,
-        selected_preset: "balanced",
-        effective_runbook_values: { min_score_bps: 8 },
-      });
-      const { configMutateAsync } = renderWithProfile({}, mutateAsync);
-
-      expect(screen.getByTestId("modes-selected").textContent).toBe("none");
-      fireEvent.click(screen.getByRole("button", { name: "Apply Balanced mode" }));
-
-      await waitFor(() => {
-        expect(mutateAsync).toHaveBeenCalledWith({ preset: "balanced", runbook_overrides: {} });
-      });
-      expect(configMutateAsync).not.toHaveBeenCalled();
-      await waitFor(() => {
-        expect(screen.getByRole("status").textContent).toBe(
-          "Balanced mode applied to your Deals profile (preset balanced)"
-        );
-      });
-      expect(screen.getByTestId("modes-applying").textContent).toBe("idle");
-    });
-
-    it("shows the error when applying a mode fails", async () => {
-      const mutateAsync = vi.fn().mockRejectedValue(new Error("preferences store unavailable"));
-      renderWithProfile({}, mutateAsync);
-
-      fireEvent.click(screen.getByRole("button", { name: "Apply Balanced mode" }));
-
-      await waitFor(() => {
-        expect(screen.getByRole("alert").textContent).toBe(
-          "Error: preferences store unavailable"
-        );
-      });
-      expect(screen.getByTestId("modes-applying").textContent).toBe("idle");
-      expect(screen.queryByText(/mode applied/i)).toBeNull();
-    });
-
-    it("explains that the modes wait for the personal profile to load", () => {
-      mockedUseConfig.mockReturnValue({
-        data: makeConfig(),
-        error: null,
-        loading: false,
-        fetching: false,
-        refetch,
-      });
-      mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
-      mockedUseMePreferences.mockReturnValue({
-        data: null,
-        error: null,
-        loading: true,
-        fetching: true,
-        refetch: vi.fn(),
-      });
-      mockedUseUpdateMePreferences.mockReturnValue({
-        mutateAsync: vi.fn(),
-        mutate: vi.fn(),
-        isPending: false,
-      } as never);
-
-      renderConfigPage();
-
-      expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
-      expect(screen.getByText(/loading your personal profile before the modes/i)).toBeTruthy();
-    });
-
-    it("explains that no mode can be applied when the personal profile failed to load", () => {
-      mockedUseConfig.mockReturnValue({
-        data: makeConfig(),
-        error: null,
-        loading: false,
-        fetching: false,
-        refetch,
-      });
-      mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
-      mockedUseMePreferences.mockReturnValue({
-        data: null,
-        error: "session expired",
-        loading: false,
-        fetching: false,
-        refetch: vi.fn(),
-      });
-      mockedUseUpdateMePreferences.mockReturnValue({
-        mutateAsync: vi.fn(),
-        mutate: vi.fn(),
-        isPending: false,
-      } as never);
-
-      renderConfigPage();
-
-      expect(screen.queryByRole("button", { name: "Apply Balanced mode" })).toBeNull();
-      expect(screen.getByText(/no mode can be applied right now/i)).toBeTruthy();
-      expect(screen.getByRole("alert").textContent).toBe("Error: session expired");
-    });
-  });
 });

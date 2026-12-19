@@ -12,6 +12,10 @@ import {
 import { PRODUCT_MODES } from "../../lib/productModes";
 import TraderSettingsPage from "./TraderSettingsPage";
 
+vi.mock("../ConfigPage/ConfigPage", () => ({
+  ConfigSettingsPanel: () => <div data-testid="config-settings-panel" />,
+}));
+
 vi.mock("../../hooks/useConfig", () => ({
   useConfig: vi.fn(),
 }));
@@ -129,7 +133,7 @@ describe("TraderSettingsPage", () => {
     });
   });
 
-  it("omits the notifications toggle when alerts are unavailable and keeps language as English", () => {
+  it("omits the notifications toggle when alerts are unavailable and drops unused Language", () => {
     renderPage();
 
     expect(screen.getByRole("region", { name: "Notifications" }).textContent).toContain(
@@ -137,10 +141,8 @@ describe("TraderSettingsPage", () => {
     );
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    const language = screen.getByRole("region", { name: "Language" });
-    expect(language.textContent).toContain("English");
-    expect(within(language).queryByRole("combobox")).toBeNull();
-    expect(within(language).queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Language" })).toBeNull();
+    expect(screen.getByTestId("config-settings-panel")).toBeTruthy();
   });
 
   it("renders a working Telegram notification switch when the user can manage alerts", () => {

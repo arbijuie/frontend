@@ -7,7 +7,6 @@ const PAGES = [
   { path: "/", name: "Deals" },
   { path: "/status", name: "Health" },
   { path: "/settings", name: "Settings" },
-  { path: "/config", name: "Full config" },
   { path: "/learn/glossary", name: "Glossary" },
   { path: "/backtest", name: "Backtest" },
   { path: "/positions", name: "Positions" },
@@ -188,10 +187,11 @@ test.describe("Keyboard-only navigation", () => {
     ).toHaveCount(1);
   });
 
-  test("Config: preview dialog takes focus, Escape closes it and focus returns", async ({
+  test("Settings shared defaults: preview dialog takes focus, Escape closes it and focus returns", async ({
     page,
   }) => {
-    await page.goto("/config");
+    await page.goto("/settings");
+    await page.getByText(/For experts: fees, venues, and shared defaults/i).click();
 
     await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
     const previewButton = page.getByRole("button", { name: /preview changes/i });

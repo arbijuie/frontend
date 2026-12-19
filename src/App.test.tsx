@@ -15,11 +15,6 @@ vi.mock("./pages/PositionsPage/PositionsPage", () => ({
 vi.mock("./pages/StatusPage/StatusPage", () => ({
   default: () => <h1>Status page mock</h1>,
 }));
-vi.mock("./pages/ConfigPage/ConfigPage", () => ({
-  default: () => {
-    throw new Error("config exploded");
-  },
-}));
 vi.mock("./pages/BacktestPage/BacktestPage", () => ({
   default: () => <h1>Backtest page mock</h1>,
 }));
@@ -28,6 +23,11 @@ vi.mock("./pages/ExecutionPreflightPage/ExecutionPreflightPage", () => ({
 }));
 vi.mock("./pages/AutomationPage/AutomationPage", () => ({
   default: () => <h1>Automation page mock</h1>,
+}));
+vi.mock("./pages/TraderSettingsPage/TraderSettingsPage", () => ({
+  default: () => {
+    throw new Error("settings exploded");
+  },
 }));
 
 function renderAt(path: string) {
@@ -69,10 +69,17 @@ describe("AppShell routing", () => {
     expect(screen.getByText('No section matches "/execution"')).toBeTruthy();
   });
 
+  it("redirects legacy /config to Settings", () => {
+    renderAt("/config");
+    // TraderSettingsPage is mocked to throw so the redirect still lands in the route boundary.
+    expect(screen.getByRole("alert").textContent).toContain("Error: settings exploded");
+    expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
+  });
+
   it("contains a page render error inside the route boundary", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    renderAt("/config");
-    expect(screen.getByRole("alert").textContent).toContain("Error: config exploded");
+    renderAt("/settings");
+    expect(screen.getByRole("alert").textContent).toContain("Error: settings exploded");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
     consoleError.mockRestore();
   });

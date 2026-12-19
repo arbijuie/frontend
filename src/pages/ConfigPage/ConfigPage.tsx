@@ -1,13 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import layoutStyles from "../../pages/OpportunitiesPage/OpportunitiesPage.module.scss";
+import layoutStyles from "../../styles/Page.module.scss";
 import pageStyles from "./ConfigPage.module.scss";
 import { useConfig } from "../../hooks/useConfig";
 import { useUpdateConfig } from "../../hooks/useUpdateConfig";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import { useMePreferences } from "../../hooks/useMePreferences";
-import ProductModes from "../../components/ProductModes/ProductModes";
-import { modeForPreset } from "../../lib/productModes";
 import ConfigAccordion from "../../components/ConfigAccordion/ConfigAccordion";
 import ConfigDiffPreview from "../../components/ConfigDiffPreview/ConfigDiffPreview";
 import {
@@ -22,7 +19,6 @@ import {
 } from "../../lib/configDraft";
 import type { ConfigResponse } from "../../api/types";
 import type { MePreferencesUpdateRequest, RunbookPreferenceValue } from "../../api/me-preferences";
-import { usePageTitle } from "../../hooks/usePageTitle";
 import { POLL_INTERVAL_MS } from "../../api/config";
 import {
   FIELD_LABELS,
@@ -135,7 +131,7 @@ const SplitFieldEditor = ({
     <>
       {basicFields.length > 0 && (
         <div className={pageStyles.fieldGroup}>
-          <div className={pageStyles.groupLabel}>Basic</div>
+          <div className={pageStyles.groupLabel}>Deal filters & sizing</div>
           <ConfigFieldGrid
             fields={basicFields}
             draft={draft}
@@ -149,7 +145,7 @@ const SplitFieldEditor = ({
       {expertGroups.length > 0 && (
         <details className={pageStyles.expertDetails}>
           <summary className={pageStyles.expertSummary}>
-            For experts: advanced settings ({expertCount})
+            More filters ({expertCount})
           </summary>
           <div className={pageStyles.expertContent}>
             {expertGroups.map((group) => (
@@ -254,8 +250,11 @@ function buildProfileOverridePayload(
   return { overrides, invalidFields };
 }
 
-const ConfigPage = () => {
-  usePageTitle("Full config");
+/**
+ * Screener / runbook editors embedded in Settings. Personal style, notifications,
+ * hidden deals, and language stay on TraderSettingsPage above this panel.
+ */
+export const ConfigSettingsPanel = () => {
   const baseId = useId();
 
   const [draftOverrides, setDraftOverrides] = useState<Partial<Draft>>({});
@@ -264,7 +263,6 @@ const ConfigPage = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
-  const [applyingPresetKey, setApplyingPresetKey] = useState<string | null>(null);
   const previewButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(false);
 
@@ -567,9 +565,7 @@ const ConfigPage = () => {
   };
 
   return (
-    <div className={layoutStyles.page}>
-      <h1 className={layoutStyles.title}>Full config</h1>
-
+    <div className={pageStyles.panel}>
       {error && (
         <div className={layoutStyles.errorBox} role="alert">
           Error: {error}
@@ -590,8 +586,10 @@ const ConfigPage = () => {
           Error: {profileError}
         </div>
       )}
-      {loading && !data && <div role="status">Loading config...</div>}
-      {mePreferencesLoading && !mePreferences && <div role="status">Loading personal profile...</div>}
+      {loading && !data && <div role="status">Loading screener settings…</div>}
+      {mePreferencesLoading && !mePreferences && (
+        <div role="status">Loading personal profile…</div>
+      )}
       {hint && (
         <div className={layoutStyles.hint} role="status">
           {hint}
@@ -605,238 +603,212 @@ const ConfigPage = () => {
 
       {conflicts.length > 0 && (
         <div className={pageStyles.conflictBanner} role="alert">
-          <strong>Live config changed while you were editing:</strong>{" "}
+          <strong>Live screener settings changed while you were editing:</strong>{" "}
           {conflicts.map((f) => FIELD_LABELS[f] ?? f).join(", ")}.{" "}
           <button type="button" className={pageStyles.conflictButton} onClick={onResetDraft}>
-            Reload draft from live config
+            Reload draft from live settings
           </button>
         </div>
       )}
 
       {data && (
         <>
-          <h2 className={layoutStyles.sectionTitle}>My Deals Profile</h2>
-          <p className={pageStyles.editorIntro}>
-            These values personalize only your Deals feed. They do not change shared runtime
-            settings or other users.
-          </p>
-          <div className={pageStyles.revertRow}>
-            <span className={pageStyles.revertLabel}>
-              Profile status: {profileStatusLabel}
-            </span>
-            <span className={pageStyles.revertLabel}>
-              Base: {selectedProfilePreset ? `preset "${selectedProfilePreset}"` : "live runtime"}
-            </span>
-            {mePreferencesFetching && <span className={pageStyles.revertLabel}>Refreshing...</span>}
-          </div>
-          {profileInvalid && (
-            <div className={layoutStyles.errorBox} role="alert">
-              Stored personal profile is invalid. Disable profile to clear the stored record, then
-              save a fresh profile.
+          <section id="screener" aria-labelledby="settings-screener">
+            <h2 id="settings-screener" className={layoutStyles.sectionTitle}>
+              Screener
+            </h2>
+            <p className={pageStyles.editorIntro}>
+              Filters for your Deals feed only. Style above sets the preset base; change fields
+              here for personal overrides.
+            </p>
+            <div className={pageStyles.revertRow}>
+              <span className={pageStyles.revertLabel}>
+                {profileStatusLabel}
+                {selectedProfilePreset
+                  ? ` · base ${selectedProfilePreset}`
+                  : " · base live defaults"}
+              </span>
+              {mePreferencesFetching && (
+                <span className={pageStyles.revertLabel}>Refreshing…</span>
+              )}
             </div>
-          )}
+            {profileInvalid && (
+              <div className={layoutStyles.errorBox} role="alert">
+                Stored personal profile is invalid. Disable profile to clear it, then save again.
+              </div>
+            )}
 
-          {profileDraft && (
-            <div className={pageStyles.editorCard}>
-              <SplitFieldEditor
-                editableFields={profileEditableFields}
-                draft={profileDraft}
-                idPrefix={`${baseId}-profile`}
-                onChange={setProfileFieldOverride}
-              />
+            {profileDraft && (
+              <div className={pageStyles.editorCard}>
+                <SplitFieldEditor
+                  editableFields={profileEditableFields}
+                  draft={profileDraft}
+                  idPrefix={`${baseId}-profile`}
+                  onChange={setProfileFieldOverride}
+                />
 
-              {profilePresetKeys.length > 0 && (
-                <div className={pageStyles.revertRow}>
-                  <span className={pageStyles.revertLabel}>Load from preset:</span>
-                  {profilePresetKeys.map((key) => (
+                {profilePresetKeys.length > 0 && (
+                  <div className={pageStyles.revertRow}>
+                    <span className={pageStyles.revertLabel}>Load from preset:</span>
+                    {profilePresetKeys.map((key) => (
+                      <button
+                        key={`profile-preset-${key}`}
+                        type="button"
+                        className={pageStyles.buttonSecondary}
+                        onClick={() => onLoadProfilePreset(key)}
+                        disabled={profileSubmitting}
+                      >
+                        {key}
+                      </button>
+                    ))}
                     <button
-                      key={`profile-preset-${key}`}
                       type="button"
                       className={pageStyles.buttonSecondary}
-                      onClick={() => onLoadProfilePreset(key)}
+                      onClick={onUseRuntimeBase}
                       disabled={profileSubmitting}
                     >
-                      {key}
+                      Use live defaults
                     </button>
-                  ))}
+                  </div>
+                )}
+
+                <div className={pageStyles.actions}>
                   <button
                     type="button"
                     className={pageStyles.buttonSecondary}
-                    onClick={onUseRuntimeBase}
+                    onClick={onResetProfileDraft}
                     disabled={profileSubmitting}
                   >
-                    Use runtime defaults
+                    Reset draft
+                  </button>
+                  <button
+                    type="button"
+                    className={pageStyles.buttonPrimary}
+                    onClick={() => void onSaveProfile()}
+                    disabled={profileSubmitting || !profileHasDraft}
+                  >
+                    Save screener
+                  </button>
+                  <button
+                    type="button"
+                    className={pageStyles.buttonSecondary}
+                    onClick={() => void onDisableProfile()}
+                    disabled={profileSubmitting || (!profileActive && !profileInvalid)}
+                  >
+                    Disable profile
                   </button>
                 </div>
-              )}
-
-              <div className={pageStyles.actions}>
-                <button
-                  type="button"
-                  className={pageStyles.buttonSecondary}
-                  onClick={onResetProfileDraft}
-                  disabled={profileSubmitting}
-                >
-                  Reset draft
-                </button>
-                <button
-                  type="button"
-                  className={pageStyles.buttonPrimary}
-                  onClick={() => void onSaveProfile()}
-                  disabled={profileSubmitting || !profileHasDraft}
-                >
-                  Save personal profile
-                </button>
-                <button
-                  type="button"
-                  className={pageStyles.buttonSecondary}
-                  onClick={() => void onDisableProfile()}
-                  disabled={profileSubmitting || (!profileActive && !profileInvalid)}
-                >
-                  Disable profile
-                </button>
               </div>
+            )}
+          </section>
+
+          <details id="settings-experts" className={pageStyles.expertDetails}>
+            <summary className={pageStyles.expertSummary}>
+              For experts: fees, venues, and shared defaults
+            </summary>
+            <div className={pageStyles.expertContent}>
+              <section id="live-snapshot" aria-labelledby="settings-live-snapshot">
+                <h3 id="settings-live-snapshot" className={pageStyles.groupLabel}>
+                  Live snapshot
+                </h3>
+                <p className={pageStyles.editorIntro}>
+                  Read-only view of fees, venues, and runtime knobs currently in effect.
+                </p>
+                <ConfigAccordion config={data} />
+              </section>
+
+              <section id="shared-screener" aria-labelledby="settings-shared-screener">
+                <h3 id="settings-shared-screener" className={pageStyles.groupLabel}>
+                  Shared defaults (everyone)
+                </h3>
+                <p className={pageStyles.editorIntro}>
+                  Changes apply to every user. Preview before saving. Uncheck persist to apply
+                  for this session only.
+                </p>
+                {draft && (
+                  <div className={pageStyles.editorCard}>
+                    <SplitFieldEditor
+                      editableFields={editableFields}
+                      draft={draft}
+                      idPrefix={baseId}
+                      onChange={setFieldOverride}
+                    />
+
+                    <div className={pageStyles.persistToggle}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={persist}
+                          onChange={(e) => setPersist(e.target.checked)}
+                        />{" "}
+                        Save permanently to .env (uncheck for this session only)
+                      </label>
+                    </div>
+
+                    {presetKeys.length > 0 && (
+                      <div className={pageStyles.revertRow}>
+                        <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
+                        {presetKeys.map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            className={pageStyles.buttonSecondary}
+                            onClick={() => onRevertToPreset(key)}
+                            disabled={updateConfig.isPending}
+                          >
+                            {key}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className={pageStyles.actions}>
+                      <button
+                        type="button"
+                        className={pageStyles.buttonSecondary}
+                        onClick={onResetDraft}
+                        disabled={updateConfig.isPending}
+                      >
+                        Reset
+                      </button>
+                      <button
+                        ref={previewButtonRef}
+                        type="button"
+                        className={pageStyles.buttonPrimary}
+                        onClick={onOpenPreview}
+                        disabled={updateConfig.isPending}
+                      >
+                        Preview changes ({diffRows.length})
+                      </button>
+                      <button
+                        type="button"
+                        className={pageStyles.buttonSecondary}
+                        onClick={() => void refetch()}
+                        disabled={fetching || updateConfig.isPending}
+                      >
+                        Refresh
+                      </button>
+                    </div>
+
+                    {previewOpen && (
+                      <ConfigDiffPreview
+                        rows={diffRows}
+                        persist={persist}
+                        fieldLabels={FIELD_LABELS}
+                        onConfirm={() => void onConfirmSave()}
+                        onCancel={closePreview}
+                        submitting={updateConfig.isPending}
+                      />
+                    )}
+                  </div>
+                )}
+              </section>
             </div>
-          )}
-
-          <h2 className={layoutStyles.sectionTitle}>Live Configuration</h2>
-          <ConfigAccordion config={data} />
-
-          <h2 className={layoutStyles.sectionTitle}>Trading styles</h2>
-          <p className={pageStyles.editorIntro}>
-            A mode is your personal choice: it becomes the preset base of your Deals profile and
-            clears your manual overrides. It does not change the shared runtime settings or other
-            users. Traders can also pick style in{" "}
-            <Link className={pageStyles.settingsBridge} to="/settings#style">
-              Settings
-            </Link>
-            ; this page stays the shared runbook and expert personal-overrides surface.
-          </p>
-          {mePreferences ? (
-            <ProductModes
-              config={data}
-              selectedPreset={mePreferences.selected_preset}
-              hasOverrides={Object.keys(mePreferences.runbook_overrides).length > 0}
-              onApplyPreset={(preset) => {
-                setProfileError(null);
-                setProfileHint(null);
-                setApplyingPresetKey(preset.key);
-                void (async () => {
-                  try {
-                    await updateMePreferences.mutateAsync({
-                      preset: preset.key,
-                      runbook_overrides: {},
-                    });
-                    setProfilePresetDraft(undefined);
-                    setProfileDraftOverrides({});
-                    setProfileHint(
-                      `${modeForPreset(preset.key)?.label ?? preset.name} mode applied to your Deals profile (preset ${preset.key})`
-                    );
-                  } catch (e) {
-                    setProfileError(e instanceof Error ? e.message : "Failed to apply mode");
-                  } finally {
-                    setApplyingPresetKey(null);
-                  }
-                })();
-              }}
-              applyingPresetKey={applyingPresetKey}
-              disableAll={profileSubmitting}
-            />
-          ) : (
-            <p className={pageStyles.editorIntro}>
-              {mePreferencesLoading
-                ? "Loading your personal profile before the modes can be applied..."
-                : "Your personal profile could not be loaded, so no mode can be applied right now."}
-            </p>
-          )}
-
-          <h2 className={layoutStyles.sectionTitle}>Custom Runbook Fields</h2>
-          <p className={pageStyles.editorIntro}>
-            These edits apply to every user. Edit values below, then preview the exact changes
-            before saving. Uncheck "Persist" to apply changes for this session only, without
-            writing to <code>.env</code>.
-          </p>
-          {draft && (
-            <div className={pageStyles.editorCard}>
-              <SplitFieldEditor
-                editableFields={editableFields}
-                draft={draft}
-                idPrefix={baseId}
-                onChange={setFieldOverride}
-              />
-
-              <div className={pageStyles.persistToggle}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={persist}
-                    onChange={(e) => setPersist(e.target.checked)}
-                  />{" "}
-                  Save permanently to .env (uncheck for this session only)
-                </label>
-              </div>
-
-              {presetKeys.length > 0 && (
-                <div className={pageStyles.revertRow}>
-                  <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
-                  {presetKeys.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className={pageStyles.buttonSecondary}
-                      onClick={() => onRevertToPreset(key)}
-                      disabled={updateConfig.isPending}
-                    >
-                      {key}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className={pageStyles.actions}>
-                <button
-                  type="button"
-                  className={pageStyles.buttonSecondary}
-                  onClick={onResetDraft}
-                  disabled={updateConfig.isPending}
-                >
-                  Reset
-                </button>
-                <button
-                  ref={previewButtonRef}
-                  type="button"
-                  className={pageStyles.buttonPrimary}
-                  onClick={onOpenPreview}
-                  disabled={updateConfig.isPending}
-                >
-                  Preview changes ({diffRows.length})
-                </button>
-                <button
-                  type="button"
-                  className={pageStyles.buttonSecondary}
-                  onClick={() => void refetch()}
-                  disabled={fetching || updateConfig.isPending}
-                >
-                  Refresh Live
-                </button>
-              </div>
-
-              {previewOpen && (
-                <ConfigDiffPreview
-                  rows={diffRows}
-                  persist={persist}
-                  fieldLabels={FIELD_LABELS}
-                  onConfirm={() => void onConfirmSave()}
-                  onCancel={closePreview}
-                  submitting={updateConfig.isPending}
-                />
-              )}
-            </div>
-          )}
+          </details>
         </>
       )}
     </div>
   );
 };
 
-export default ConfigPage;
+export default ConfigSettingsPanel;

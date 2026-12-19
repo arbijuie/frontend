@@ -16,11 +16,12 @@ import { buildPresets, type Preset } from "../../lib/presets";
 import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
+import { ConfigSettingsPanel } from "../ConfigPage/ConfigPage";
 
 /**
- * Short trader settings (style, notifications, hidden deals, language). Style applies a product
- * mode to the personal profile the same way Product Modes does: the preset key is unchanged
- * and manual runbook overrides are cleared. It does not edit the shared runbook.
+ * Unified Settings: style, notifications, hidden deals, and screener thresholds.
+ * Style applies a product mode to the personal profile (clears manual overrides).
+ * Shared defaults and the live fee/venue snapshot sit under a collapsed For experts block.
  */
 const TraderSettingsPage = () => {
   usePageTitle("Settings");
@@ -113,7 +114,7 @@ const TraderSettingsPage = () => {
     <div className={pageStyles.page}>
       <PageHeader
         title="Settings"
-        subtitle="Style, notifications, hidden deals, and language for your account."
+        subtitle="Style, alerts, screener filters, and hidden deals."
       />
       {applyError && (
         <div className={pageStyles.errorBox} role="alert">
@@ -126,8 +127,8 @@ const TraderSettingsPage = () => {
           Style
         </h2>
         <p className={styles.note}>
-          A style is your personal choice. It becomes the preset base of your Deals profile and
-          clears manual overrides. It does not change shared runtime settings.
+          Sets the preset base for your screener. Applying a style clears personal field
+          overrides and does not change shared defaults for other users.
         </p>
         {config.loading || mePreferences.loading ? (
           <p className={styles.note}>Loading your style…</p>
@@ -264,12 +265,7 @@ const TraderSettingsPage = () => {
         )}
       </section>
 
-      <section id="language" aria-labelledby="settings-language">
-        <h2 id="settings-language" className={pageStyles.sectionTitle}>
-          Language
-        </h2>
-        <p className={styles.note}>English</p>
-      </section>
+      <ConfigSettingsPanel />
     </div>
   );
 };
