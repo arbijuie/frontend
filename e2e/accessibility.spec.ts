@@ -138,18 +138,19 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Settings: screener editor with More filters expanded", async ({ page }) => {
-    await page.goto("/settings");
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Screener" })).toBeVisible();
+  test("Settings: deal readiness editor with More filters expanded", async ({ page }) => {
+    await page.goto("/settings/deal-readiness");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Deal readiness filters" })
+    ).toBeVisible();
     await page.getByText(/More filters/i).first().click();
     await expectNoSeriousViolations(page);
   });
 
   test("Settings: shared defaults diff preview dialog is open", async ({ page }) => {
-    await page.goto("/settings");
-    await page.getByText(/For experts: fees, venues, and shared defaults/i).click();
-    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
+    await page.goto("/settings/shared-defaults");
+    await expect(page.getByRole("heading", { level: 1, name: "Shared defaults" })).toBeVisible();
+    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).first().fill("9");
     await page.getByRole("button", { name: /preview changes/i }).click();
     await expect(page.getByRole("dialog", { name: /preview config changes/i })).toBeVisible();
     await expectNoSeriousViolations(page);
@@ -216,7 +217,8 @@ test.describe("Accessibility baseline (trader screens)", () => {
   });
 
   const TRADER_PAGES = [
-    { path: "/settings", name: "Trader settings" },
+    { path: "/settings/display-alerts", name: "Display & alerts" },
+    { path: "/settings/shared-defaults", name: "Shared defaults" },
     { path: "/learn/glossary", name: "Glossary" },
     { path: "/positions", name: "Positions" },
     { path: "/more", name: "More" },
@@ -259,7 +261,8 @@ test.describe("Accessibility baseline (backend unavailable)", () => {
   const PAGES = [
     { path: "/", name: "Deals" },
     { path: "/status", name: "Health" },
-    { path: "/settings", name: "Settings" },
+    // Shared defaults surfaces a config fetch alert; Display & alerts degrades to a note.
+    { path: "/settings/shared-defaults", name: "Shared defaults" },
     { path: "/backtest", name: "Backtest" },
   ];
 

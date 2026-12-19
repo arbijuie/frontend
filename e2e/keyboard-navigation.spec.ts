@@ -6,7 +6,7 @@ import { openTradeButton, primaryNav, primaryNavLink } from "./fixtures/selector
 const PAGES = [
   { path: "/", name: "Deals" },
   { path: "/status", name: "Health" },
-  { path: "/settings", name: "Settings" },
+  { path: "/settings/display-alerts", name: "Display & alerts" },
   { path: "/learn/glossary", name: "Glossary" },
   { path: "/backtest", name: "Backtest" },
   { path: "/positions", name: "Positions" },
@@ -190,10 +190,9 @@ test.describe("Keyboard-only navigation", () => {
   test("Settings shared defaults: preview dialog takes focus, Escape closes it and focus returns", async ({
     page,
   }) => {
-    await page.goto("/settings");
-    await page.getByText(/For experts: fees, venues, and shared defaults/i).click();
+    await page.goto("/settings/shared-defaults");
 
-    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).last().fill("9");
+    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).first().fill("9");
     const previewButton = page.getByRole("button", { name: /preview changes/i });
     await previewButton.focus();
     await page.keyboard.press("Enter");

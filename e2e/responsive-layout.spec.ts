@@ -30,11 +30,11 @@ const PAGES: PageCase[] = [
     },
   },
   {
-    path: "/settings",
-    heading: "Settings",
+    path: "/settings/display-alerts",
+    heading: "Display & alerts",
     ready: async (page) => {
       await expect(page.getByRole("heading", { name: "Style" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Screener" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Notifications" })).toBeVisible();
     },
   },
   {

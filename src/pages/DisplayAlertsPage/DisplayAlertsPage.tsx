@@ -176,7 +176,10 @@ const DisplayAlertsPage = () => {
                   action={{
                     isActive: preferences?.selected_preset === preset.key,
                     isApplying: applyingPresetKey === preset.key,
-                    isDisabled: applyingPresetKey !== null,
+                    // Guard style apply while any preference write is in flight (style or
+                    // unhide/overrides) so concurrent PATCHes cannot race.
+                    isDisabled:
+                      applyingPresetKey !== null || updateMePreferences.isPending,
                     onApply: () => applyPreset(preset),
                   }}
                 />

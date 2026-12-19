@@ -232,4 +232,30 @@ describe("DisplayAlertsPage", () => {
       screen.getByText(/until your profile and the runtime settings load/)
     ).toBeTruthy();
   });
+
+  it("disables style Apply while any preference write is pending", () => {
+    mockedUseMePreferences.mockReturnValue({
+      data: {
+        selected_preset: "balanced",
+        runbook_overrides: {},
+        hidden_deals: ["AERO:hyperliquid:lighter"],
+      } as never,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+    mockedUseUpdateMePreferences.mockReturnValue({
+      mutateAsync,
+      isPending: true,
+    } as never);
+
+    renderPage();
+
+    const discovery = PRODUCT_MODES.find((mode) => mode.preset === "exploratory");
+    const apply = screen.getByRole("button", {
+      name: `Apply ${discovery?.label} mode`,
+    }) as HTMLButtonElement;
+    expect(apply.disabled).toBe(true);
+  });
 });
