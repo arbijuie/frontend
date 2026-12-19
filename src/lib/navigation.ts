@@ -6,6 +6,7 @@ import {
   Bot,
   Filter,
   FlaskConical,
+  Gauge,
   LineChart,
   List,
   MoreHorizontal,
@@ -39,6 +40,9 @@ export const SIZING_CAPITAL_PATH = "/settings/sizing-capital";
 
 /** Risk & safety (group 4). */
 export const RISK_SAFETY_PATH = "/settings/risk-safety";
+
+/** Strategy tuning (group 5). */
+export const STRATEGY_TUNING_PATH = "/settings/strategy-tuning";
 
 /**
  * Hashes that used to live on `/settings` and now redirect to Display & alerts.
@@ -99,7 +103,7 @@ export interface MoreSection {
 
 /**
  * Settings → More split (in progress).
- * Groups 1–4 have their own rows. Groups 5–7 temporarily stay on Screener (`/settings`).
+ * Groups 1–5 have their own rows. Groups 6–7 temporarily stay on Screener (`/settings`).
  */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
@@ -129,10 +133,15 @@ const SETTINGS_SECTION: MoreSection = {
       icon: Shield,
     },
     {
+      to: STRATEGY_TUNING_PATH,
+      label: "Strategy tuning",
+      description: "Basis-convergence and cash-and-carry scoring knobs.",
+      icon: Gauge,
+    },
+    {
       to: "/settings",
       label: "Screener",
-      description:
-        "Temporary home for strategy, fees, and shared defaults (groups 5–7).",
+      description: "Temporary home for fees, venues, and shared defaults (groups 6–7).",
       icon: SlidersHorizontal,
     },
   ],

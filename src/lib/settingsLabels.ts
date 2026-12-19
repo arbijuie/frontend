@@ -148,6 +148,7 @@ export const SPLIT_PERSONAL_FIELDS: readonly string[] = [
   ...DEAL_READINESS_FIELDS,
   ...SIZING_CAPITAL_FIELDS,
   ...RISK_SAFETY_FIELDS,
+  ...STRATEGY_TUNING_FIELDS,
 ];
 
 /**

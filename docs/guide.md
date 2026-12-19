@@ -69,12 +69,13 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Deal readiness filters` (`/settings/deal-readiness`): Personal score / volume / OI / persistence / feed-age / APR floors — More → Settings.
 - `Sizing & capital` (`/settings/sizing-capital`): Deal size, budget share, volume share, slippage, and hold time — More → Settings.
 - `Risk & safety` (`/settings/risk-safety`): Margin mode, ADL, correlation caps, and re-entry cooldown — More → Settings.
-- `Screener` (`/settings`): Temporary home for remaining settings groups 5–7 (strategy, fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
+- `Strategy tuning` (`/settings/strategy-tuning`): Basis-convergence and cash-and-carry scoring knobs — More → Settings.
+- `Screener` (`/settings`): Temporary home for remaining settings groups 6–7 (fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
 Groups under More:
 
-- Settings: Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Sizing & capital → `/settings/sizing-capital`; Risk & safety → `/settings/risk-safety`; Screener (temporary) → `/settings`.
+- Settings: Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Sizing & capital → `/settings/sizing-capital`; Risk & safety → `/settings/risk-safety`; Strategy tuning → `/settings/strategy-tuning`; Screener (temporary) → `/settings`.
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
@@ -131,9 +132,10 @@ Routes are in [src/App.tsx](../src/App.tsx):
   entry slippage, and expected hold time.
 - `/settings/risk-safety` Risk & safety: isolated margin, unknown margin mode, ADL level,
   correlation threshold/cap, and anti-churn cooldown/multiplier.
-- `/settings` Screener (temporary): remaining personal fields (strategy) under
-  "More filters" as needed. Shared defaults that affect every user, plus a read-only live
-  fee/venue snapshot, sit under a collapsed **For experts** block and use `PATCH /config`
+- `/settings/strategy-tuning` Strategy tuning: basis-convergence and cash-and-carry scoring
+  fields (weights, entry/exit gaps, hold multipliers, borrow/lend rates).
+- `/settings` Screener (temporary): shared defaults that affect every user, plus a read-only
+  live fee/venue snapshot, sit under a collapsed **For experts** block and use `PATCH /config`
   only for the shared editor. Runtime-based personal profiles inherit the latest shared
   defaults after shared saves. "Disable profile" clears only personal preset/override fields
   and keeps tutorial progress flags.
