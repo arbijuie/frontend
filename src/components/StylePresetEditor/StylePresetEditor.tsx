@@ -17,9 +17,9 @@ import {
   PRODUCT_MODES,
   fieldHelp,
   fieldLabel,
-  meaningGroupsForFields,
+  meaningGroupsForStyleFields,
   modeForPreset,
-  ungroupedEditableFields,
+  ungroupedStyleFields,
 } from "../../lib/settingsModel";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./StylePresetEditor.module.scss";
@@ -105,10 +105,11 @@ const FieldGrid = ({ fields, draft, idPrefix, onChange }: FieldGridProps) => (
 );
 
 /**
- * Layer 1–3 personal Style home:
- * 1) Pick a trading-style preset (single entry).
- * 2) Meaning-based groups (deal readiness, sizing, risk, strategy).
+ * Style personal home:
+ * 1) Pick a trading-style preset (same Careful / Balanced / Bold / Discovery as Deals).
+ * 2) Meaning-based groups for fields Style still owns (Deals layer-1 knobs hidden).
  * 3) Editable individual fields inside those groups.
+ * Save still writes the full personal field set so hidden Deals overrides persist.
  * Shared defaults remains the only operator screen with the full shared number set.
  */
 const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
@@ -150,12 +151,13 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
     [baseValues, editableFields, fieldOverrides]
   );
 
+  // Deals owns layer-1 knobs (score/hold/order/slip/max diff APR); hide them here.
   const meaningGroups = useMemo(
-    () => meaningGroupsForFields(editableFields),
+    () => meaningGroupsForStyleFields(editableFields),
     [editableFields]
   );
   const otherFields = useMemo(
-    () => ungroupedEditableFields(editableFields),
+    () => ungroupedStyleFields(editableFields),
     [editableFields]
   );
 
@@ -281,9 +283,9 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
   return (
     <div>
       <p className={styles.note}>
-        Choose a style to load its full number set below. Groups are meaning-based; open a group to
-        tweak individual fields, then save. This sets your Deals feed only — not shared defaults for
-        everyone.
+        Choose a style, then open a group to tweak fields Settings owns. Score, hold, order, slip,
+        and max diff APR are edited on Deals → For experts. This sets your Deals feed only — not
+        shared defaults for everyone.
       </p>
 
       {error && (

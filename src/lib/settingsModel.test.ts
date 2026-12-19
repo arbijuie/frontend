@@ -4,7 +4,9 @@ import {
   SPLIT_PERSONAL_FIELDS,
   PRODUCT_MODES,
   meaningGroupsForFields,
+  meaningGroupsForStyleFields,
   ungroupedEditableFields,
+  ungroupedStyleFields,
 } from "./settingsModel";
 
 describe("settingsModel", () => {
@@ -29,5 +31,18 @@ describe("settingsModel", () => {
     expect(groups.map((group) => group.id)).toEqual(["deal-readiness", "sizing-capital"]);
     expect(groups[0]?.fields).toEqual(["min_score_bps"]);
     expect(ungroupedEditableFields(editable)).toEqual(["some_future_field"]);
+  });
+
+  it("hides Deals layer-1 knobs from Style meaning groups", () => {
+    const editable = [
+      "min_score_bps",
+      "min_volume_24h",
+      "default_order_size_usd",
+      "some_future_field",
+    ];
+    const groups = meaningGroupsForStyleFields(editable);
+    expect(groups.map((group) => group.id)).toEqual(["deal-readiness"]);
+    expect(groups[0]?.fields).toEqual(["min_volume_24h"]);
+    expect(ungroupedStyleFields(editable)).toEqual(["some_future_field"]);
   });
 });

@@ -17,7 +17,8 @@ import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 /**
  * Display & alerts (More → Settings group 1): Style, Notifications, Hidden deals.
- * Style is the single Settings home for trading-style presets and their editable values.
+ * Style picks the same presets as Deals and edits remaining personal fields.
+ * Score, hold, order, slip, and max diff APR are edited on Deals → For experts.
  */
 const DisplayAlertsPage = () => {
   usePageTitle("Display & alerts");

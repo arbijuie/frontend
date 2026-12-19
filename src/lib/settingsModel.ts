@@ -1,9 +1,10 @@
 /**
  * Three-layer Settings UI source (ARB-28 / ARB-30).
  *
- * Layer 1 — Presets: Careful / Balanced / Bold / Discovery (`PRODUCT_MODES`).
- * Layer 2 — Meaning groups (`SETTINGS_MEANING_GROUPS`).
- * Layer 3 — Individual fields (labels/help in `settingsLabels`).
+ * Layer 1 — Deals expert knobs (`DEALS_LAYER1_FIELDS`): score / hold / order /
+ *   slip / max diff APR, plus the same style presets.
+ * Layer 2 — Style meaning groups (`SETTINGS_MEANING_GROUPS` minus layer 1).
+ * Layer 3 — Shared defaults: full operator set via `PATCH /config`.
  *
  * Personal preference draft + PATCH helpers live in `./runbookPreferences`
  * (`PATCH /me/preferences` only). Shared defaults (operator) stays on
@@ -44,9 +45,12 @@ import {
   hasInvalidDraftValues,
   isRunbookPreferenceValue,
   presetValuesForSelection,
+  DEALS_LAYER1_FIELDS,
+  isDealsLayer1Field,
+  withoutDealsLayer1Fields,
 } from "./runbookPreferences";
 
-/** Meaning-based middle layer (Style and Deals knobs share these groups). */
+/** Meaning-based middle layer. Style UI drops Deals layer-1 knobs. */
 export interface SettingsMeaningGroup {
   id: "deal-readiness" | "sizing-capital" | "risk-safety" | "strategy-tuning";
   title: string;
@@ -75,10 +79,22 @@ export function meaningGroupsForFields(
   })).filter((group) => group.fields.length > 0);
 }
 
+/** Style middle layer: meaning groups without Deals layer-1 knobs. */
+export function meaningGroupsForStyleFields(
+  editableFields: readonly string[]
+): SettingsMeaningGroup[] {
+  return meaningGroupsForFields(withoutDealsLayer1Fields(editableFields));
+}
+
 /** Fields in the editable set that are not in any meaning group. */
 export function ungroupedEditableFields(editableFields: readonly string[]): string[] {
   const grouped = new Set(SETTINGS_MEANING_GROUPS.flatMap((group) => group.fields));
   return editableFields.filter((field) => !grouped.has(field));
+}
+
+/** Style-visible ungrouped fields (excludes Deals layer 1). */
+export function ungroupedStyleFields(editableFields: readonly string[]): string[] {
+  return withoutDealsLayer1Fields(ungroupedEditableFields(editableFields));
 }
 
 export type { ProductMode, Preset, Draft, RunbookPreferenceValue, RunbookPreferencesPatch, RunbookPresetName };
@@ -112,6 +128,9 @@ export {
   isRunbookPreferenceValue,
   presetValuesForSelection,
   hasInvalidDraftValues,
+  DEALS_LAYER1_FIELDS,
+  isDealsLayer1Field,
+  withoutDealsLayer1Fields,
   // Shared defaults /config only:
   editableFieldsFromConfig,
   buildDraftFromConfig,

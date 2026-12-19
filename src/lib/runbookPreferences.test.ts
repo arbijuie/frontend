@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ConfigResponse } from "../api/types";
 import type { MePreferencesResponse } from "../api/me-preferences";
 import {
+  DEALS_LAYER1_FIELDS,
+  isDealsLayer1Field,
+  withoutDealsLayer1Fields,
   buildDraftFromRunbookValues,
   buildEffectiveDisplayValues,
   buildPreferencesPatchFromDraft,
@@ -154,5 +157,25 @@ describe("runbookPreferences", () => {
     expect(RUNTIME_KNOB_FIELD_KEYS).toContain("min_score_bps");
     expect(resolveRuntimeKnobValues(config).min_score_bps).toBe(5);
     expect(resolveRuntimeKnobValues(config, { min_score_bps: 11 }).min_score_bps).toBe(11);
+  });
+
+  it("owns the five Deals knobs and drops them from Style field lists", () => {
+    expect([...DEALS_LAYER1_FIELDS]).toEqual([
+      "min_score_bps",
+      "expected_hold_hours",
+      "default_order_size_usd",
+      "max_entry_slippage_bps",
+      "max_reasonable_apr",
+    ]);
+    expect(isDealsLayer1Field("min_score_bps")).toBe(true);
+    expect(isDealsLayer1Field("min_volume_24h")).toBe(false);
+    expect(
+      withoutDealsLayer1Fields([
+        "min_score_bps",
+        "min_volume_24h",
+        "default_order_size_usd",
+        "portfolio_usd",
+      ])
+    ).toEqual(["min_volume_24h", "portfolio_usd"]);
   });
 });

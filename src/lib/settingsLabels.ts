@@ -97,8 +97,10 @@ export const FIELD_HELP: Record<string, string> = {
 
 /**
  * Meaning-based field groups (Settings layer 2). Keys match RUNBOOK_CONFIG_FIELDS.
- * Personal Style and Deals knobs import these via `settingsModel.SETTINGS_MEANING_GROUPS`.
- * Shared defaults uses `splitBasicAndExpertFields` over the same keys.
+ * Style imports these via `settingsModel.SETTINGS_MEANING_GROUPS` and hides Deals
+ * layer-1 knobs (`min_score_bps`, `expected_hold_hours`, `default_order_size_usd`,
+ * `max_entry_slippage_bps`, `max_reasonable_apr`). Shared defaults uses
+ * `splitBasicAndExpertFields` over the same keys.
  */
 export const DEAL_READINESS_FIELDS: readonly string[] = [
   "min_score_bps",

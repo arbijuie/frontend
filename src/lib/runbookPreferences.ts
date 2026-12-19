@@ -8,6 +8,12 @@
  *
  * Shared defaults (operator everyone) stays on `PATCH /config` via
  * `configDraft` / SettingsScreenerPanel — do not route Deals edits there.
+ *
+ * Field ownership:
+ * - Deals layer 1 (`DEALS_LAYER1_FIELDS`): score / hold / order / slip /
+ *   max diff APR — edited on Deals → For experts (plus style presets there).
+ * - Style: meaning groups excluding Deals layer 1.
+ * - Shared defaults: full operator set via `/config`.
  */
 
 import type { ConfigPresetName, ConfigResponse } from "../api/types";
@@ -218,6 +224,25 @@ export const RUNTIME_KNOB_FIELDS: readonly RuntimeKnobDef[] = [
 export const RUNTIME_KNOB_FIELD_KEYS: readonly RuntimeKnobField[] = RUNTIME_KNOB_FIELDS.map(
   (knob) => knob.field
 );
+
+/**
+ * First settings layer — owned by Deals expert Runtime Knobs.
+ * Style must not render these as editable fields.
+ */
+export const DEALS_LAYER1_FIELDS = RUNTIME_KNOB_FIELD_KEYS;
+
+export type DealsLayer1Field = RuntimeKnobField;
+
+const DEALS_LAYER1_SET = new Set<string>(DEALS_LAYER1_FIELDS);
+
+export function isDealsLayer1Field(field: string): boolean {
+  return DEALS_LAYER1_SET.has(field);
+}
+
+/** Drop Deals-owned knobs from a Style editable field list. */
+export function withoutDealsLayer1Fields(fields: readonly string[]): string[] {
+  return fields.filter((field) => !DEALS_LAYER1_SET.has(field));
+}
 
 /**
  * Effective numeric values driving the Deals board: personal effective_runbook_values
