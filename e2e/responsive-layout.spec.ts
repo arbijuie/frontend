@@ -34,13 +34,7 @@ const PAGES: PageCase[] = [
     heading: "Settings",
     ready: async (page) => {
       await expect(page.getByRole("heading", { name: "Style" })).toBeVisible();
-    },
-  },
-  {
-    path: "/config",
-    heading: "Full config",
-    ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Custom Runbook Fields" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Screener" })).toBeVisible();
     },
   },
   {

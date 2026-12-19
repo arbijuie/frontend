@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigResponse } from "../../api/types";
@@ -11,6 +12,29 @@ import {
 } from "../../hooks/useTelegramSubscription";
 import { PRODUCT_MODES } from "../../lib/productModes";
 import TraderSettingsPage from "./TraderSettingsPage";
+
+const screenerPanelMounts = vi.fn();
+
+vi.mock("../SettingsScreenerPanel/SettingsScreenerPanel", () => ({
+  default: function MockSettingsScreenerPanel() {
+    screenerPanelMounts();
+    // Local draft state resets only when TraderSettingsPage remounts this panel
+    // (screenerResetKey) after a successful Style apply — no setState-in-effect.
+    const [draft, setDraft] = useState("");
+    return (
+      <div data-testid="settings-screener-panel">
+        <label>
+          Screener draft
+          <input
+            aria-label="Screener draft"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </label>
+      </div>
+    );
+  },
+}));
 
 vi.mock("../../hooks/useConfig", () => ({
   useConfig: vi.fn(),
@@ -65,6 +89,7 @@ describe("TraderSettingsPage", () => {
     mutateAsync.mockResolvedValue({});
     updateTelegramMutateAsync.mockClear();
     updateTelegramMutateAsync.mockResolvedValue({});
+    screenerPanelMounts.mockClear();
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -120,16 +145,53 @@ describe("TraderSettingsPage", () => {
     expect(
       within(screen.getByRole("article", { name: balanced?.label })).getByRole("status").textContent
     ).toBe("Currently active");
+    const mountsBeforeApply = screenerPanelMounts.mock.calls.length;
+    expect(mountsBeforeApply).toBeGreaterThanOrEqual(1);
+    const draftInput = screen.getByLabelText("Screener draft") as HTMLInputElement;
+    fireEvent.change(draftInput, { target: { value: "unsaved-override" } });
+    expect(draftInput.value).toBe("unsaved-override");
 
     fireEvent.click(screen.getByRole("button", { name: `Apply ${discovery?.label} mode` }));
 
-    expect(mutateAsync).toHaveBeenCalledWith({
-      preset: "exploratory",
-      runbook_overrides: {},
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({
+        preset: "exploratory",
+        runbook_overrides: {},
+      });
+    });
+    // Remount clears unsaved screener drafts that would otherwise stick after style apply.
+    await waitFor(() => {
+      expect(screenerPanelMounts.mock.calls.length).toBeGreaterThan(mountsBeforeApply);
+      expect((screen.getByLabelText("Screener draft") as HTMLInputElement).value).toBe("");
     });
   });
 
-  it("omits the notifications toggle when alerts are unavailable and keeps language as English", () => {
+  it("retries hash scroll until #screener exists (cold-load #screener)", () => {
+    vi.useFakeTimers();
+    const scrollIntoView = vi.fn();
+
+    render(
+      <MemoryRouter initialEntries={["/settings#screener"]}>
+        <TraderSettingsPage />
+      </MemoryRouter>
+    );
+
+    expect(document.getElementById("screener")).toBeNull();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    const el = document.createElement("section");
+    el.id = "screener";
+    el.scrollIntoView = scrollIntoView;
+    document.body.appendChild(el);
+
+    vi.advanceTimersByTime(400);
+    expect(scrollIntoView).toHaveBeenCalled();
+
+    el.remove();
+    vi.useRealTimers();
+  });
+
+  it("omits the notifications toggle when alerts are unavailable and drops unused Language", () => {
     renderPage();
 
     expect(screen.getByRole("region", { name: "Notifications" }).textContent).toContain(
@@ -137,10 +199,8 @@ describe("TraderSettingsPage", () => {
     );
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    const language = screen.getByRole("region", { name: "Language" });
-    expect(language.textContent).toContain("English");
-    expect(within(language).queryByRole("combobox")).toBeNull();
-    expect(within(language).queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Language" })).toBeNull();
+    expect(screen.getByTestId("settings-screener-panel")).toBeTruthy();
   });
 
   it("renders a working Telegram notification switch when the user can manage alerts", () => {

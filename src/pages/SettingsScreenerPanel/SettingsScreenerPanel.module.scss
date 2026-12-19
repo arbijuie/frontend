@@ -1,3 +1,9 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
 .editorCard {
   @include v.card(v.space("3-5"));
   margin-bottom: v.space(4);
@@ -177,18 +183,4 @@
   margin-bottom: v.space(2);
   font-size: v.font-size(xs);
   color: v.color(text-muted);
-}
-
-.settingsBridge {
-  color: v.color(accent-text);
-  text-decoration: underline;
-  text-underline-offset: 0.125rem;
-
-  &:hover {
-    color: v.color(text);
-  }
-
-  &:focus-visible {
-    @include v.focus-ring;
-  }
 }

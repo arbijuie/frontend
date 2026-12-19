@@ -16,11 +16,12 @@ import { buildPresets, type Preset } from "../../lib/presets";
 import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
+import SettingsScreenerPanel from "../SettingsScreenerPanel/SettingsScreenerPanel";
 
 /**
- * Short trader settings (style, notifications, hidden deals, language). Style applies a product
- * mode to the personal profile the same way Product Modes does: the preset key is unchanged
- * and manual runbook overrides are cleared. It does not edit the shared runbook.
+ * Unified Settings: style, notifications, hidden deals, and screener thresholds.
+ * Style applies a product mode to the personal profile (clears manual overrides).
+ * Shared defaults and the live fee/venue snapshot sit under a collapsed For experts block.
  */
 const TraderSettingsPage = () => {
   usePageTitle("Settings");
@@ -34,15 +35,43 @@ const TraderSettingsPage = () => {
   const [applyError, setApplyError] = useState<string | null>(null);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [hiddenDealsError, setHiddenDealsError] = useState<string | null>(null);
+  /** Remount screener panel after style apply so unsaved profile drafts cannot stick. */
+  const [screenerResetKey, setScreenerResetKey] = useState(0);
 
+  // Hash targets like #screener mount only after config loads; retry until present.
   useEffect(() => {
     const id = hash.replace(/^#/, "");
     if (!id) return;
-    const target = document.getElementById(id);
-    if (target && typeof target.scrollIntoView === "function") {
+
+    let cancelled = false;
+    const tryScroll = (): boolean => {
+      const target = document.getElementById(id);
+      if (!target || typeof target.scrollIntoView !== "function") {
+        return false;
+      }
       target.scrollIntoView();
+      return true;
+    };
+
+    if (tryScroll()) {
+      return;
     }
-  }, [hash]);
+
+    const timers = [0, 50, 150, 400].map((ms) =>
+      window.setTimeout(() => {
+        if (!cancelled) {
+          tryScroll();
+        }
+      }, ms)
+    );
+
+    return () => {
+      cancelled = true;
+      for (const timer of timers) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [hash, config.data, mePreferences.data]);
 
   const presets = config.data ? buildPresets(config.data) : [];
   const presetByKey = new Map(presets.map((preset) => [preset.key, preset]));
@@ -64,6 +93,8 @@ const TraderSettingsPage = () => {
           preset: preset.key,
           runbook_overrides: {},
         });
+        // Drop any unsaved screener field drafts mounted below Style.
+        setScreenerResetKey((key) => key + 1);
       } catch (error) {
         setApplyError(error instanceof Error ? error.message : "Failed to apply mode");
       } finally {
@@ -113,7 +144,7 @@ const TraderSettingsPage = () => {
     <div className={pageStyles.page}>
       <PageHeader
         title="Settings"
-        subtitle="Style, notifications, hidden deals, and language for your account."
+        subtitle="Style, alerts, screener filters, and hidden deals."
       />
       {applyError && (
         <div className={pageStyles.errorBox} role="alert">
@@ -126,8 +157,8 @@ const TraderSettingsPage = () => {
           Style
         </h2>
         <p className={styles.note}>
-          A style is your personal choice. It becomes the preset base of your Deals profile and
-          clears manual overrides. It does not change shared runtime settings.
+          Sets the preset base for your screener. Applying a style clears personal field
+          overrides and does not change shared defaults for other users.
         </p>
         {config.loading || mePreferences.loading ? (
           <p className={styles.note}>Loading your style…</p>
@@ -264,12 +295,7 @@ const TraderSettingsPage = () => {
         )}
       </section>
 
-      <section id="language" aria-labelledby="settings-language">
-        <h2 id="settings-language" className={pageStyles.sectionTitle}>
-          Language
-        </h2>
-        <p className={styles.note}>English</p>
-      </section>
+      <SettingsScreenerPanel key={screenerResetKey} />
     </div>
   );
 };
