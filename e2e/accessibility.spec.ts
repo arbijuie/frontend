@@ -156,7 +156,7 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
 
   test("Backtest: lock detail tab", async ({ page }) => {
     await page.goto("/backtest");
-    await page.getByRole("tab", { name: /^locks/i }).click();
+    await page.getByRole("tab", { name: /^strategy locks/i }).click();
     await page.getByRole("button", { name: "View details for lock-fail-002" }).click();
     await expect(page.getByRole("heading", { name: "Exit Reasons" })).toBeVisible();
     await expectNoSeriousViolations(page);
@@ -184,13 +184,13 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
       },
     },
     {
-      tab: /^gate/i,
+      tab: /^execution gate/i,
       ready: async (page) => {
         await expect(page.getByText("Gate: Not Passed")).toBeVisible();
       },
     },
     {
-      tab: /^locks/i,
+      tab: /^strategy locks/i,
       ready: async (page) => {
         await expect(page.getByText("Gate Failed")).toBeVisible();
         await expect(page.getByText("Gate Passed")).toBeVisible();
