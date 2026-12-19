@@ -91,15 +91,29 @@ export function buildProfileOverridePayload(
 }
 
 /** Compact Deals expert knobs that map 1:1 to runbook preference fields. */
-export const RUNTIME_KNOB_FIELDS = [
+export type RuntimeKnobField =
+  | "min_score_bps"
+  | "expected_hold_hours"
+  | "default_order_size_usd"
+  | "max_entry_slippage_bps"
+  | "max_reasonable_apr";
+
+export type RuntimeKnobDef = {
+  field: RuntimeKnobField;
+  shortLabel: string;
+  /** Optional leading affix (e.g. `$`). */
+  prefix?: string;
+  /** Optional trailing unit (e.g. `bps`). */
+  suffix?: string;
+};
+
+export const RUNTIME_KNOB_FIELDS: readonly RuntimeKnobDef[] = [
   { field: "min_score_bps", shortLabel: "score", suffix: "bps" },
   { field: "expected_hold_hours", shortLabel: "hold", suffix: "h" },
   { field: "default_order_size_usd", shortLabel: "order", prefix: "$" },
   { field: "max_entry_slippage_bps", shortLabel: "slip", suffix: "bps" },
   { field: "max_reasonable_apr", shortLabel: "max diff APR", suffix: "%" },
-] as const;
-
-export type RuntimeKnobField = (typeof RUNTIME_KNOB_FIELDS)[number]["field"];
+];
 
 export const RUNTIME_KNOB_FIELD_KEYS: readonly RuntimeKnobField[] = RUNTIME_KNOB_FIELDS.map(
   (knob) => knob.field
