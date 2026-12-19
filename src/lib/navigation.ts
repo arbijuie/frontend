@@ -4,6 +4,7 @@ import {
   BookOpen,
   Briefcase,
   Bot,
+  Filter,
   FlaskConical,
   LineChart,
   List,
@@ -28,13 +29,15 @@ export interface NavItem {
 /** Display & alerts (group 1 of the Settings → More split). */
 export const DISPLAY_ALERTS_PATH = "/settings/display-alerts";
 
+/** Deal readiness filters (group 2). */
+export const DEAL_READINESS_PATH = "/settings/deal-readiness";
+
 /**
  * Hashes that used to live on `/settings` and now redirect to Display & alerts.
  * Screener hashes (`#screener`, `#settings-experts`, …) stay on `/settings`.
  */
 export const DISPLAY_ALERTS_HASHES: ReadonlySet<string> = new Set([
   "style",
-  "style-thresholds",
   "notifications",
   "hidden-deals",
 ]);
@@ -88,7 +91,7 @@ export interface MoreSection {
 
 /**
  * Settings → More split (in progress).
- * Group 1: Display & alerts. Groups 2–7 temporarily stay on Screener (`/settings`).
+ * Groups 1–2 have their own rows. Groups 3–7 temporarily stay on Screener (`/settings`).
  */
 const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
@@ -96,14 +99,20 @@ const SETTINGS_SECTION: MoreSection = {
     {
       to: DISPLAY_ALERTS_PATH,
       label: "Display & alerts",
-      description: "Style presets, style thresholds, notifications, and hidden deals.",
+      description: "Style, notifications, and hidden deals.",
       icon: Bell,
+    },
+    {
+      to: DEAL_READINESS_PATH,
+      label: "Deal readiness filters",
+      description: "Score, volume, open interest, persistence, feed age, and APR floors.",
+      icon: Filter,
     },
     {
       to: "/settings",
       label: "Screener",
       description:
-        "Temporary home for deal filters, sizing, risk, strategy, fees, and shared defaults (groups 2–7).",
+        "Temporary home for sizing, risk, strategy, fees, and shared defaults (groups 3–7).",
       icon: SlidersHorizontal,
     },
   ],

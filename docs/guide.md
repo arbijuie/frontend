@@ -65,13 +65,14 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
 - `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
-- `Display & alerts` (`/settings/display-alerts`): Style presets (Careful / Balanced / Bold / Discovery), editable style thresholds (steppers + sliders; overrides win over the preset), Notifications, Hidden deals — More → Settings.
-- `Screener` (`/settings`): Temporary home for remaining settings groups 2–7 (deal filters, sizing, risk, strategy, fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
+- `Display & alerts` (`/settings/display-alerts`): Style (Careful / Balanced / Bold / Discovery), Notifications, Hidden deals — More → Settings.
+- `Deal readiness filters` (`/settings/deal-readiness`): Personal score / volume / OI / persistence / feed-age / APR floors — More → Settings.
+- `Screener` (`/settings`): Temporary home for remaining settings groups 3–7 (sizing, risk, strategy, fees/venues, shared defaults under For experts) until each gets its own More item. "For experts" is a Screener disclosure label only — not a More section title.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
 Groups under More:
 
-- Settings: Display & alerts → `/settings/display-alerts`; Screener (temporary) → `/settings`.
+- Settings: Display & alerts → `/settings/display-alerts`; Deal readiness filters → `/settings/deal-readiness`; Screener (temporary) → `/settings`.
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
   Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
   About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
@@ -120,15 +121,16 @@ Routes are in [src/App.tsx](../src/App.tsx):
   acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
   `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
 - `/settings/display-alerts` Display & alerts: Style (preset via `PATCH /me/preferences`,
-  clears overrides), style-threshold steppers/sliders (personal `runbook_overrides`; manual
-  wins), Notifications, Hidden deals. Legacy `/settings#style|notifications|hidden-deals`
+  clears overrides), Notifications, Hidden deals. Legacy `/settings#style|notifications|hidden-deals`
   redirects here.
-- `/settings` Screener (temporary): personal deal-filter overrides grouped by purpose;
-  advanced filters under "More filters". Shared defaults that affect every user, plus a
-  read-only live fee/venue snapshot, sit under a collapsed **For experts** block and use
-  `PATCH /config` only for the shared editor. Runtime-based personal profiles inherit the
-  latest shared defaults after shared saves. "Disable profile" clears only personal
-  preset/override fields and keeps tutorial progress flags.
+- `/settings/deal-readiness` Deal readiness filters: personal overrides for readiness floors
+  (`min_score_bps`, volume, OI, persistence, stale feed, max APR) with the usual Save screener chrome.
+- `/settings` Screener (temporary): remaining personal fields (sizing, risk, strategy) under
+  "More filters" as needed. Shared defaults that affect every user, plus a read-only live
+  fee/venue snapshot, sit under a collapsed **For experts** block and use `PATCH /config`
+  only for the shared editor. Runtime-based personal profiles inherit the latest shared
+  defaults after shared saves. "Disable profile" clears only personal preset/override fields
+  and keeps tutorial progress flags.
 - `/config` redirects to `/settings` (legacy SPA address for screener settings).
 - `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
   (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).

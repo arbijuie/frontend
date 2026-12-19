@@ -1,10 +1,9 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./DisplayAlertsPage.module.scss";
 import PageHeader from "../../components/PageHeader/PageHeader";
 import ModeCard from "../../components/ModeCard/ModeCard";
-import NumericControl from "../../components/NumericControl/NumericControl";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useConfig } from "../../hooks/useConfig";
 import { useMePreferences } from "../../hooks/useMePreferences";
@@ -14,40 +13,16 @@ import {
   useUpdateTelegramSubscription,
 } from "../../hooks/useTelegramSubscription";
 import { buildPresets, type Preset } from "../../lib/presets";
-import {
-  PRODUCT_MODES,
-  PRESET_THRESHOLD_CONTROL_META,
-  PRESET_THRESHOLD_FIELDS,
-  describePresetThresholds,
-} from "../../lib/productModes";
-import { fieldHelp, fieldLabel } from "../../lib/settingsLabels";
+import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
-import type { RunbookPreferenceValue } from "../../api/me-preferences";
-
-const OVERRIDE_EPSILON = 0.001;
-
-function nearlyEqual(a: number, b: number): boolean {
-  return Math.abs(a - b) < OVERRIDE_EPSILON;
-}
-
-function asFiniteNumber(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  }
-  return null;
-}
 
 /**
- * Display & alerts (More → Settings): Style, style-threshold editors, Notifications,
- * Hidden deals. Picking a style fills preset fields and clears overrides; steppers/sliders
- * write personal `runbook_overrides` (manual wins). Screener stays on temporary `/settings`.
+ * Display & alerts (More → Settings group 1): Style, Notifications, Hidden deals.
+ * Navigation/placement only — UI polish (steppers/sliders) deferred until all seven groups exist.
  */
 const DisplayAlertsPage = () => {
   usePageTitle("Display & alerts");
-  const baseId = useId();
   const { hash } = useLocation();
   const config = useConfig();
   const mePreferences = useMePreferences();
@@ -56,10 +31,8 @@ const DisplayAlertsPage = () => {
   const updateTelegramSubscription = useUpdateTelegramSubscription();
   const [applyingPresetKey, setApplyingPresetKey] = useState<string | null>(null);
   const [applyError, setApplyError] = useState<string | null>(null);
-  const [thresholdError, setThresholdError] = useState<string | null>(null);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [hiddenDealsError, setHiddenDealsError] = useState<string | null>(null);
-  const [savingField, setSavingField] = useState<string | null>(null);
 
   useEffect(() => {
     const id = hash.replace(/^#/, "");
@@ -105,37 +78,9 @@ const DisplayAlertsPage = () => {
   const hasOverrides = Object.keys(preferences?.runbook_overrides ?? {}).length > 0;
   const stylesReady = Boolean(config.data && preferences);
   const hiddenDeals = preferences?.hidden_deals ?? [];
-  const selectedPresetValues =
-    preferences?.selected_preset != null
-      ? (presetByKey.get(preferences.selected_preset)?.values ?? null)
-      : null;
-
-  const thresholdFields = PRESET_THRESHOLD_FIELDS.filter((field) => {
-    const meta = PRESET_THRESHOLD_CONTROL_META[field];
-    if (!meta) return false;
-    const effective = asFiniteNumber(preferences?.effective_runbook_values?.[field]);
-    const fromPreset = asFiniteNumber(selectedPresetValues?.[field]);
-    const fromConfig = asFiniteNumber(config.data?.[field as keyof typeof config.data]);
-    return effective !== null || fromPreset !== null || fromConfig !== null;
-  });
-
-  const resolveFieldValue = (field: string): number | null => {
-    const effective = asFiniteNumber(preferences?.effective_runbook_values?.[field]);
-    if (effective !== null) return effective;
-    const fromPreset = asFiniteNumber(selectedPresetValues?.[field]);
-    if (fromPreset !== null) return fromPreset;
-    return asFiniteNumber(config.data?.[field as keyof typeof config.data]);
-  };
-
-  const resolveBaseValue = (field: string): number | null => {
-    const fromPreset = asFiniteNumber(selectedPresetValues?.[field]);
-    if (fromPreset !== null) return fromPreset;
-    return asFiniteNumber(config.data?.[field as keyof typeof config.data]);
-  };
 
   const applyPreset = (preset: Preset) => {
     setApplyError(null);
-    setThresholdError(null);
     setApplyingPresetKey(preset.key);
     void (async () => {
       try {
@@ -147,35 +92,6 @@ const DisplayAlertsPage = () => {
         setApplyError(error instanceof Error ? error.message : "Failed to apply mode");
       } finally {
         setApplyingPresetKey(null);
-      }
-    })();
-  };
-
-  const commitThreshold = (field: string, nextValue: number) => {
-    if (!preferences) return;
-    setThresholdError(null);
-    setSavingField(field);
-    const base = resolveBaseValue(field);
-    const nextOverrides: Record<string, RunbookPreferenceValue> = {
-      ...preferences.runbook_overrides,
-    };
-    if (base !== null && nearlyEqual(nextValue, base)) {
-      delete nextOverrides[field];
-    } else {
-      nextOverrides[field] = nextValue;
-    }
-
-    void (async () => {
-      try {
-        await updateMePreferences.mutateAsync({
-          runbook_overrides: nextOverrides,
-        });
-      } catch (error) {
-        setThresholdError(
-          error instanceof Error ? error.message : "Could not update style thresholds"
-        );
-      } finally {
-        setSavingField(null);
       }
     })();
   };
@@ -217,14 +133,11 @@ const DisplayAlertsPage = () => {
     })();
   };
 
-  const thresholdsBusy =
-    applyingPresetKey !== null || savingField !== null || updateMePreferences.isPending;
-
   return (
     <div className={pageStyles.page}>
       <PageHeader
         title="Display & alerts"
-        subtitle="Style, style thresholds, notifications, and hidden deals for your account."
+        subtitle="Style, notifications, and hidden deals for your account."
       />
       {applyError && (
         <div className={pageStyles.errorBox} role="alert">
@@ -237,9 +150,8 @@ const DisplayAlertsPage = () => {
           Style
         </h2>
         <p className={styles.note}>
-          A style fills the related thresholds below from its preset and clears manual overrides.
-          Every field stays editable afterward — your overrides win over the preset. Shared
-          defaults for other users do not change.
+          Sets the preset base for your screener. Applying a style clears personal field
+          overrides and does not change shared defaults for other users.
         </p>
         {config.loading || mePreferences.loading ? (
           <p className={styles.note}>Loading your style…</p>
@@ -271,49 +183,6 @@ const DisplayAlertsPage = () => {
               ))}
             </div>
           </>
-        )}
-      </section>
-
-      <section id="style-thresholds" aria-labelledby="settings-style-thresholds">
-        <h2 id="settings-style-thresholds" className={pageStyles.sectionTitle}>
-          Style thresholds
-        </h2>
-        <p className={styles.note}>
-          Nudge with +/− or the slider. Changes save as personal overrides on top of your style.
-        </p>
-        {thresholdError && (
-          <div className={pageStyles.errorBox} role="alert">
-            {thresholdError}
-          </div>
-        )}
-        {!stylesReady ? (
-          <p className={styles.note}>Thresholds load with your style.</p>
-        ) : thresholdFields.length === 0 ? (
-          <p className={styles.note}>No style threshold fields are available yet.</p>
-        ) : (
-          <div className={styles.thresholdGrid}>
-            {thresholdFields.map((field) => {
-              const meta = PRESET_THRESHOLD_CONTROL_META[field];
-              const value = resolveFieldValue(field);
-              if (!meta || value === null) return null;
-              return (
-                <NumericControl
-                  key={field}
-                  id={`${baseId}-${field}`}
-                  label={fieldLabel(field)}
-                  help={fieldHelp(field)}
-                  value={value}
-                  meta={meta}
-                  disabled={thresholdsBusy}
-                  overridden={Object.prototype.hasOwnProperty.call(
-                    preferences?.runbook_overrides ?? {},
-                    field
-                  )}
-                  onCommit={(next) => commitThreshold(field, next)}
-                />
-              );
-            })}
-          </div>
         )}
       </section>
 

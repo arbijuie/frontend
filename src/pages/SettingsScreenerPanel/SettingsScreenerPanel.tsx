@@ -22,12 +22,30 @@ import type { MePreferencesUpdateRequest, RunbookPreferenceValue } from "../../a
 import { POLL_INTERVAL_MS } from "../../api/config";
 import {
   FIELD_LABELS,
+  SPLIT_PERSONAL_FIELDS,
   fieldHelp,
   fieldLabel,
   splitBasicAndExpertFields,
 } from "../../lib/settingsLabels";
 
 type ProfilePreset = Exclude<MePreferencesUpdateRequest["preset"], undefined>;
+
+export interface SettingsScreenerPanelProps {
+  /**
+   * Personal fields shown in the editor. When omitted on the temporary Screener home,
+   * fields already moved to their own More items (`SPLIT_PERSONAL_FIELDS`) are hidden.
+   * Draft/save always use the full personal field set so overrides outside this page stay intact.
+   */
+  personalVisibleFields?: readonly string[];
+  /** Flat-list label for a single More group page. */
+  personalGroupLabel?: string;
+  /** Section title for the personal editor (default Screener). */
+  personalSectionTitle?: string;
+  /** Intro under the personal section title. */
+  personalIntro?: string;
+  /** Hide the For experts (fees / shared defaults) block. */
+  hideExperts?: boolean;
+}
 
 interface FieldListProps {
   fields: readonly string[];
@@ -113,6 +131,13 @@ interface SplitFieldEditorProps {
   draft: Draft;
   idPrefix: string;
   onChange: (field: string, value: string | boolean) => void;
+  /**
+   * When set, show only these fields as a flat list (Settings → More group page).
+   * Draft/save still use the full `editableFields` set so other overrides are preserved.
+   */
+  visibleFields?: readonly string[];
+  /** Optional flat-list group label when `visibleFields` is set. */
+  visibleGroupLabel?: string;
 }
 
 const SplitFieldEditor = ({
@@ -120,12 +145,35 @@ const SplitFieldEditor = ({
   draft,
   idPrefix,
   onChange,
+  visibleFields,
+  visibleGroupLabel,
 }: SplitFieldEditorProps) => {
+  const flatVisible = useMemo(() => {
+    if (!visibleFields) return null;
+    const editableSet = new Set(editableFields);
+    return visibleFields.filter((field) => editableSet.has(field));
+  }, [editableFields, visibleFields]);
+
   const { basicFields, expertGroups } = useMemo(
     () => splitBasicAndExpertFields(editableFields),
     [editableFields]
   );
   const expertCount = expertGroups.reduce((sum, group) => sum + group.fields.length, 0);
+
+  if (flatVisible) {
+    return (
+      <div className={pageStyles.fieldGroup}>
+        {visibleGroupLabel && <div className={pageStyles.groupLabel}>{visibleGroupLabel}</div>}
+        <ConfigFieldGrid
+          fields={flatVisible}
+          draft={draft}
+          idPrefix={idPrefix}
+          showTechnicalName={false}
+          onChange={onChange}
+        />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -251,10 +299,16 @@ function buildProfileOverridePayload(
 }
 
 /**
- * Screener / runbook editors on the temporary `/settings` Screener route (groups 2–7).
- * Style, notifications, and hidden deals live on Display & alerts.
+ * Personal screener / shared-defaults editors.
+ * Used by More group pages (filtered fields) and the temporary Screener home for leftovers.
  */
-export const SettingsScreenerPanel = () => {
+export const SettingsScreenerPanel = ({
+  personalVisibleFields,
+  personalGroupLabel,
+  personalSectionTitle = "Screener",
+  personalIntro = "Filters for your Deals feed only. Style under Display & alerts sets the preset base; change fields here for personal overrides.",
+  hideExperts = false,
+}: SettingsScreenerPanelProps = {}) => {
   const baseId = useId();
 
   const [draftOverrides, setDraftOverrides] = useState<Partial<Draft>>({});
@@ -308,6 +362,14 @@ export const SettingsScreenerPanel = () => {
         : [],
     [mePreferences]
   );
+
+  const resolvedPersonalVisibleFields = useMemo(() => {
+    if (personalVisibleFields) {
+      return personalVisibleFields;
+    }
+    const moved = new Set(SPLIT_PERSONAL_FIELDS);
+    return profileEditableFields.filter((field) => !moved.has(field));
+  }, [personalVisibleFields, profileEditableFields]);
   const savedProfilePreset = mePreferences?.selected_preset ?? null;
   const selectedProfilePreset =
     profilePresetDraft === undefined ? savedProfilePreset : profilePresetDraft;
@@ -618,12 +680,9 @@ export const SettingsScreenerPanel = () => {
         <>
           <section id="screener" aria-labelledby="settings-screener">
             <h2 id="settings-screener" className={layoutStyles.sectionTitle}>
-              Screener
+              {personalSectionTitle}
             </h2>
-            <p className={pageStyles.editorIntro}>
-              Filters for your Deals feed only. Style above sets the preset base; change fields
-              here for personal overrides.
-            </p>
+            <p className={pageStyles.editorIntro}>{personalIntro}</p>
             <div className={pageStyles.revertRow}>
               <span className={pageStyles.revertLabel}>
                 {profileStatusLabel}
@@ -644,7 +703,13 @@ export const SettingsScreenerPanel = () => {
             {profileDraft && (
               <div className={pageStyles.editorCard}>
                 <SplitFieldEditor
-                  editableFields={profileEditableFields}
+                  // Group pages: full editable set + visibleFields filter (save keeps all overrides).
+                  // Temporary Screener: editable set already excludes fields moved to their own More items.
+                  editableFields={
+                    personalVisibleFields ? profileEditableFields : resolvedPersonalVisibleFields
+                  }
+                  visibleFields={personalVisibleFields}
+                  visibleGroupLabel={personalGroupLabel}
                   draft={profileDraft}
                   idPrefix={`${baseId}-profile`}
                   onChange={setProfileFieldOverride}
@@ -705,109 +770,111 @@ export const SettingsScreenerPanel = () => {
             )}
           </section>
 
-          <details id="settings-experts" className={pageStyles.expertDetails}>
-            <summary className={pageStyles.expertSummary}>
-              For experts: fees, venues, and shared defaults
-            </summary>
-            <div className={pageStyles.expertContent}>
-              <section id="live-snapshot" aria-labelledby="settings-live-snapshot">
-                <h3 id="settings-live-snapshot" className={pageStyles.groupLabel}>
-                  Live snapshot
-                </h3>
-                <p className={pageStyles.editorIntro}>
-                  Read-only view of fees, venues, and runtime knobs currently in effect.
-                </p>
-                <ConfigAccordion config={data} />
-              </section>
+          {!hideExperts && (
+            <details id="settings-experts" className={pageStyles.expertDetails}>
+              <summary className={pageStyles.expertSummary}>
+                For experts: fees, venues, and shared defaults
+              </summary>
+              <div className={pageStyles.expertContent}>
+                <section id="live-snapshot" aria-labelledby="settings-live-snapshot">
+                  <h3 id="settings-live-snapshot" className={pageStyles.groupLabel}>
+                    Live snapshot
+                  </h3>
+                  <p className={pageStyles.editorIntro}>
+                    Read-only view of fees, venues, and runtime knobs currently in effect.
+                  </p>
+                  <ConfigAccordion config={data} />
+                </section>
 
-              <section id="shared-screener" aria-labelledby="settings-shared-screener">
-                <h3 id="settings-shared-screener" className={pageStyles.groupLabel}>
-                  Shared defaults (everyone)
-                </h3>
-                <p className={pageStyles.editorIntro}>
-                  Changes apply to every user. Preview before saving. Uncheck persist to apply
-                  for this session only.
-                </p>
-                {draft && (
-                  <div className={pageStyles.editorCard}>
-                    <SplitFieldEditor
-                      editableFields={editableFields}
-                      draft={draft}
-                      idPrefix={baseId}
-                      onChange={setFieldOverride}
-                    />
-
-                    <div className={pageStyles.persistToggle}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={persist}
-                          onChange={(e) => setPersist(e.target.checked)}
-                        />{" "}
-                        Save permanently to .env (uncheck for this session only)
-                      </label>
-                    </div>
-
-                    {presetKeys.length > 0 && (
-                      <div className={pageStyles.revertRow}>
-                        <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
-                        {presetKeys.map((key) => (
-                          <button
-                            key={key}
-                            type="button"
-                            className={pageStyles.buttonSecondary}
-                            onClick={() => onRevertToPreset(key)}
-                            disabled={updateConfig.isPending}
-                          >
-                            {key}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className={pageStyles.actions}>
-                      <button
-                        type="button"
-                        className={pageStyles.buttonSecondary}
-                        onClick={onResetDraft}
-                        disabled={updateConfig.isPending}
-                      >
-                        Reset
-                      </button>
-                      <button
-                        ref={previewButtonRef}
-                        type="button"
-                        className={pageStyles.buttonPrimary}
-                        onClick={onOpenPreview}
-                        disabled={updateConfig.isPending}
-                      >
-                        Preview changes ({diffRows.length})
-                      </button>
-                      <button
-                        type="button"
-                        className={pageStyles.buttonSecondary}
-                        onClick={() => void refetch()}
-                        disabled={fetching || updateConfig.isPending}
-                      >
-                        Refresh
-                      </button>
-                    </div>
-
-                    {previewOpen && (
-                      <ConfigDiffPreview
-                        rows={diffRows}
-                        persist={persist}
-                        fieldLabels={FIELD_LABELS}
-                        onConfirm={() => void onConfirmSave()}
-                        onCancel={closePreview}
-                        submitting={updateConfig.isPending}
+                <section id="shared-screener" aria-labelledby="settings-shared-screener">
+                  <h3 id="settings-shared-screener" className={pageStyles.groupLabel}>
+                    Shared defaults (everyone)
+                  </h3>
+                  <p className={pageStyles.editorIntro}>
+                    Changes apply to every user. Preview before saving. Uncheck persist to apply
+                    for this session only.
+                  </p>
+                  {draft && (
+                    <div className={pageStyles.editorCard}>
+                      <SplitFieldEditor
+                        editableFields={editableFields}
+                        draft={draft}
+                        idPrefix={baseId}
+                        onChange={setFieldOverride}
                       />
-                    )}
-                  </div>
-                )}
-              </section>
-            </div>
-          </details>
+
+                      <div className={pageStyles.persistToggle}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={persist}
+                            onChange={(e) => setPersist(e.target.checked)}
+                          />{" "}
+                          Save permanently to .env (uncheck for this session only)
+                        </label>
+                      </div>
+
+                      {presetKeys.length > 0 && (
+                        <div className={pageStyles.revertRow}>
+                          <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
+                          {presetKeys.map((key) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className={pageStyles.buttonSecondary}
+                              onClick={() => onRevertToPreset(key)}
+                              disabled={updateConfig.isPending}
+                            >
+                              {key}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className={pageStyles.actions}>
+                        <button
+                          type="button"
+                          className={pageStyles.buttonSecondary}
+                          onClick={onResetDraft}
+                          disabled={updateConfig.isPending}
+                        >
+                          Reset
+                        </button>
+                        <button
+                          ref={previewButtonRef}
+                          type="button"
+                          className={pageStyles.buttonPrimary}
+                          onClick={onOpenPreview}
+                          disabled={updateConfig.isPending}
+                        >
+                          Preview changes ({diffRows.length})
+                        </button>
+                        <button
+                          type="button"
+                          className={pageStyles.buttonSecondary}
+                          onClick={() => void refetch()}
+                          disabled={fetching || updateConfig.isPending}
+                        >
+                          Refresh
+                        </button>
+                      </div>
+
+                      {previewOpen && (
+                        <ConfigDiffPreview
+                          rows={diffRows}
+                          persist={persist}
+                          fieldLabels={FIELD_LABELS}
+                          onConfirm={() => void onConfirmSave()}
+                          onCancel={closePreview}
+                          submitting={updateConfig.isPending}
+                        />
+                      )}
+                    </div>
+                  )}
+                </section>
+              </div>
+            </details>
+          )}
         </>
       )}
     </div>

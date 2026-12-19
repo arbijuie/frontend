@@ -96,6 +96,57 @@ export const FIELD_HELP: Record<string, string> = {
 };
 
 /**
+ * Settings → More field groups (placement only). Keys match RUNBOOK_CONFIG_FIELDS.
+ * Groups 2–5 are personal profile editors; 6–7 are experts/read-only surfaces.
+ */
+export const DEAL_READINESS_FIELDS: readonly string[] = [
+  "min_score_bps",
+  "min_volume_24h",
+  "min_open_interest",
+  "min_persistence_hours",
+  "stale_data_s",
+  "max_reasonable_apr",
+];
+
+export const SIZING_CAPITAL_FIELDS: readonly string[] = [
+  "default_order_size_usd",
+  "portfolio_usd",
+  "max_position_pct",
+  "max_volume_fraction",
+  "max_entry_slippage_bps",
+  "expected_hold_hours",
+];
+
+export const RISK_SAFETY_FIELDS: readonly string[] = [
+  "require_isolated_margin",
+  "allow_unknown_margin_mode",
+  "max_entry_adl_level",
+  "correlation_threshold",
+  "max_correlated_positions",
+  "anti_churn_cooldown_s",
+  "anti_churn_score_multiplier",
+];
+
+export const STRATEGY_TUNING_FIELDS: readonly string[] = [
+  "basis_weight",
+  "basis_entry_bps",
+  "basis_exit_bps",
+  "basis_max_hold_multiplier",
+  "basis_funding_penalty_weight",
+  "basis_bonus_cap_bps",
+  "basis_divergence_threshold_bps",
+  "max_basis_divergence_hours",
+  "basis_expansion_penalty_bps_per_hour",
+  "hold_window_instability_scale",
+  "cash_and_carry_entry_bps",
+  "borrow_rate_apr",
+  "lending_yield_apr",
+];
+
+/** Personal fields already moved off the temporary Screener home (groups 2+). */
+export const SPLIT_PERSONAL_FIELDS: readonly string[] = [...DEAL_READINESS_FIELDS];
+
+/**
  * Everyday screener fields shown first in Settings. Everything else lives
  * under the collapsible "More filters" groups inside Screener.
  */
