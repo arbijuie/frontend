@@ -20,7 +20,7 @@ const SUBTITLE: Record<OperationsTab, string> = {
   actions: "Open and close two-leg pairs with explicit confirmation, and read the attempt history",
   positions: "Open pairs, venue accounts, and the daily PnL ledger",
   guardrails: "Risk guardrail decisions, entry blocks, closes, and capital limits",
-  continuity: "Durable snapshot capture health and gap windows",
+  continuity: "Durable snapshot capture health, gaps, and write failures",
 };
 
 /**
@@ -29,7 +29,7 @@ const SUBTITLE: Record<OperationsTab, string> = {
  * their place.
  */
 const OperationsPage = () => {
-  usePageTitle("System logs");
+  usePageTitle("Operations");
   const tabsId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab");
@@ -47,12 +47,12 @@ const OperationsPage = () => {
 
   return (
     <div className={pageStyles.page}>
-      <PageHeader title="System logs" subtitle={SUBTITLE[activeTab]} />
+      <PageHeader title="Operations" subtitle={SUBTITLE[activeTab]} />
       <Tabs
         tabs={[...OPERATIONS_TABS]}
         activeKey={activeTab}
         onChange={selectTab}
-        label="System logs sections"
+        label="Operations sections"
         idPrefix={tabsId}
       />
       <div

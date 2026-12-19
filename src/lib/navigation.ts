@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   Briefcase,
   Bot,
@@ -25,31 +26,34 @@ export interface NavItem {
 }
 
 /**
- * Default bottom menu while live auto-entry cannot be armed:
- * Deals | Settings | Backtest | More.
- * Health (`/status`) stays routable for deep links/ops but is not a bar tab.
- * Auto/Positions stay reachable under More → For experts until live entry is allowed.
+ * Default bottom menu:
+ * Deals | Stats | Backtest | More.
+ * Settings lives under More (always). Health (`/status`) stays routable for deep links/ops
+ * but is not a bar tab — it appears under More → For experts.
+ * Auto/Positions stay under More → For experts until live entry is allowed.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/learn/statistics", label: "Stats", icon: BarChart3 },
   { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
     to: "/more",
     label: "More",
     icon: MoreHorizontal,
-    matchPrefixes: ["/learn", "/welcome"],
+    // /learn/statistics is also matched, but Nav prefers the longer Stats path.
+    matchPrefixes: ["/learn", "/welcome", "/settings"],
   },
 ];
 
 /**
- * Live-entry bottom menu: replaces Settings with Auto when this user can arm live entry.
- * Settings stays one More row (whole Settings home), and More stays highlighted on /settings.
- * Backtest stays on the bar just before More. Health is not on the bar.
+ * Live-entry bottom menu: Auto sits between Deals and Stats (five tabs).
+ * Settings stays one More row (whole Settings home). More stays highlighted on /settings
+ * and other Learn pages that are not Stats. Backtest stays on the bar just before More.
  */
 export const LIVE_NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
   { to: "/automation", label: "Auto", icon: Bot },
+  { to: "/learn/statistics", label: "Stats", icon: BarChart3 },
   { to: "/backtest", label: "Backtest", icon: FlaskConical },
   {
     to: "/more",
@@ -68,8 +72,8 @@ export interface MoreSection {
   items: readonly { to: string; label: string; description: string; icon: LucideIcon }[];
 }
 
-/** One Settings home row under More when live mode removed Settings from the bar. */
-const LIVE_SETTINGS_SECTION: MoreSection = {
+/** Personal Settings home — always under More (never a bottom-bar tab). */
+const SETTINGS_SECTION: MoreSection = {
   title: "Settings",
   items: [
     {
@@ -83,13 +87,16 @@ const LIVE_SETTINGS_SECTION: MoreSection = {
 
 /**
  * Every page lives under the operator layout, so the bottom menu is on every screen.
- * Default More has Learn + For experts only (Settings is on the bar; Backtest is on the bar).
+ * More always starts with Settings, then Learn, then For experts.
+ * Stats (`/learn/statistics`) is on the primary bar — do not duplicate it under Learn.
  * Do not add Style / Notifications / Hidden deals / Language rows under More.
- * Product (`/learn/about`) stays routable for deep links and in-app links, but is not a More
- * row — modes are chosen in Settings, and capability explanation lives in How it works.
- * Journal (`/learn/journal`) stays off More until backtest capture is on.
+ * Product (`/learn/about`, titled About) stays routable for deep links and in-app links,
+ * but is not a More row — modes are chosen in Settings, and capability explanation lives
+ * in How it works. Journal (`/learn/journal`) stays off More until backtest capture is on.
+ * Backtest never appears under More (it is on the bar).
  */
 export const MORE_SECTIONS: readonly MoreSection[] = [
+  SETTINGS_SECTION,
   {
     title: "Learn",
     items: [
@@ -112,12 +119,6 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
         icon: List,
       },
       {
-        to: "/learn/statistics",
-        label: "Results so far",
-        description: "How many deals the app finds and how good they are.",
-        icon: BarChart3,
-      },
-      {
         to: "/learn/onboarding",
         label: "Check connection",
         description: "Confirm this device can reach the app and the exchanges.",
@@ -128,6 +129,12 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     title: "For experts",
     items: [
+      {
+        to: "/status",
+        label: "Health",
+        description: "Runtime traffic light, exchange feeds, and recovery gates.",
+        icon: Activity,
+      },
       {
         to: "/config",
         label: "Full config",
@@ -148,14 +155,14 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
       },
       {
         to: "/execution/preflight",
-        label: "Pre-trade check",
-        description: "Check a trade before it runs.",
+        label: "Execution readiness",
+        description: "Global execution readiness: mode, gate, blockers, and candidate.",
         icon: Play,
       },
       {
         to: "/operations",
-        label: "System logs",
-        description: "Runtime operations and recovery.",
+        label: "Operations",
+        description: "Open/close actions, positions, guardrails, and snapshot health.",
         icon: Wrench,
       },
     ],
@@ -163,21 +170,21 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
 ];
 
 /**
- * Live mode: prepend one Settings row under More, and omit Auto from For experts when Auto
- * already sits on the primary bar. Backtest never appears under More (it is on the bar).
+ * Live mode: omit Auto from For experts when Auto already sits on the primary bar.
+ * Settings and Stats are never duplicated (Settings always More; Stats always bar).
  */
 export function getMoreSections(canArmLiveEntry: boolean): readonly MoreSection[] {
-  const sections = canArmLiveEntry
-    ? MORE_SECTIONS.map((section) =>
-        section.title === "For experts"
-          ? {
-              ...section,
-              items: section.items.filter((item) => item.to !== "/automation"),
-            }
-          : section
-      )
-    : MORE_SECTIONS;
-  return canArmLiveEntry ? [LIVE_SETTINGS_SECTION, ...sections] : sections;
+  if (!canArmLiveEntry) {
+    return MORE_SECTIONS;
+  }
+  return MORE_SECTIONS.map((section) =>
+    section.title === "For experts"
+      ? {
+          ...section,
+          items: section.items.filter((item) => item.to !== "/automation"),
+        }
+      : section
+  );
 }
 
 /** Operator garage / Mini App home (Deals). */

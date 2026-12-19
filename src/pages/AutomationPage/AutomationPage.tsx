@@ -76,7 +76,7 @@ type Sheet = "arm" | "real" | null;
 type ModeNote = "stay-test" | "stay-live" | null;
 
 const AutomationPage = () => {
-  usePageTitle("Auto");
+  usePageTitle("Auto-trading");
   const { data, error, loading, fetching, refetch } = useAutomation();
   const { data: config } = useConfig();
   const control = useAutomationControl();
@@ -149,7 +149,7 @@ const AutomationPage = () => {
   return (
     <div className={pageStyles.page}>
       <PageHeader
-        title="Auto"
+        title="Auto-trading"
         subtitle="Let the bot open and close deals for you, and pause it any time"
       />
 

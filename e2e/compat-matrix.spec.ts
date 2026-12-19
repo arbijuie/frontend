@@ -8,12 +8,12 @@ import { LIVE_PRIMARY_NAV_LABELS, PRIMARY_NAV_LABELS } from "./fixtures/selector
 const API = "http://127.0.0.1:8000";
 
 const LEARN_PATHS = [
-  { path: "/learn/about", name: "Product" },
-  { path: "/learn/how-it-works", name: "How it works" },
-  { path: "/learn/glossary", name: "Glossary" },
-  { path: "/learn/statistics", name: "Statistics" },
-  { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Check connection" },
+  { path: "/learn/about", name: "About", activeNav: "More" as const },
+  { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
+  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
+  { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
+  { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
+  { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
 ];
 
 function recordApiCalls(page: Page): string[] {
@@ -43,9 +43,7 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
   });
 
   for (const { to, label } of NAV_ITEMS) {
-    test(`${to} renders in the operator layout and never calls public projections`, async ({
-      page,
-    }) => {
+    test(`${to} renders in the operator layout`, async ({ page }) => {
       const calls = recordApiCalls(page);
       await mockApi(page);
       await page.goto(to);
@@ -58,7 +56,13 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
       await expect(page).toHaveTitle(new RegExp(`· Arbijuie$`));
 
       await page.waitForLoadState("networkidle");
-      expect(calls.filter((call) => call.includes("/public/"))).toEqual([]);
+      // Stats is the public projections page; other primary tabs stay off /public/*.
+      const publicCalls = calls.filter((call) => call.includes("/public/"));
+      if (to === "/learn/statistics") {
+        expect(publicCalls.length).toBeGreaterThan(0);
+      } else {
+        expect(publicCalls).toEqual([]);
+      }
     });
   }
 
@@ -73,7 +77,7 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
 });
 
 test.describe("Compatibility matrix: learn pages", () => {
-  for (const { path, name } of LEARN_PATHS) {
+  for (const { path, name, activeNav } of LEARN_PATHS) {
     test(`${path} renders in the operator layout`, async ({ page }) => {
       await mockApi(page);
       await page.goto(path);
@@ -83,7 +87,7 @@ test.describe("Compatibility matrix: learn pages", () => {
       await expect(
         page
           .getByRole("navigation", { name: "Primary" })
-          .getByRole("link", { name: "More", exact: true })
+          .getByRole("link", { name: activeNav, exact: true })
       ).toHaveAttribute("aria-current", "page");
     });
   }
@@ -124,7 +128,7 @@ test.describe("Compatibility matrix: moving between pages", () => {
 });
 
 test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => {
-  test("swaps Settings tab for Auto when live entry is allowed for this user (#878)", async ({
+  test("adds Auto to the bar when live entry is allowed for this user (#878)", async ({
     page,
   }) => {
     await mockApi(page, { canArmLiveEntry: true });
@@ -137,6 +141,7 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
       .poll(async () => nav.getByRole("link").allTextContents())
       .toEqual([...LIVE_PRIMARY_NAV_LABELS]);
     await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Stats", exact: true })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Health", exact: true })).toHaveCount(0);
 
     await page.goto("/more");
@@ -154,9 +159,17 @@ test.describe("Compatibility matrix: UX capabilities (#875, #876, #878)", () => 
     const experts = page.getByRole("region", { name: "For experts" });
     await expect(experts.getByRole("link", { name: /^Auto/ })).toHaveCount(0);
     await expect(experts.getByRole("link", { name: /^Backtest/ })).toHaveCount(0);
+    await expect(experts.getByRole("link", { name: /^Stats|^Statistics|Results so far/i })).toHaveCount(
+      0
+    );
+    await expect(experts.getByRole("link", { name: /^Health/ })).toHaveAttribute("href", "/status");
     await expect(experts.getByRole("link", { name: /Full config/ })).toHaveAttribute(
       "href",
       "/config"
+    );
+    await expect(experts.getByRole("link", { name: /^Operations/ })).toHaveAttribute(
+      "href",
+      "/operations"
     );
   });
 

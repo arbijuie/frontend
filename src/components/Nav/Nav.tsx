@@ -8,17 +8,40 @@ import { useMePreferences } from "../../hooks/useMePreferences";
 const startsWithPath = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
+function itemMatchLength(pathname: string, item: NavItem): number {
+  if (item.to === "/") {
+    return pathname === "/" ? 1 : 0;
+  }
+  if (startsWithPath(pathname, item.to)) {
+    return item.to.length;
+  }
+  let best = 0;
+  for (const prefix of item.matchPrefixes ?? []) {
+    if (startsWithPath(pathname, prefix)) {
+      best = Math.max(best, prefix.length);
+    }
+  }
+  return best;
+}
+
 const NavLinks = ({ items }: { items: readonly NavItem[] }) => {
   const { pathname } = useLocation();
+  // Prefer the most specific match so Stats owns /learn/statistics while More
+  // still covers the other /learn/* pages via matchPrefixes.
+  let activeIndex = -1;
+  let bestLength = 0;
+  items.forEach((item, index) => {
+    const length = itemMatchLength(pathname, item);
+    if (length > bestLength) {
+      bestLength = length;
+      activeIndex = index;
+    }
+  });
 
   return (
     <nav className={styles.nav} aria-label="Primary">
-      {items.map(({ to, label, icon: Icon, matchPrefixes }) => {
-        const active =
-          to === "/"
-            ? pathname === "/"
-            : startsWithPath(pathname, to) ||
-              (matchPrefixes ?? []).some((prefix) => startsWithPath(pathname, prefix));
+      {items.map(({ to, label, icon: Icon }, index) => {
+        const active = index === activeIndex;
         return (
           <Link
             key={to}

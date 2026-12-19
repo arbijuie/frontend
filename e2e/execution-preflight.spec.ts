@@ -178,7 +178,7 @@ test.describe("Execution preflight readiness center", () => {
     await mockReadinessEndpoints("ready", page);
     await page.goto("/execution/preflight");
 
-    await expect(page.getByRole("heading", { name: "Pre-trade check" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Execution readiness" })).toBeVisible();
     await expect(page.getByText("final decision: READY")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mode" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Gate" })).toBeVisible();

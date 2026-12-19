@@ -25,12 +25,12 @@ const SETTINGS_LINK = { to: "/settings", label: "Choose in Settings" };
 
 /** Product overview (issues #303 and #714): what the screener does and the product modes. */
 const ProductPage = () => {
-  usePageTitle("Product");
+  usePageTitle("About");
 
   return (
     <div className={pageStyles.page}>
       <PageHeader
-        title="Product"
+        title="About"
         subtitle="A funding-rate arbitrage screener for perpetual futures."
       />
 
@@ -43,7 +43,7 @@ const ProductPage = () => {
         ))}
       </ul>
 
-      <h2 className={pageStyles.sectionTitle}>Product modes</h2>
+      <h2 className={pageStyles.sectionTitle}>Trading styles</h2>
       <p className={styles.lead}>
         A mode sets how strict the screener is. Stricter modes show fewer, steadier signals; looser
         modes show more signals sooner, with more noise. Each user picks a mode in Settings: the

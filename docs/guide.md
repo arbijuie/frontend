@@ -55,26 +55,28 @@ Notes:
 
 ## Navigation
 
-Every page uses one layout (`OperatorLayout`) with a bottom menu of four items,
-so it fits on a phone and the menu is on every screen:
+Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
+(four items by default; five when live entry can be armed):
 
-- Default bar: **Deals · Settings · Backtest · More**
-- Live-entry bar (when this user can arm live entry): **Deals · Auto · Backtest · More**
+- Default bar: **Deals · Stats · Backtest · More**
+- Live-entry bar (when this user can arm live entry): **Deals · Auto · Stats · Backtest · More**
 
 - `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts").
-- `Settings` (`/settings`): Short trader settings (Style, Notifications, Hidden deals, Language). On the live bar, Settings is one More row (whole home), not four prefs rows.
+- `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
-- `More` (`/more`): Learn pages and For experts tools. It stays highlighted on the Learn pages (`/learn/*`) and on `/welcome` (and on `/settings` in live mode).
-- `Health` (`/status`): Still routable for deep links and ops (traffic light, to-do, exchange list, Stop-Trading Latch under "For experts") but **not** a bottom-bar tab.
+- `More` (`/more`): Settings, Learn pages, and For experts tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings`.
+- `Settings` (`/settings`): Short trader settings (Style, Notifications, Hidden deals, Language) — always one More row (whole home), never a bottom-bar tab; do not list Style / Notifications / Hidden deals / Language as separate More rows.
+- `Health` (`/status`): Runtime traffic light and exchange feeds — under More → For experts (not a bottom-bar tab); deep links still work.
 
 Groups under More:
 
-- Settings (live mode only): one row → `/settings` (do not list Style / Notifications / Hidden deals / Language as separate More rows).
+- Settings: one row → `/settings`.
 - Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Glossary (`/learn/glossary`),
-  Results so far (`/learn/statistics`), Check connection (`/learn/onboarding`).
-  Product (`/learn/about`) and Journal (`/learn/journal`) stay routable for deep links and in-app
-  links but are not More rows (modes are chosen in Settings; Journal waits on backtest capture).
-- For experts: Full config (`/config`, shared runbook — distinct from personal Settings), Auto (`/automation`), My open deals (`/positions`), Pre-trade check (`/execution/preflight`), System logs (`/operations`). Auto stays under More while live entry cannot be armed; Backtest is on the bar, not under More.
+  Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
+  About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
+  in-app links but are not More rows (modes are chosen in Settings; Daily history waits on
+  backtest capture).
+- For experts: Health (`/status`), Full config (`/config`, shared runbook — distinct from personal Settings), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
 
 The header has a Back and a Forward button. They follow the in-app history,
 including filter changes on Deals, and stay reachable with the keyboard when
@@ -124,23 +126,23 @@ Routes are in [src/App.tsx](../src/App.tsx):
   shared runtime/operator settings. Runtime-based personal profiles inherit the
   latest shared runtime defaults after shared config saves. "Disable profile"
   clears only personal preset/override fields and keeps tutorial progress flags.
-  "Product Modes" are personal too: applying a mode saves its preset as the
-  user's profile base through `PATCH /me/preferences` (clearing manual
+  "Trading styles" (product mode presets) are personal too: applying a style saves its preset as
+  the user's profile base through `PATCH /me/preferences` (clearing manual
   overrides) and never calls `PATCH /config`; only "Custom Runbook Fields"
   change the shared runtime settings.
-- `/backtest` (primary bar) adds `History` (per-pair replay history and the history gate) and
-  `Survival` (READY-episode survival and the persistence forecast) tabs.
-- `/execution/preflight` Pre-trade check (More > For experts).
-- `/automation` Auto (More > For experts) provides one combined trader switch (`POST /automation/controls`
+- `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
+  (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).
+- `/execution/preflight` Execution readiness (More > For experts).
+- `/automation` Auto-trading (bar label Auto; More > For experts while live entry cannot be armed) provides one combined trader switch (`POST /automation/controls`
   with `target="all"`), a Test / Real money posture indicator (with an explicit confirmation sheet
   before arming live automation), key limits, active blockers, and the collapsed **Entry and exit
   decision logs** (evaluator decision logs with a page-size control plus the operator control log).
   The switch stays active and pauseable whenever either auto-entry or auto-exit is running.
-- `/operations` System logs (More > For experts) has one tab per operator
+- `/operations` Operations (More > For experts) has one tab per operator
   surface, kept in the URL as `?tab=`: `actions` (open/close with an explicit confirmation
   step and the attempt timeline), `positions` (open pairs, venue accounts,
   daily PnL), `guardrails` (risk decisions and next steps), and `continuity`
-  (durable snapshot capture health). Opens and closes are only enabled while
+  (Snapshot health: durable snapshot capture health). Opens and closes are only enabled while
   `/execution/preflight` reports execution enabled, and the mode (dry-run or
   live) is shown before confirmation.
 - `/more` More.
@@ -148,7 +150,7 @@ Routes are in [src/App.tsx](../src/App.tsx):
 
 Learn pages (under the same layout, so the bottom menu stays):
 
-- `/learn/about` Product: explains the screener and the product modes; each
+- `/learn/about` About: explains the screener and the product modes; each
   mode card links to Settings, where the mode is chosen per user (static, no
   API calls). Reachable from Statistics / Check connection next steps and the
   `/product` redirect — not listed under More (avoids a second modes surface
@@ -157,10 +159,10 @@ Learn pages (under the same layout, so the bottom menu stays):
   verdicts (each links to Deals with that status), and the costs taken off the
   edge (static, no API calls).
 - `/learn/glossary` Glossary: renders plain-English deal check phrases directly from `plainReasons.ts` (static, no API calls).
-- `/learn/statistics` and `/learn/journal` show live aggregates and daily
+- `/learn/statistics` and `/learn/journal` (Daily history) show live aggregates and daily
   history from the read-only `/public/*` projections, and explain
   closed-channel, rate-limit and network failures. Cards and rows on Statistics
-  link to Deals and Health. Journal stays routable but off the menu until
+  link to Deals and Health. Daily history stays routable but off the menu until
   backtest capture is on.
 - `/learn/onboarding` is the guided 3-step technical check (prerequisites,
   public access and venue connectivity, first runtime signal); its checks only
@@ -299,7 +301,7 @@ Primary suites:
 - Responsive layout (390px and 768px):
   [e2e/responsive-layout.spec.ts](../e2e/responsive-layout.spec.ts)
 
-Read-only guard: the Statistics, Journal and Onboarding specs
+Read-only guard: the Statistics, Daily history and Onboarding specs
 ([e2e/public-pages.spec.ts](../e2e/public-pages.spec.ts),
 [e2e/onboarding.spec.ts](../e2e/onboarding.spec.ts)) record every API request.
 Public reads must stay on the allowlist (`/liveness`, `/public/status`,

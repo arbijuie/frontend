@@ -349,8 +349,8 @@ const StatisticsPage = () => {
         <p>
           Liquidity tiers grade 24h volume and open interest; depth grades A to D grade the order
           book against the order size. Venue data sources come from the runtime's own feed health.
-          See the <Link to="/learn/journal">Journal</Link> for daily history and the{" "}
-          <Link to="/learn/about">Product</Link> page for the modes that set these thresholds.
+          See the <Link to="/learn/journal">Daily history</Link> page and the{" "}
+          <Link to="/learn/about">About</Link> page for the modes that set these thresholds.
         </p>
       </div>
 

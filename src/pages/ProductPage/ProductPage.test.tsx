@@ -16,14 +16,14 @@ describe("ProductPage", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("heading", { level: 1, name: "Product" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "About" })).toBeTruthy();
     for (const name of ["Careful", "Balanced", "Bold", "Discovery"]) {
       expect(screen.getByRole("article", { name })).toBeTruthy();
     }
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(document.title).toBe("Product · Arbijuie");
+    expect(document.title).toBe("About · Arbijuie");
   });
 
   it("sends every mode card to Settings, where the mode is a personal choice", () => {

@@ -39,7 +39,7 @@ function strategyBreakdown(counters: PublicJournalCounters): string {
 
 /** Public journal (issue #305): daily aggregate history from the capture store. */
 const JournalPage = () => {
-  usePageTitle("Journal");
+  usePageTitle("Daily history");
   const [days, setDays] = useState<JournalWindow>(14);
   const journal = usePublicJournal(days);
   const data = journal.data;
@@ -48,11 +48,11 @@ const JournalPage = () => {
   return (
     <div className={pageStyles.page}>
       <PageHeader
-        title="Journal"
-        subtitle="Daily history of what the screener observed. Aggregates only, in UTC days."
+        title="Daily history"
+        subtitle="What the screener observed per UTC day. Aggregates only — not trade PnL."
       />
 
-      <div className={styles.windowPicker} role="group" aria-label="Journal window">
+      <div className={styles.windowPicker} role="group" aria-label="Daily history window">
         {JOURNAL_WINDOWS.map((window) => (
           <button
             key={window}
@@ -68,17 +68,17 @@ const JournalPage = () => {
 
       {journal.error && (
         <PublicDataNotice
-          subject="Journal"
+          subject="Daily history"
           error={journal.error}
           onRetry={() => void journal.refetch()}
         />
       )}
-      {journal.loading && !data && <p className={styles.loading}>Loading journal...</p>}
+      {journal.loading && !data && <p className={styles.loading}>Loading daily history...</p>}
 
       {data && !data.capture_enabled && (
         <EmptyState
           title="History collection is off on this deployment"
-          description="The journal fills in once the operator enables snapshot capture."
+          description="Daily history fills in once the operator enables snapshot capture."
         />
       )}
 
@@ -165,22 +165,22 @@ const JournalPage = () => {
       <h2 className={pageStyles.sectionTitle}>Methodology</h2>
       <div className={styles.prose}>
         <p>
-          Each screener pass can capture a snapshot of every route it evaluated. The journal groups
-          those snapshots by UTC day. A <strong>route</strong> is one symbol on one long venue and
-          one short venue for one strategy; a <strong>ready observation</strong> is one snapshot in
-          which a route was ready. The median ready score is the post-cost score of those ready
-          snapshots.
+          Each screener pass can capture a snapshot of every route it evaluated. Daily history
+          groups those snapshots by UTC day. A <strong>route</strong> is one symbol on one long
+          venue and one short venue for one strategy; a <strong>ready observation</strong> is one
+          snapshot in which a route was ready. The median ready score is the post-cost score of
+          those ready snapshots.
         </p>
         <p>
-          The journal shows aggregates only: no individual routes, venues, sizes or account data.
-          For the current picture see <Link to="/learn/statistics">Statistics</Link>.
+          This page shows aggregates only: no individual routes, venues, sizes or account data. For
+          the current picture see <Link to="/learn/statistics">Statistics</Link>.
         </p>
       </div>
 
       <h2 className={pageStyles.sectionTitle}>Disclaimer</h2>
       <p className={styles.disclaimer}>
-        The journal records signals the screener observed, not executed trades or realised returns.
-        Past observations do not predict future ones. Nothing here is investment advice.
+        Daily history records signals the screener observed, not executed trades or realised
+        returns. Past observations do not predict future ones. Nothing here is investment advice.
       </p>
     </div>
   );

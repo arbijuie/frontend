@@ -280,7 +280,7 @@ describe("BacktestPage", () => {
 
   it("selecting a lock switches to the Detail tab with matching data", async () => {
     renderBacktestPage();
-    fireEvent.click(screen.getByRole("tab", { name: /^locks$/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /^strategy locks$/i }));
     fireEvent.click(await screen.findByRole("button", { name: /view details/i }));
 
     expect(await screen.findByText(mockLock.lock_id, { exact: false })).not.toBeNull();

@@ -89,7 +89,7 @@ test.describe("Public Journal page", () => {
     await mockApi(page);
     await page.goto("/learn/journal");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Daily history" })).toBeVisible();
     await expect(page.getByRole("table")).toContainText("Funding arbitrage 50");
     await expect(page.getByRole("list", { name: "Ready observations per day" })).toBeVisible();
     await expectNoSeriousViolations(page);

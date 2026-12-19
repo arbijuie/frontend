@@ -3,19 +3,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { mockApi } from "./fixtures/mockApi";
 
 const LEARN_PAGES = [
-  { path: "/learn/about", name: "Product" },
-  { path: "/learn/how-it-works", name: "How it works" },
-  { path: "/learn/glossary", name: "Glossary" },
-  { path: "/learn/statistics", name: "Statistics" },
-  { path: "/learn/journal", name: "Journal" },
-  { path: "/learn/onboarding", name: "Check connection" },
+  { path: "/learn/about", name: "About", activeNav: "More" as const },
+  { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
+  { path: "/learn/glossary", name: "Glossary", activeNav: "More" as const },
+  { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
+  { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
+  { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
 ];
 
 const REDIRECTS = [
-  { from: "/product", to: "/learn/about", name: "Product" },
+  { from: "/product", to: "/learn/about", name: "About" },
   { from: "/how-it-works", to: "/learn/how-it-works", name: "How it works" },
   { from: "/statistics", to: "/learn/statistics", name: "Statistics" },
-  { from: "/journal", to: "/learn/journal", name: "Journal" },
+  { from: "/journal", to: "/learn/journal", name: "Daily history" },
   { from: "/onboarding", to: "/learn/onboarding", name: "Check connection" },
 ];
 
@@ -24,14 +24,14 @@ test.describe("Learn pages under the operator layout", () => {
     await mockApi(page);
   });
 
-  for (const { path, name } of LEARN_PAGES) {
-    test(`${name}: renders with the bottom menu and More highlighted`, async ({ page }) => {
+  for (const { path, name, activeNav } of LEARN_PAGES) {
+    test(`${name}: renders with the bottom menu and ${activeNav} highlighted`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       const nav = page.getByRole("navigation", { name: "Primary" });
       await expect(nav).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Public" })).toHaveCount(0);
-      await expect(nav.getByRole("link", { name: "More", exact: true })).toHaveAttribute(
+      await expect(nav.getByRole("link", { name: activeNav, exact: true })).toHaveAttribute(
         "aria-current",
         "page"
       );
@@ -67,7 +67,7 @@ test.describe("Learn pages under the operator layout", () => {
 
   test("skip link is the first Tab stop on a learn page", async ({ page }) => {
     await page.goto("/learn/about");
-    await expect(page.getByRole("heading", { level: 1, name: "Product" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
 
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -106,9 +106,9 @@ test.describe("Opportunities WebSocket scope", () => {
 
     await page
       .getByRole("navigation", { name: "Primary" })
-      .getByRole("link", { name: "Settings", exact: true })
+      .getByRole("link", { name: "Stats", exact: true })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Statistics" })).toBeVisible();
 
     expect(opened.length).toBe(afterFirstPage);
   });

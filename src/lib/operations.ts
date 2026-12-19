@@ -6,7 +6,7 @@ export const OPERATIONS_TABS = [
   { key: "actions", label: "Actions" },
   { key: "positions", label: "Positions" },
   { key: "guardrails", label: "Guardrails" },
-  { key: "continuity", label: "Continuity" },
+  { key: "continuity", label: "Snapshot health" },
 ] as const;
 
 export type OperationsTab = (typeof OPERATIONS_TABS)[number]["key"];

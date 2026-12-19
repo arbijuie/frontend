@@ -13,10 +13,10 @@ const PAGES = [
   { path: "/positions", name: "Positions" },
   { path: "/more", name: "More" },
   { path: "/welcome", name: "Welcome" },
-  { path: "/automation", name: "Auto" },
-  { path: "/execution/preflight", name: "Pre-trade check" },
+  { path: "/automation", name: "Auto-trading" },
+  { path: "/execution/preflight", name: "Execution readiness" },
   { path: "/deals/AERO/hyperliquid/lighter", name: "Deal page" },
-  { path: "/operations", name: "System logs" },
+  { path: "/operations", name: "Operations" },
 ];
 
 async function tabUntilFocused(page: Page, locator: Locator, attempts = 12): Promise<void> {
@@ -63,7 +63,7 @@ test.describe("Keyboard-only navigation", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     for (const { link: label, title: target } of [
-      { link: "Settings" as const, title: "Settings" },
+      { link: "Stats" as const, title: "Statistics" },
       { link: "Backtest" as const, title: "Backtest" },
       { link: "More" as const, title: "More" },
     ]) {

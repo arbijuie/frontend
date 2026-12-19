@@ -24,11 +24,11 @@ describe("OperationsPage", () => {
   it("renders the Actions tab by default with one heading and the tab list", () => {
     renderAt("/operations");
 
-    expect(screen.getByRole("heading", { level: 1, name: "System logs" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Operations" })).toBeTruthy();
     expect(screen.getByText("Actions panel")).toBeTruthy();
-    expect(screen.getByRole("tablist", { name: "System logs sections" })).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Operations sections" })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(OPERATIONS_TABS.length);
-    expect(document.title).toBe("System logs · Arbijuie");
+    expect(document.title).toBe("Operations · Arbijuie");
   });
 
   it("opens the tab named in the URL and ignores unknown tabs", () => {
@@ -50,7 +50,7 @@ describe("OperationsPage", () => {
     expect(screen.getByText("Positions panel")).toBeTruthy();
     expect(screen.queryByText("Actions panel")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Continuity" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Snapshot health" }));
     expect(screen.getByText("Continuity panel")).toBeTruthy();
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toContain("continuity");
   });
