@@ -24,7 +24,7 @@ vi.mock("./pages/ExecutionPreflightPage/ExecutionPreflightPage", () => ({
 vi.mock("./pages/AutomationPage/AutomationPage", () => ({
   default: () => <h1>Automation page mock</h1>,
 }));
-vi.mock("./pages/TraderSettingsPage/TraderSettingsPage", () => ({
+vi.mock("./pages/SharedDefaultsPage/SharedDefaultsPage", () => ({
   default: () => {
     throw new Error("settings exploded");
   },
@@ -69,15 +69,16 @@ describe("AppShell routing", () => {
     expect(screen.getByText('No section matches "/execution"')).toBeTruthy();
   });
 
-  it("redirects legacy /config to Settings", () => {
+  it("redirects legacy /config to Shared defaults", () => {
     renderAt("/config");
-    // TraderSettingsPage is mocked to throw so the redirect still lands in the route boundary.
+    // SharedDefaultsPage is mocked to throw so the redirect still lands in the route boundary.
     expect(screen.getByRole("alert").textContent).toContain("Error: settings exploded");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
   });
 
   it("contains a page render error inside the route boundary", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Bare /settings redirects to Shared defaults (mocked to throw).
     renderAt("/settings");
     expect(screen.getByRole("alert").textContent).toContain("Error: settings exploded");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();

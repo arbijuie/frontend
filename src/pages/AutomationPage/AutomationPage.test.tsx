@@ -145,7 +145,9 @@ describe("AutomationPage", () => {
     expect(screen.getByRole("button", { name: "Real money" }).getAttribute("aria-pressed")).toBe(
       "false"
     );
-    expect(screen.getByRole("link", { name: "Style" }).getAttribute("href")).toBe("/settings#style");
+    expect(screen.getByRole("link", { name: "Style" }).getAttribute("href")).toBe(
+      "/settings/display-alerts#style"
+    );
     const limits = screen.getByRole("group", { name: "Limits" });
     expect(limits.textContent).toContain("Deal size");
     expect(limits.textContent).toContain("$500.00");
