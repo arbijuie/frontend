@@ -143,7 +143,7 @@ export const STRATEGY_TUNING_FIELDS: readonly string[] = [
   "lending_yield_apr",
 ];
 
-/** Personal fields already moved off the temporary Screener home (groups 2+). */
+/** Personal runbook fields owned by More groups 2–5 (not Shared defaults chrome). */
 export const SPLIT_PERSONAL_FIELDS: readonly string[] = [
   ...DEAL_READINESS_FIELDS,
   ...SIZING_CAPITAL_FIELDS,
@@ -152,8 +152,8 @@ export const SPLIT_PERSONAL_FIELDS: readonly string[] = [
 ];
 
 /**
- * Everyday screener fields shown first in Settings. Everything else lives
- * under the collapsible "More filters" groups inside Screener.
+ * Everyday fields shown first in the shared-defaults SplitFieldEditor.
+ * Remaining runbook keys sit under collapsible "More filters" groups.
  */
 export const BASIC_FIELDS: readonly string[] = [
   "min_score_bps",

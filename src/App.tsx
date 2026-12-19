@@ -22,10 +22,13 @@ import DealReadinessPage from "./pages/DealReadinessPage/DealReadinessPage";
 import SizingCapitalPage from "./pages/SizingCapitalPage/SizingCapitalPage";
 import RiskSafetyPage from "./pages/RiskSafetyPage/RiskSafetyPage";
 import StrategyTuningPage from "./pages/StrategyTuningPage/StrategyTuningPage";
+import FeesVenuesPage from "./pages/FeesVenuesPage/FeesVenuesPage";
+import SharedDefaultsPage from "./pages/SharedDefaultsPage/SharedDefaultsPage";
 import GlossaryPage from "./pages/GlossaryPage/GlossaryPage";
 import OperatorLayout from "./layouts/OperatorLayout";
 import HistoryPositionProvider from "./components/HistoryPositionProvider/HistoryPositionProvider";
 import TelegramBackButtonBridge from "./components/TelegramBackButtonBridge/TelegramBackButtonBridge";
+import { SHARED_DEFAULTS_PATH } from "./lib/navigation";
 
 // Former public addresses keep working for bookmarks and old links.
 const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
@@ -34,8 +37,8 @@ const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
   ["/statistics", "/learn/statistics"],
   ["/journal", "/learn/journal"],
   ["/onboarding", "/learn/onboarding"],
-  // Legacy /config SPA route — screener editors live under temporary Screener (`/settings`).
-  ["/config", "/settings"],
+  // Legacy /config SPA route → Shared defaults (group 7).
+  ["/config", SHARED_DEFAULTS_PATH],
 ];
 
 function LegacyRedirect({ to }: { to: string }) {
@@ -73,6 +76,9 @@ export function AppShell() {
           <Route path="/settings/sizing-capital" element={<SizingCapitalPage />} />
           <Route path="/settings/risk-safety" element={<RiskSafetyPage />} />
           <Route path="/settings/strategy-tuning" element={<StrategyTuningPage />} />
+          <Route path="/settings/fees-venues" element={<FeesVenuesPage />} />
+          <Route path="/settings/shared-defaults" element={<SharedDefaultsPage />} />
+          {/* Legacy hub: redirects to Display & alerts or Shared defaults. */}
           <Route path="/settings" element={<TraderSettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

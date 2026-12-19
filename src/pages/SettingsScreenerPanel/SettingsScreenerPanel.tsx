@@ -5,7 +5,9 @@ import { useConfig } from "../../hooks/useConfig";
 import { useUpdateConfig } from "../../hooks/useUpdateConfig";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import { useMePreferences } from "../../hooks/useMePreferences";
-import ConfigAccordion from "../../components/ConfigAccordion/ConfigAccordion";
+import ConfigAccordion, {
+  type ConfigAccordionMode,
+} from "../../components/ConfigAccordion/ConfigAccordion";
 import ConfigDiffPreview from "../../components/ConfigDiffPreview/ConfigDiffPreview";
 import {
   type Draft,
@@ -43,8 +45,15 @@ export interface SettingsScreenerPanelProps {
   personalSectionTitle?: string;
   /** Intro under the personal section title. */
   personalIntro?: string;
-  /** Hide the For experts (fees / shared defaults) block. */
+  /** Hide the For experts / shared-defaults block. */
   hideExperts?: boolean;
+  /** Live-snapshot mode (default full). */
+  snapshotMode?: ConfigAccordionMode;
+  /**
+   * Hide the personal profile editor. When true, shared defaults + live snapshot
+   * render flat (no "For experts" disclosure) — used by Shared defaults page.
+   */
+  hidePersonal?: boolean;
 }
 
 interface FieldListProps {
@@ -299,8 +308,7 @@ function buildProfileOverridePayload(
 }
 
 /**
- * Personal screener / shared-defaults editors.
- * Used by More group pages (filtered fields) and the temporary Screener home for leftovers.
+ * Personal runbook editors (groups 2–5) and shared-defaults / operator snapshot (group 7).
  */
 export const SettingsScreenerPanel = ({
   personalVisibleFields,
@@ -308,6 +316,8 @@ export const SettingsScreenerPanel = ({
   personalSectionTitle = "Screener",
   personalIntro = "Filters for your Deals feed only. Style under Display & alerts sets the preset base; change fields here for personal overrides.",
   hideExperts = false,
+  snapshotMode = "full",
+  hidePersonal = false,
 }: SettingsScreenerPanelProps = {}) => {
   const baseId = useId();
 
@@ -678,203 +688,217 @@ export const SettingsScreenerPanel = ({
 
       {data && (
         <>
-          <section id="screener" aria-labelledby="settings-screener">
-            <h2 id="settings-screener" className={layoutStyles.sectionTitle}>
-              {personalSectionTitle}
-            </h2>
-            <p className={pageStyles.editorIntro}>{personalIntro}</p>
-            <div className={pageStyles.revertRow}>
-              <span className={pageStyles.revertLabel}>
-                {profileStatusLabel}
-                {selectedProfilePreset
-                  ? ` · base ${selectedProfilePreset}`
-                  : " · base live defaults"}
-              </span>
-              {mePreferencesFetching && (
-                <span className={pageStyles.revertLabel}>Refreshing…</span>
-              )}
-            </div>
-            {profileInvalid && (
-              <div className={layoutStyles.errorBox} role="alert">
-                Stored personal profile is invalid. Disable profile to clear it, then save again.
+          {!hidePersonal && (
+            <section id="screener" aria-labelledby="settings-screener">
+              <h2 id="settings-screener" className={layoutStyles.sectionTitle}>
+                {personalSectionTitle}
+              </h2>
+              <p className={pageStyles.editorIntro}>{personalIntro}</p>
+              <div className={pageStyles.revertRow}>
+                <span className={pageStyles.revertLabel}>
+                  {profileStatusLabel}
+                  {selectedProfilePreset
+                    ? ` · base ${selectedProfilePreset}`
+                    : " · base live defaults"}
+                </span>
+                {mePreferencesFetching && (
+                  <span className={pageStyles.revertLabel}>Refreshing…</span>
+                )}
               </div>
-            )}
+              {profileInvalid && (
+                <div className={layoutStyles.errorBox} role="alert">
+                  Stored personal profile is invalid. Disable profile to clear it, then save again.
+                </div>
+              )}
 
-            {profileDraft && (
-              <div className={pageStyles.editorCard}>
-                <SplitFieldEditor
-                  // Group pages: full editable set + visibleFields filter (save keeps all overrides).
-                  // Temporary Screener: editable set already excludes fields moved to their own More items.
-                  editableFields={
-                    personalVisibleFields ? profileEditableFields : resolvedPersonalVisibleFields
-                  }
-                  visibleFields={personalVisibleFields}
-                  visibleGroupLabel={personalGroupLabel}
-                  draft={profileDraft}
-                  idPrefix={`${baseId}-profile`}
-                  onChange={setProfileFieldOverride}
-                />
+              {profileDraft && (
+                <div className={pageStyles.editorCard}>
+                  <SplitFieldEditor
+                    // Group pages: full editable set + visibleFields filter (save keeps all overrides).
+                    editableFields={
+                      personalVisibleFields ? profileEditableFields : resolvedPersonalVisibleFields
+                    }
+                    visibleFields={personalVisibleFields}
+                    visibleGroupLabel={personalGroupLabel}
+                    draft={profileDraft}
+                    idPrefix={`${baseId}-profile`}
+                    onChange={setProfileFieldOverride}
+                  />
 
-                {profilePresetKeys.length > 0 && (
-                  <div className={pageStyles.revertRow}>
-                    <span className={pageStyles.revertLabel}>Load from preset:</span>
-                    {profilePresetKeys.map((key) => (
+                  {profilePresetKeys.length > 0 && (
+                    <div className={pageStyles.revertRow}>
+                      <span className={pageStyles.revertLabel}>Load from preset:</span>
+                      {profilePresetKeys.map((key) => (
+                        <button
+                          key={`profile-preset-${key}`}
+                          type="button"
+                          className={pageStyles.buttonSecondary}
+                          onClick={() => onLoadProfilePreset(key)}
+                          disabled={profileSubmitting}
+                        >
+                          {key}
+                        </button>
+                      ))}
                       <button
-                        key={`profile-preset-${key}`}
                         type="button"
                         className={pageStyles.buttonSecondary}
-                        onClick={() => onLoadProfilePreset(key)}
+                        onClick={onUseRuntimeBase}
                         disabled={profileSubmitting}
                       >
-                        {key}
+                        Use live defaults
                       </button>
-                    ))}
+                    </div>
+                  )}
+
+                  <div className={pageStyles.actions}>
                     <button
                       type="button"
                       className={pageStyles.buttonSecondary}
-                      onClick={onUseRuntimeBase}
+                      onClick={onResetProfileDraft}
                       disabled={profileSubmitting}
                     >
-                      Use live defaults
+                      Reset draft
+                    </button>
+                    <button
+                      type="button"
+                      className={pageStyles.buttonPrimary}
+                      onClick={() => void onSaveProfile()}
+                      disabled={profileSubmitting || !profileHasDraft}
+                    >
+                      Save screener
+                    </button>
+                    <button
+                      type="button"
+                      className={pageStyles.buttonSecondary}
+                      onClick={() => void onDisableProfile()}
+                      disabled={profileSubmitting || (!profileActive && !profileInvalid)}
+                    >
+                      Disable profile
                     </button>
                   </div>
-                )}
-
-                <div className={pageStyles.actions}>
-                  <button
-                    type="button"
-                    className={pageStyles.buttonSecondary}
-                    onClick={onResetProfileDraft}
-                    disabled={profileSubmitting}
-                  >
-                    Reset draft
-                  </button>
-                  <button
-                    type="button"
-                    className={pageStyles.buttonPrimary}
-                    onClick={() => void onSaveProfile()}
-                    disabled={profileSubmitting || !profileHasDraft}
-                  >
-                    Save screener
-                  </button>
-                  <button
-                    type="button"
-                    className={pageStyles.buttonSecondary}
-                    onClick={() => void onDisableProfile()}
-                    disabled={profileSubmitting || (!profileActive && !profileInvalid)}
-                  >
-                    Disable profile
-                  </button>
                 </div>
-              </div>
-            )}
-          </section>
-
-          {!hideExperts && (
-            <details id="settings-experts" className={pageStyles.expertDetails}>
-              <summary className={pageStyles.expertSummary}>
-                For experts: fees, venues, and shared defaults
-              </summary>
-              <div className={pageStyles.expertContent}>
-                <section id="live-snapshot" aria-labelledby="settings-live-snapshot">
-                  <h3 id="settings-live-snapshot" className={pageStyles.groupLabel}>
-                    Live snapshot
-                  </h3>
-                  <p className={pageStyles.editorIntro}>
-                    Read-only view of fees, venues, and runtime knobs currently in effect.
-                  </p>
-                  <ConfigAccordion config={data} />
-                </section>
-
-                <section id="shared-screener" aria-labelledby="settings-shared-screener">
-                  <h3 id="settings-shared-screener" className={pageStyles.groupLabel}>
-                    Shared defaults (everyone)
-                  </h3>
-                  <p className={pageStyles.editorIntro}>
-                    Changes apply to every user. Preview before saving. Uncheck persist to apply
-                    for this session only.
-                  </p>
-                  {draft && (
-                    <div className={pageStyles.editorCard}>
-                      <SplitFieldEditor
-                        editableFields={editableFields}
-                        draft={draft}
-                        idPrefix={baseId}
-                        onChange={setFieldOverride}
-                      />
-
-                      <div className={pageStyles.persistToggle}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={persist}
-                            onChange={(e) => setPersist(e.target.checked)}
-                          />{" "}
-                          Save permanently to .env (uncheck for this session only)
-                        </label>
-                      </div>
-
-                      {presetKeys.length > 0 && (
-                        <div className={pageStyles.revertRow}>
-                          <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
-                          {presetKeys.map((key) => (
-                            <button
-                              key={key}
-                              type="button"
-                              className={pageStyles.buttonSecondary}
-                              onClick={() => onRevertToPreset(key)}
-                              disabled={updateConfig.isPending}
-                            >
-                              {key}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className={pageStyles.actions}>
-                        <button
-                          type="button"
-                          className={pageStyles.buttonSecondary}
-                          onClick={onResetDraft}
-                          disabled={updateConfig.isPending}
-                        >
-                          Reset
-                        </button>
-                        <button
-                          ref={previewButtonRef}
-                          type="button"
-                          className={pageStyles.buttonPrimary}
-                          onClick={onOpenPreview}
-                          disabled={updateConfig.isPending}
-                        >
-                          Preview changes ({diffRows.length})
-                        </button>
-                        <button
-                          type="button"
-                          className={pageStyles.buttonSecondary}
-                          onClick={() => void refetch()}
-                          disabled={fetching || updateConfig.isPending}
-                        >
-                          Refresh
-                        </button>
-                      </div>
-
-                      {previewOpen && (
-                        <ConfigDiffPreview
-                          rows={diffRows}
-                          persist={persist}
-                          fieldLabels={FIELD_LABELS}
-                          onConfirm={() => void onConfirmSave()}
-                          onCancel={closePreview}
-                          submitting={updateConfig.isPending}
-                        />
-                      )}
-                    </div>
-                  )}
-                </section>
-              </div>
-            </details>
+              )}
+            </section>
           )}
+
+          {!hideExperts &&
+            (() => {
+              const sharedBlock = (
+                <>
+                  <section id="shared-screener" aria-labelledby="settings-shared-screener">
+                    <h2 id="settings-shared-screener" className={layoutStyles.sectionTitle}>
+                      Shared defaults (everyone)
+                    </h2>
+                    <p className={pageStyles.editorIntro}>
+                      Changes apply to every user. Preview before saving. Uncheck persist to
+                      apply for this session only.
+                    </p>
+                    {draft && (
+                      <div className={pageStyles.editorCard}>
+                        <SplitFieldEditor
+                          editableFields={editableFields}
+                          draft={draft}
+                          idPrefix={baseId}
+                          onChange={setFieldOverride}
+                        />
+
+                        <div className={pageStyles.persistToggle}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={persist}
+                              onChange={(e) => setPersist(e.target.checked)}
+                            />{" "}
+                            Save permanently to .env (uncheck for this session only)
+                          </label>
+                        </div>
+
+                        {presetKeys.length > 0 && (
+                          <div className={pageStyles.revertRow}>
+                            <span className={pageStyles.revertLabel}>Revert draft to preset:</span>
+                            {presetKeys.map((key) => (
+                              <button
+                                key={key}
+                                type="button"
+                                className={pageStyles.buttonSecondary}
+                                onClick={() => onRevertToPreset(key)}
+                                disabled={updateConfig.isPending}
+                              >
+                                {key}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className={pageStyles.actions}>
+                          <button
+                            type="button"
+                            className={pageStyles.buttonSecondary}
+                            onClick={onResetDraft}
+                            disabled={updateConfig.isPending}
+                          >
+                            Reset
+                          </button>
+                          <button
+                            ref={previewButtonRef}
+                            type="button"
+                            className={pageStyles.buttonPrimary}
+                            onClick={onOpenPreview}
+                            disabled={updateConfig.isPending}
+                          >
+                            Preview changes ({diffRows.length})
+                          </button>
+                          <button
+                            type="button"
+                            className={pageStyles.buttonSecondary}
+                            onClick={() => void refetch()}
+                            disabled={fetching || updateConfig.isPending}
+                          >
+                            Refresh
+                          </button>
+                        </div>
+
+                        {previewOpen && (
+                          <ConfigDiffPreview
+                            rows={diffRows}
+                            persist={persist}
+                            fieldLabels={FIELD_LABELS}
+                            onConfirm={() => void onConfirmSave()}
+                            onCancel={closePreview}
+                            submitting={updateConfig.isPending}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </section>
+
+                  <section id="live-snapshot" aria-labelledby="settings-live-snapshot">
+                    <h2 id="settings-live-snapshot" className={layoutStyles.sectionTitle}>
+                      Operator runtime snapshot
+                    </h2>
+                    <p className={pageStyles.editorIntro}>
+                      Read-only view of remaining runtime knobs currently in effect. Fees and
+                      venues have their own More item.
+                    </p>
+                    <ConfigAccordion config={data} mode={snapshotMode} />
+                  </section>
+                </>
+              );
+
+              // Dedicated Shared defaults page: flat content. Personal group pages hide this.
+              if (hidePersonal) {
+                return sharedBlock;
+              }
+
+              return (
+                <details id="settings-experts" className={pageStyles.expertDetails}>
+                  <summary className={pageStyles.expertSummary}>
+                    For experts: shared defaults and operator runtime
+                  </summary>
+                  <div className={pageStyles.expertContent}>{sharedBlock}</div>
+                </details>
+              );
+            })()}
         </>
       )}
     </div>
