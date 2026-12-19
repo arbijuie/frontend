@@ -7,12 +7,16 @@ interface ModeCardProps {
   mode: ProductMode;
   /** Live thresholds of the mode's preset; omitted on the product page. */
   thresholds?: ThresholdFact[];
-  /** Apply controls on the Settings page; omitted on the product page. */
+  /** Apply / select controls on the Settings page; omitted on the product page. */
   action?: {
     isActive: boolean;
     isApplying: boolean;
     isDisabled: boolean;
     onApply: () => void;
+    /** Button label while idle; defaults to `Apply {label} mode`. */
+    applyLabel?: string;
+    /** Status text while this mode is the active/draft choice. */
+    activeLabel?: string;
   };
   /** Where the mode can be chosen; the product page points every card at Settings. */
   link?: {
@@ -72,7 +76,7 @@ const ModeCard = ({ mode, thresholds, action, link, headingLevel = 3 }: ModeCard
       {action &&
         (action.isActive ? (
           <p className={styles.activeNote} role="status">
-            Currently active
+            {action.activeLabel ?? "Currently active"}
           </p>
         ) : (
           <button
@@ -82,7 +86,9 @@ const ModeCard = ({ mode, thresholds, action, link, headingLevel = 3 }: ModeCard
             disabled={action.isDisabled}
             aria-busy={action.isApplying}
           >
-            {action.isApplying ? "Applying..." : `Apply ${mode.label} mode`}
+            {action.isApplying
+              ? "Applying..."
+              : (action.applyLabel ?? `Apply ${mode.label} mode`)}
           </button>
         ))}
 

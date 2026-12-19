@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./DisplayAlertsPage.module.scss";
 import PageHeader from "../../components/PageHeader/PageHeader";
-import ModeCard from "../../components/ModeCard/ModeCard";
+import StylePresetEditor from "../../components/StylePresetEditor/StylePresetEditor";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { useConfig } from "../../hooks/useConfig";
 import { useMePreferences } from "../../hooks/useMePreferences";
@@ -12,14 +12,12 @@ import {
   useTelegramSubscription,
   useUpdateTelegramSubscription,
 } from "../../hooks/useTelegramSubscription";
-import { buildPresets, type Preset } from "../../lib/presets";
-import { PRODUCT_MODES, describePresetThresholds } from "../../lib/productModes";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
 
 /**
  * Display & alerts (More → Settings group 1): Style, Notifications, Hidden deals.
- * Navigation/placement only — UI polish (steppers/sliders) deferred until all seven groups exist.
+ * Style is the single Settings home for trading-style presets and their editable values.
  */
 const DisplayAlertsPage = () => {
   usePageTitle("Display & alerts");
@@ -29,8 +27,6 @@ const DisplayAlertsPage = () => {
   const updateMePreferences = useUpdateMePreferences();
   const telegramSubscription = useTelegramSubscription();
   const updateTelegramSubscription = useUpdateTelegramSubscription();
-  const [applyingPresetKey, setApplyingPresetKey] = useState<string | null>(null);
-  const [applyError, setApplyError] = useState<string | null>(null);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [hiddenDealsError, setHiddenDealsError] = useState<string | null>(null);
 
@@ -68,33 +64,9 @@ const DisplayAlertsPage = () => {
     };
   }, [hash, config.data, mePreferences.data]);
 
-  const presets = config.data ? buildPresets(config.data) : [];
-  const presetByKey = new Map(presets.map((preset) => [preset.key, preset]));
-  const modes = PRODUCT_MODES.flatMap((mode) => {
-    const preset = presetByKey.get(mode.preset);
-    return preset ? [{ mode, preset }] : [];
-  });
   const preferences = mePreferences.data;
-  const hasOverrides = Object.keys(preferences?.runbook_overrides ?? {}).length > 0;
   const stylesReady = Boolean(config.data && preferences);
   const hiddenDeals = preferences?.hidden_deals ?? [];
-
-  const applyPreset = (preset: Preset) => {
-    setApplyError(null);
-    setApplyingPresetKey(preset.key);
-    void (async () => {
-      try {
-        await updateMePreferences.mutateAsync({
-          preset: preset.key,
-          runbook_overrides: {},
-        });
-      } catch (error) {
-        setApplyError(error instanceof Error ? error.message : "Failed to apply mode");
-      } finally {
-        setApplyingPresetKey(null);
-      }
-    })();
-  };
 
   const toggleNotifications = (nextEnabled: boolean) => {
     setNotifyError(null);
@@ -139,20 +111,11 @@ const DisplayAlertsPage = () => {
         title="Display & alerts"
         subtitle="Style, notifications, and hidden deals for your account."
       />
-      {applyError && (
-        <div className={pageStyles.errorBox} role="alert">
-          {applyError}
-        </div>
-      )}
 
       <section id="style" aria-labelledby="settings-style">
         <h2 id="settings-style" className={pageStyles.sectionTitle}>
           Style
         </h2>
-        <p className={styles.note}>
-          Sets the preset base for your screener. Applying a style clears personal field
-          overrides and does not change shared defaults for other users.
-        </p>
         {config.loading || mePreferences.loading ? (
           <p className={styles.note}>Loading your style…</p>
         ) : !stylesReady ? (
@@ -160,32 +123,8 @@ const DisplayAlertsPage = () => {
             Styles cannot be changed until your profile and the runtime settings load.
           </p>
         ) : (
-          <>
-            {preferences && preferences.selected_preset !== null && hasOverrides && (
-              <p className={styles.note}>
-                Your profile adds manual overrides on top of this style. Applying a style clears
-                them.
-              </p>
-            )}
-            <div className={styles.grid}>
-              {modes.map(({ mode, preset }) => (
-                <ModeCard
-                  key={mode.key}
-                  mode={mode}
-                  thresholds={describePresetThresholds(preset.values)}
-                  action={{
-                    isActive: preferences?.selected_preset === preset.key,
-                    isApplying: applyingPresetKey === preset.key,
-                    // Guard style apply while any preference write is in flight (style or
-                    // unhide/overrides) so concurrent PATCHes cannot race.
-                    isDisabled:
-                      applyingPresetKey !== null || updateMePreferences.isPending,
-                    onApply: () => applyPreset(preset),
-                  }}
-                />
-              ))}
-            </div>
-          </>
+          config.data &&
+          preferences && <StylePresetEditor config={config.data} preferences={preferences} />
         )}
       </section>
 

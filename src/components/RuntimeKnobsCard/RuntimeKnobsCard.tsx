@@ -5,6 +5,13 @@ interface RuntimeKnobsCardProps {
   config: ConfigResponse;
 }
 
+/**
+ * Read-only Deals expert snapshot today.
+ *
+ * ARB-30 editable knobs: personal prefs only via `src/lib/runbookPreferences.ts`
+ * (`preset` + `runbook_overrides` → PATCH /me/preferences). Meaning groups /
+ * labels from `src/lib/settingsModel.ts`. Do not PATCH /config (Shared defaults).
+ */
 const RuntimeKnobsCard = ({ config }: RuntimeKnobsCardProps) => {
   return (
     <div className={styles.card}>
