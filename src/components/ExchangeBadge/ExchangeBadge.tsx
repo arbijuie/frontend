@@ -1,11 +1,14 @@
 import styles from "./ExchangeBadge.module.scss";
 import { KNOWN_EXCHANGES, type KnownExchange } from "../../lib/exchanges";
 
-type ExchangeKey = KnownExchange | "unknown";
+// Historical deals can still name Binance. It is not an active prototype venue.
+const DISPLAY_EXCHANGES = [...KNOWN_EXCHANGES, "binance"] as const;
+
+type ExchangeKey = KnownExchange | "binance" | "unknown";
 
 function resolveExchangeKey(exchange: string): ExchangeKey {
   const normalized = exchange.toLowerCase();
-  const match = KNOWN_EXCHANGES.find((key) => key === normalized);
+  const match = DISPLAY_EXCHANGES.find((key) => key === normalized);
   return match ?? "unknown";
 }
 

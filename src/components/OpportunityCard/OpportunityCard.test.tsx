@@ -388,7 +388,7 @@ describe("OpportunityCard", () => {
     const other = {
       ...base,
       legs: (base.legs ?? []).map((leg) =>
-        leg.side === "short" ? { ...leg, venue: "binance" } : leg
+        leg.side === "short" ? { ...leg, venue: "bybit" } : leg
       ),
     };
 
@@ -403,10 +403,10 @@ describe("OpportunityCard", () => {
       screen.getByRole("button", { name: "More details for BTC, hyperliquid to lighter" })
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "More details for BTC, hyperliquid to binance" })
+      screen.getByRole("button", { name: "More details for BTC, hyperliquid to bybit" })
     ).toBeTruthy();
     expect(screen.getByRole("article", { name: /BTC.*hyperliquid.*lighter/i })).toBeTruthy();
-    expect(screen.getByRole("article", { name: /BTC.*hyperliquid.*binance/i })).toBeTruthy();
+    expect(screen.getByRole("article", { name: /BTC.*hyperliquid.*bybit/i })).toBeTruthy();
   });
 
   it("keeps bps and score under the expert disclosure", () => {

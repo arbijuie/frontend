@@ -182,7 +182,7 @@ test.describe("Keyboard-only navigation", () => {
       page.getByRole("button", { name: "More details for AERO, hyperliquid to lighter" })
     ).toHaveCount(1);
     await expect(
-      page.getByRole("button", { name: "More details for AERO, hyperliquid to binance" })
+      page.getByRole("button", { name: "More details for AERO, hyperliquid to bybit" })
     ).toHaveCount(1);
   });
 

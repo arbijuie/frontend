@@ -1,5 +1,7 @@
 # Arbijuie — UX redesign (final, v4)
 
+Status (23 December 2026): Binance is out of the active prototype. Active venues are Hyperliquid, Aster, Extended, Lighter, and Bybit. The Binance mentions below are historical findings from the 19 October 2026 snapshot.
+
 For: a new trader opening Arbijuie inside Telegram on a phone.
 Based on: the live app, its public deals feed (fresh download, 19 Oct 2026) and the code in the arbitrage repo.
 Scope: design and plan only. Visual style stays the same (dark navy, violet accent).

@@ -48,7 +48,7 @@ function makeStatus(overrides: Partial<StatusResponse> = {}): StatusResponse {
   return {
     uptime_s: 10,
     last_updated_at: "2026-01-01T00:00:10Z",
-    exchange_last_ok: { binance: true },
+    exchange_last_ok: { hyperliquid: true },
     ...overrides,
   } as StatusResponse;
 }
@@ -62,13 +62,13 @@ describe("WsFeedReliabilityList", () => {
     render(
       <WsFeedReliabilityList
         status={makeStatus({
-          market_data_sources: { binance: makeSource() },
-          ws_feed_diagnostics: { binance: makeFeed() },
+          market_data_sources: { hyperliquid: makeSource() },
+          ws_feed_diagnostics: { hyperliquid: makeFeed() },
         })}
       />
     );
 
-    const block = within(venueBlock("binance"));
+    const block = within(venueBlock("hyperliquid"));
     expect(screen.getByText(/Venues ingest market data WS-first/)).toBeTruthy();
     expect(block.getByText("WS live")).toBeTruthy();
     expect(block.getByText("WS-first, REST fallback")).toBeTruthy();

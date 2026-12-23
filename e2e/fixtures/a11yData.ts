@@ -126,7 +126,7 @@ export const opportunitiesSnapshot = {
   updated_at: "2026-10-04T12:00:00Z",
   opportunities: [
     makeOpportunity("AERO", "ready", 40),
-    withShortVenue(makeOpportunity("AERO", "watching", 25), "binance"),
+    withShortVenue(makeOpportunity("AERO", "watching", 25), "bybit"),
     makeOpportunity("KAITO", "watching", 18, [
       {
         code: "score_below_min",

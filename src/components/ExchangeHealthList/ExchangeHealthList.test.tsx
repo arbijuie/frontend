@@ -6,15 +6,15 @@ describe("ExchangeHealthList", () => {
     render(
       <ExchangeHealthList
         exchangeStatus={{ hyperliquid: true, lighter: true }}
-        activeExchanges={["hyperliquid", "lighter", "binance", "bybit"]}
+        activeExchanges={["hyperliquid", "lighter", "aster", "bybit"]}
       />
     );
 
     expect(screen.getByText("hyperliquid")).toBeTruthy();
     expect(screen.getByText("lighter")).toBeTruthy();
-    expect(screen.getByText("binance")).toBeTruthy();
+    expect(screen.getByText("aster")).toBeTruthy();
     expect(screen.getByText("bybit")).toBeTruthy();
-    expect(screen.queryByText("aster")).toBeNull();
+    expect(screen.queryByText("extended")).toBeNull();
   });
 
   it("uses exchangeStatus keys when active scope is absent", () => {
@@ -29,7 +29,7 @@ describe("ExchangeHealthList", () => {
     render(
       <ExchangeHealthList
         exchangeStatus={{ hyperliquid: true, lighter: true }}
-        activeExchanges={["hyperliquid", "lighter", "binance"]}
+        activeExchanges={["hyperliquid", "lighter", "aster"]}
       />
     );
 

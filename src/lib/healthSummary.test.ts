@@ -6,8 +6,8 @@ type Route = NonNullable<StatusResponse["vooi_route"]>;
 const NOW = Date.parse("2026-10-19T12:00:00Z");
 const fresh = new Date(NOW - 10_000).toISOString();
 const base = {
-  active_exchanges: ["binance", "lighter"],
-  exchange_last_ok: { binance: true, lighter: true },
+  active_exchanges: ["bybit", "lighter"],
+  exchange_last_ok: { bybit: true, lighter: true },
   last_updated_at: fresh,
   execution_entries_stopped: false,
 };
@@ -34,13 +34,13 @@ describe("healthSummary", () => {
   });
 
   it("is yellow when some exchanges do not answer, naming them", () => {
-    const s = healthSummary({ ...base, exchange_last_ok: { binance: true, lighter: false } }, NOW);
+    const s = healthSummary({ ...base, exchange_last_ok: { bybit: true, lighter: false } }, NOW);
     expect(s.level).toBe("warning");
     expect(s.details[0]).toContain("1 of 2 exchanges are not answering: Lighter");
   });
 
   it("is red when no exchange answers", () => {
-    const s = healthSummary({ ...base, exchange_last_ok: { binance: false, lighter: null } }, NOW);
+    const s = healthSummary({ ...base, exchange_last_ok: { bybit: false, lighter: null } }, NOW);
     expect(s.level).toBe("danger");
   });
 
@@ -65,12 +65,12 @@ describe("healthSummary", () => {
     const s = healthSummary(
       {
         ...base,
-        vooi_route: route({ state: "degraded", degraded_venues: ["binance", "lighter"] }),
+        vooi_route: route({ state: "degraded", degraded_venues: ["bybit", "lighter"] }),
       },
       NOW
     );
     expect(s.level).toBe("warning");
-    expect(s.details[0]).toContain("Deals on Binance, Lighter cannot be opened right now");
+    expect(s.details[0]).toContain("Deals on Bybit, Lighter cannot be opened right now");
   });
 
   it("is yellow with a general text when no failing exchange is named", () => {
@@ -102,11 +102,11 @@ describe("healthSummary", () => {
       {
         ...base,
         stop_trading: { state: "stopped" } as never,
-        vooi_route: route({ state: "degraded", degraded_venues: ["binance"] }),
+        vooi_route: route({ state: "degraded", degraded_venues: ["bybit"] }),
       },
       NOW
     );
     expect(s.level).toBe("danger");
-    expect(s.details.some((line) => line.includes("Binance"))).toBe(true);
+    expect(s.details.some((line) => line.includes("Bybit"))).toBe(true);
   });
 });
