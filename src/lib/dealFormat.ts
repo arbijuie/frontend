@@ -18,7 +18,7 @@ export function dealVenues(item: Pick<OpportunityItem, "legs">) {
   };
 }
 
-/** Stable address of one deal: /deals/BTC/binance/lighter. */
+/** Stable address of one deal: /deals/BTC/bybit/lighter. */
 export function dealPath(item: Pick<OpportunityItem, "symbol" | "legs">): string {
   const { long, short } = dealVenues(item);
   return `/deals/${encodeURIComponent(item.symbol)}/${encodeURIComponent(long)}/${encodeURIComponent(short)}`;

@@ -2,7 +2,6 @@ export const KNOWN_EXCHANGES = [
   "hyperliquid",
   "lighter",
   "aster",
-  "binance",
   "bybit",
   "extended",
 ] as const;

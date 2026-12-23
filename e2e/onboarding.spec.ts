@@ -73,7 +73,7 @@ test.describe("Onboarding wizard", () => {
     const traffic = trackApi(page);
     await routeStatus(
       page,
-      freshStatus({ exchanges: { hyperliquid: LIVE, lighter: LIVE, binance: LIVE, bybit: LIVE } })
+      freshStatus({ exchanges: { hyperliquid: LIVE, lighter: LIVE, aster: LIVE, bybit: LIVE } })
     );
 
     await page.goto("/learn/onboarding");

@@ -9,7 +9,7 @@ import { PRODUCT_MODES } from "../../lib/productModes";
 const HIGHLIGHTS = [
   {
     title: "Screens funding across venues",
-    text: "Perpetual funding rates from Hyperliquid, Lighter, Aster, Binance, Bybit and Extended, refreshed continuously.",
+    text: "Perpetual funding rates from Hyperliquid, Lighter, Aster, Bybit and Extended, refreshed continuously.",
   },
   {
     title: "Ranks routes after costs",
