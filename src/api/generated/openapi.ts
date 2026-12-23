@@ -5048,6 +5048,10 @@ export interface components {
             trust_diagnostics?: components["schemas"]["StatusTrustDiagnosticsItem"];
             /** Uptime S */
             uptime_s: number;
+            /** Venue Fees */
+            venue_fees?: {
+                [key: string]: components["schemas"]["StatusVenueFeeItem"];
+            };
             vooi_route?: components["schemas"]["VooiRouteReadiness"];
             ws_auth_tickets?: components["schemas"]["StatusWsAuthTickets"];
             /** Ws Feed Diagnostics */
@@ -5471,6 +5475,56 @@ export interface components {
              * @default false
              */
             user_alerts_enabled: boolean;
+        };
+        /**
+         * StatusVenueFeeItem
+         * @description Last screener-pass live taker fee for one venue.
+         *
+         *     `config_fallback_taker_fee_per_side` is the Settings seed used when a live
+         *     read is missing. It is not a live venue fee. Maker fees have no live source.
+         */
+        StatusVenueFeeItem: {
+            /**
+             * Config Fallback Taker Fee Per Side
+             * @default 0
+             */
+            config_fallback_taker_fee_per_side: number;
+            /**
+             * Coverage
+             * @default none
+             * @enum {string}
+             */
+            coverage: "complete" | "partial" | "none";
+            /** Failure Detail */
+            failure_detail?: string | null;
+            /**
+             * Live Symbol Count
+             * @default 0
+             */
+            live_symbol_count: number;
+            /** Live Taker Fee Max */
+            live_taker_fee_max?: number | null;
+            /** Live Taker Fee Min */
+            live_taker_fee_min?: number | null;
+            /** Live Taker Fee Per Side */
+            live_taker_fee_per_side?: number | null;
+            /**
+             * Missing Real Fee
+             * @default 0
+             */
+            missing_real_fee: number;
+            /** Missing Real Fee Causes */
+            missing_real_fee_causes?: {
+                [key: string]: number;
+            };
+            /** Missing Symbols */
+            missing_symbols?: string[];
+            /**
+             * Source State
+             * @default unavailable
+             * @enum {string}
+             */
+            source_state: "real_ws" | "real_rest" | "derived" | "config" | "unavailable";
         };
         /**
          * StatusVooiRouteHealth
