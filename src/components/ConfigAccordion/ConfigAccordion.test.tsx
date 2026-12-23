@@ -134,10 +134,10 @@ describe("ConfigAccordion", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /fees/i }));
 
-    expect(screen.getByText(/hyperliquid taker fee/i)).toBeTruthy();
-    expect(screen.getByText(/hyperliquid maker fee/i)).toBeTruthy();
-    expect(screen.getByText(/lighter taker fee/i)).toBeTruthy();
-    expect(screen.getByText(/lighter maker fee/i)).toBeTruthy();
+    expect(screen.getByText(/hyperliquid taker fee Settings seed/i)).toBeTruthy();
+    expect(screen.getByText(/lighter taker fee Settings seed/i)).toBeTruthy();
+    expect(screen.queryByText(/hyperliquid maker fee/i)).toBeNull();
+    expect(screen.queryByText(/lighter maker fee/i)).toBeNull();
 
     expect(screen.queryByText(/legacy hyperliquid fee/i)).toBeNull();
     expect(screen.queryByText(/legacy lighter fee/i)).toBeNull();

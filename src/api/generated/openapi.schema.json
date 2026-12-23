@@ -9800,6 +9800,13 @@
             "title": "Uptime S",
             "type": "number"
           },
+          "venue_fees": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusVenueFeeItem"
+            },
+            "title": "Venue Fees",
+            "type": "object"
+          },
           "vooi_route": {
             "$ref": "#/components/schemas/VooiRouteReadiness"
           },
@@ -10542,6 +10549,109 @@
           }
         },
         "title": "StatusUserCommandDiagnostics",
+        "type": "object"
+      },
+      "StatusVenueFeeItem": {
+        "additionalProperties": false,
+        "description": "Last screener-pass live taker fee for one venue.\n\n`config_fallback_taker_fee_per_side` is the Settings seed used when a live\nread is missing. It is not a live venue fee. Maker fees have no live source.",
+        "properties": {
+          "config_fallback_taker_fee_per_side": {
+            "default": 0.0,
+            "title": "Config Fallback Taker Fee Per Side",
+            "type": "number"
+          },
+          "coverage": {
+            "default": "none",
+            "enum": [
+              "complete",
+              "partial",
+              "none"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "failure_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Detail"
+          },
+          "live_symbol_count": {
+            "default": 0,
+            "title": "Live Symbol Count",
+            "type": "integer"
+          },
+          "live_taker_fee_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Taker Fee Max"
+          },
+          "live_taker_fee_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Taker Fee Min"
+          },
+          "live_taker_fee_per_side": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Taker Fee Per Side"
+          },
+          "missing_real_fee": {
+            "default": 0,
+            "title": "Missing Real Fee",
+            "type": "integer"
+          },
+          "missing_real_fee_causes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Missing Real Fee Causes",
+            "type": "object"
+          },
+          "missing_symbols": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Symbols",
+            "type": "array"
+          },
+          "source_state": {
+            "default": "unavailable",
+            "enum": [
+              "real_ws",
+              "real_rest",
+              "derived",
+              "config",
+              "unavailable"
+            ],
+            "title": "Source State",
+            "type": "string"
+          }
+        },
+        "title": "StatusVenueFeeItem",
         "type": "object"
       },
       "StatusVooiRouteHealth": {

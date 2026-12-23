@@ -66,7 +66,7 @@ Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
 - `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
 - `Display & alerts` (`/settings/display-alerts`): Trading style presets (Careful / Balanced / Bold / Discovery) with meaning-grouped personal fields except the five Deals knobs, Notifications, Hidden deals — More → Settings.
-- `Fees & venues` (`/settings/fees-venues`): Read-only fees, paired venues, and book-fetch knobs — More → Settings.
+- `Fees & venues` (`/settings/fees-venues`): Last screener-pass live taker fees for Hyperliquid, Aster, Extended, Lighter, and Bybit, with `real_rest` vs config fallback, Lighter missing-symbol coverage, and fetch-failure causes. The Hyperliquid wallet row is the fee-lookup identity. Settings seeds are labeled as fallbacks, not live fees. Maker fees have no live source. The page polls `GET /status` and `GET /config` like Health. More → Settings.
 - `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults (full number set for operators) and runtime snapshot — More → Settings.
 - `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
 
@@ -129,7 +129,8 @@ Routes are in [src/App.tsx](../src/App.tsx):
   Legacy `/settings#style|notifications|hidden-deals` redirects here.
 - `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`,
   `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (Style-owned fields live under Style; the five Deals knobs live on Deals).
-- `/settings/fees-venues` Fees & venues: read-only live snapshot of fees, paired venues, and
+- `/settings/fees-venues` Fees & venues: last-pass live taker fees from `GET /status`
+  `venue_fees`, Hyperliquid wallet lookup identity from `GET /config`, and paired-venue /
   book-fetch knobs (`ConfigAccordion` mode `fees-venues`).
 - `/settings/shared-defaults` Shared defaults: everyone-affecting runbook editor (`PATCH /config`
   with persist / preview; no preset revert buttons) plus a read-only operator runtime snapshot

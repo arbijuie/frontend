@@ -34,6 +34,7 @@ export type ConfigPresetName = Exclude<NonNullable<_ConfigUpdateRequest["preset"
 export type ConfigUpdateRequest = _ConfigUpdateRequest;
 
 export type StatusResponse = ApiSchemas["StatusResponse"];
+export type StatusVenueFeeItem = ApiSchemas["StatusVenueFeeItem"];
 export type WsAuthTicketResponse = ApiSchemas["WsAuthTicketResponse"];
 export type TelegramSessionResponse = ApiSchemas["TelegramSessionResponse"];
 export type CorrelationResponse = ApiSchemas["CorrelationResponse"];

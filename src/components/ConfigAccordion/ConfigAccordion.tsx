@@ -15,8 +15,9 @@ interface ConfigAccordionProps {
 
 const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
   const showFeesVenues = mode === "full" || mode === "fees-venues";
+  const showSettingsFeeSeeds = mode === "full";
   const showOther = mode === "full" || mode === "without-fees-venues";
-  const defaultOpen = mode === "fees-venues" ? "Fees" : "Deal Filters";
+  const defaultOpen = mode === "fees-venues" ? "Active Exchanges" : "Deal Filters";
   const [openSections, setOpenSections] = useState<Set<string>>(new Set([defaultOpen]));
 
   const toggleSection = (name: string) => {
@@ -75,40 +76,32 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
 
       {showFeesVenues && (
         <>
-          <ConfigSection
-            title="Fees"
-            isOpen={openSections.has("Fees")}
-            onToggle={() => toggleSection("Fees")}
-          >
-            <ConfigRow
-              label="Hyperliquid wallet (fee lookup)"
-              value={
-                config.hl_wallet_configured
-                  ? config.hl_wallet_address || "configured"
-                  : "Not set — real HL fees stay unavailable"
-              }
-            />
-            <ConfigRow
-              label="Hyperliquid taker fee (per side)"
-              value={config.hl_taker_fee_per_side}
-              unit="%"
-            />
-            <ConfigRow
-              label="Hyperliquid maker fee (per side)"
-              value={config.hl_maker_fee_per_side}
-              unit="%"
-            />
-            <ConfigRow
-              label="Lighter taker fee (fallback, per side)"
-              value={config.lighter_taker_fee_per_side}
-              unit="%"
-            />
-            <ConfigRow
-              label="Lighter maker fee (per side)"
-              value={config.lighter_maker_fee_per_side}
-              unit="%"
-            />
-          </ConfigSection>
+          {showSettingsFeeSeeds && (
+            <ConfigSection
+              title="Fees"
+              isOpen={openSections.has("Fees")}
+              onToggle={() => toggleSection("Fees")}
+            >
+              <ConfigRow
+                label="Hyperliquid wallet (fee lookup)"
+                value={
+                  config.hl_wallet_configured
+                    ? config.hl_wallet_address || "configured"
+                    : "Not set — real HL fees stay unavailable"
+                }
+              />
+              <ConfigRow
+                label="Hyperliquid taker fee Settings seed (not live)"
+                value={config.hl_taker_fee_per_side}
+                unit="%"
+              />
+              <ConfigRow
+                label="Lighter taker fee Settings seed (not live)"
+                value={config.lighter_taker_fee_per_side}
+                unit="%"
+              />
+            </ConfigSection>
+          )}
 
           <ConfigSection
             title="Active Exchanges"
