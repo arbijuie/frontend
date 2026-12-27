@@ -50,7 +50,7 @@ describe("Nav", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
       "Backtest",
-      "Open deals",
+      "My open deals",
       "Auto",
       "More",
     ]);
@@ -61,7 +61,6 @@ describe("Nav", () => {
       "/automation",
       "/more",
     ]);
-    expect(screen.getByRole("link", { name: "My open deals" })).toBeTruthy();
     expect(links.some((link) => link.getAttribute("href") === "/status")).toBe(false);
     expect(links.some((link) => link.getAttribute("href") === "/settings")).toBe(false);
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length);
@@ -74,7 +73,7 @@ describe("Nav", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
       "Backtest",
-      "Open deals",
+      "My open deals",
       "Auto",
       "More",
     ]);
@@ -92,9 +91,7 @@ describe("Nav", () => {
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page");
     expect(current).toHaveLength(1);
-    expect(current[0].getAttribute("aria-label") ?? current[0].textContent).toContain(
-      label === "My open deals" ? "My open deals" : label
-    );
+    expect(current[0].textContent).toContain(label);
   });
 
   it("does not mark Deals active on nested unknown paths", () => {

@@ -28,7 +28,7 @@ Leave `VITE_ARB_WS_URL` empty to derive the WebSocket URL from `VITE_ARB_API_URL
 
 Bottom menu (via `OperatorLayout`):
 
-- Bar: **Deals · Backtest · Open deals · Auto · More** (Auto always present)
+- Bar: **Deals · Backtest · My open deals · Auto · More** (Auto always present)
 
 More lists Getting started (Welcome, How it works, Display & alerts), then For experts (Statistics, Fees & venues, Check connection, Shared defaults, Execution readiness, Operations). Deals → For experts edits the five knobs score / hold / order / slip / max diff APR and holds former Health expert panels. `/status` redirects to Deals `#trust`. There is no separate Health screen. Legacy `/config` redirects to Shared defaults; `/settings#style|notifications|hidden-deals` redirects to Display & alerts. About folds into How it works. Daily history opens from Backtest.
 

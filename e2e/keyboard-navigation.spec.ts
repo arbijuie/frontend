@@ -62,7 +62,7 @@ test.describe("Keyboard-only navigation", () => {
 
     for (const { link: label, title: target } of [
       { link: "Backtest" as const, title: "Backtest" },
-      { link: "Open deals" as const, title: "My open deals" },
+      { link: "My open deals" as const, title: "My open deals" },
       { link: "Auto" as const, title: "Auto-trading" },
       { link: "More" as const, title: "More" },
     ]) {

@@ -11,7 +11,7 @@ import {
   DISPLAY_ALERTS_PATH,
 } from "./navigation";
 
-const BAR_LABELS = ["Deals", "Backtest", "Open deals", "Auto", "More"] as const;
+const BAR_LABELS = ["Deals", "Backtest", "My open deals", "Auto", "More"] as const;
 const BAR_HREFS = ["/", "/backtest", "/positions", "/automation", "/more"] as const;
 const EXPERT_HREFS = [
   "/learn/statistics",
@@ -24,7 +24,7 @@ const EXPERT_HREFS = [
 
 describe("navigation registry (locked trader menu)", () => {
   it.each([false, true])(
-    "keeps Deals · Backtest · Open deals · Auto · More when canArmLiveEntry=%s",
+    "keeps Deals · Backtest · My open deals · Auto · More when canArmLiveEntry=%s",
     (canArmLiveEntry) => {
       const nav = getNavItems(canArmLiveEntry);
       expect(nav.map((item) => item.label)).toEqual([...BAR_LABELS]);

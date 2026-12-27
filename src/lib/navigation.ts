@@ -54,12 +54,12 @@ export const DISPLAY_ALERTS_HASHES: ReadonlySet<string> = new Set([
 
 /**
  * Locked bottom menu: Deals · Backtest · My open deals · Auto · More.
- * Auto stays on the bar even when trading is off. Labels stay short so five tabs fit a phone.
+ * Auto stays on the bar even when trading is off.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "Deals", icon: LineChart },
   { to: "/backtest", label: "Backtest", icon: FlaskConical },
-  { to: "/positions", label: "Open deals", icon: Briefcase },
+  { to: "/positions", label: "My open deals", icon: Briefcase },
   { to: "/automation", label: "Auto", icon: Bot },
   {
     to: "/more",

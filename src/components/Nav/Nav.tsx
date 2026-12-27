@@ -38,13 +38,11 @@ const Nav = () => {
     <nav className={styles.nav} aria-label="Primary">
       {items.map(({ to, label, icon: Icon }, index) => {
         const active = index === activeIndex;
-        const accessibleName = to === "/positions" ? "My open deals" : label;
         return (
           <Link
             key={to}
             to={to}
             aria-current={active ? "page" : undefined}
-            aria-label={accessibleName}
             className={`${styles.item} ${active ? styles.active : ""}`}
           >
             <Icon className={styles.icon} aria-hidden="true" />

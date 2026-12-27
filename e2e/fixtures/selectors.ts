@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 
-/** Primary chrome: Deals · Backtest · Open deals · Auto · More */
+/** Primary chrome: Deals · Backtest · My open deals · Auto · More */
 export const PRIMARY_NAV_LABELS = [
   "Deals",
   "Backtest",
-  "Open deals",
+  "My open deals",
   "Auto",
   "More",
 ] as const;
@@ -20,8 +20,7 @@ export function primaryNavLink(
   page: Page,
   label: (typeof PRIMARY_NAV_LABELS)[number] | (typeof LIVE_PRIMARY_NAV_LABELS)[number]
 ) {
-  const name = label === "Open deals" ? "My open deals" : label;
-  return primaryNav(page).getByRole("link", { name, exact: true });
+  return primaryNav(page).getByRole("link", { name: label, exact: true });
 }
 
 /** Aria-label pattern for Deal Open CTAs on opportunity cards. */

@@ -47,10 +47,9 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
       await page.goto(to);
 
       await expectOperatorLayout(page);
-      const accessible = label === "Open deals" ? "My open deals" : label;
       const link = page
         .getByRole("navigation", { name: "Primary" })
-        .getByRole("link", { name: accessible, exact: true });
+        .getByRole("link", { name: label, exact: true });
       await expect(link).toHaveAttribute("aria-current", "page");
       await expect(page).toHaveTitle(new RegExp(`· Arbijuie$`));
 

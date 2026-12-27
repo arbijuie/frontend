@@ -57,11 +57,11 @@ Notes:
 
 Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen:
 
-- Bar: **Deals · Backtest · Open deals · Auto · More**. The visible Open deals tab is labeled **My open deals** for assistive tech. Auto stays on the bar even when trading is off.
+- Bar: **Deals · Backtest · My open deals · Auto · More**. Auto stays on the bar even when trading is off.
 
 - `Deals` (`/`): Trader first view with All / Ready / On watch / Blocked tiles, a trust block, fee warning, full venue list, current problems, Ready cards, and a collapsed On watch group. One card per coin and venue pair. The card shows the best Ready % / year, otherwise the best Watching % / year, and names the strategy inside. Pairs whose strategies are all Blocked stay off the trader list and remain under Deals → For experts, including a wrong-token pair. Missing-fee Watching stays visible with a warning; Aster copy names the wallet-deposit wait. Deals → For experts edits the five personal knobs `min_score_bps`, `expected_hold_hours`, `default_order_size_usd`, `max_entry_slippage_bps`, and `max_reasonable_apr` via `PATCH /me/preferences`, and holds the former Health expert panels.
 - `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar. Summary, Replay, Execution gate, Strategy locks, Detail, History, and Survival stay. Replay names the data source. An after-cost result appears only when replay returns closed trades and cost fields. Daily history opens from Backtest.
-- `Open deals` (`/positions`): My open deals. Empty book names the reason: trading off, no Ready deal, or nothing opened yet.
+- `My open deals` (`/positions`): open pairs. Empty book names the reason: trading off, no Ready deal, or nothing opened yet.
 - `Auto` (`/automation`): one trader switch, locked reason, Test posture, style, and three limits. Real money stays out of the first view.
 - `More` (`/more`): Getting started, then For experts. It stays highlighted on Learn pages, on `/welcome`, and on `/settings*`.
 
