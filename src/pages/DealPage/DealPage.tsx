@@ -33,6 +33,7 @@ import {
   estimateDeal,
   formatPayoff,
   formatUsd,
+  netAprAfterFees,
 } from "../../lib/dealFormat";
 import type { OpportunityItem } from "../../api/types";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
@@ -189,6 +190,9 @@ const DealPage = () => {
     );
   }
 
+  const keepApr = payoffTrustworthy(item) ? netAprAfterFees(item) : null;
+  const showKeep = keepApr != null;
+  const headlineApr = showKeep ? keepApr : item.funding_diff_apr;
   const micro = item.microstructure_by_exchange ?? {};
   const price = checkPrices(
     micro[long]?.mid,
@@ -296,16 +300,14 @@ const DealPage = () => {
 
       <section className={styles.hero} aria-label="Deal summary">
         <div className={styles.heroLabel}>
-          {payoffTrustworthy(item)
-            ? "What you keep after fees, per year"
-            : "Payout difference, per year"}
+          {showKeep ? "What you keep after fees, per year" : "Payout difference, per year"}
         </div>
         <div
           className={`${styles.heroValue} ${
-            item.status === "ready" && item.funding_diff_apr > 0 ? styles.income : ""
+            item.status === "ready" && headlineApr > 0 ? styles.income : ""
           }`}
         >
-          ≈ {signed(item.funding_diff_apr, 2)}% / year
+          ≈ {signed(headlineApr, 2)}% / year
         </div>
         <dl className={styles.heroFacts}>
           <div>
@@ -314,22 +316,26 @@ const DealPage = () => {
           </div>
           <div>
             <dt>Fees and slippage</dt>
-            <dd>{payoffTrustworthy(item) ? bpsToPercent(item.total_cost_bps) : "Unknown"}</dd>
+            <dd>{showKeep ? bpsToPercent(item.total_cost_bps) : "Unknown"}</dd>
           </div>
           <div>
             <dt>You keep</dt>
             <dd>
-              {payoffTrustworthy(item)
-                ? `${signed(item.funding_diff_apr, 2)}% / year after fees`
+              {showKeep
+                ? `${signed(keepApr, 2)}% / year after fees`
                 : "Unknown until fees and payoff are trustworthy"}
             </dd>
           </div>
           <div>
             <dt>Pays off in</dt>
-            <dd>{payoffTrustworthy(item) ? formatPayoff(item.hours_to_breakeven) : "Unknown"}</dd>
+            <dd>{showKeep ? formatPayoff(item.hours_to_breakeven) : "Unknown"}</dd>
           </div>
         </dl>
-        <p className={styles.footnote}>How it adds up: income − fees = you keep.</p>
+        <p className={styles.footnote}>
+          {showKeep
+            ? "How it adds up: income − fees over the hold window = you keep."
+            : "Income is the payout difference before fees."}
+        </p>
       </section>
       {missingFeeWarning(item) && (
         <div className={styles.warning} role="status">

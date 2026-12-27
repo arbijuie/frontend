@@ -34,6 +34,7 @@ import type { StrategyFilter } from "../../lib/opportunitiesUrlState";
 import {
   blockedCombinedDeals,
   combineDeals,
+  dangerPriceCombinedDeals,
   traderCombinedDeals,
 } from "../../lib/combinedDeals";
 import DealsTrustBlock from "../../components/DealsTrustBlock/DealsTrustBlock";
@@ -125,6 +126,7 @@ export default function OpportunitiesPage() {
   const combined = combineDeals(visibleRows);
   const traderCards = traderCombinedDeals(combined);
   const blockedCards = blockedCombinedDeals(combined);
+  const dangerPriceCards = dangerPriceCombinedDeals(combined);
   const traderItems = traderCards.map((deal) => deal.item);
   const hiddenFromFeedCount = (data?.opportunities.length ?? 0) - visibleRows.length;
   const readyCount = traderCards.filter((deal) => deal.status === "ready").length;
@@ -312,6 +314,24 @@ export default function OpportunitiesPage() {
                     These pairs are hidden from the trader list because every strategy is Blocked.
                   </p>
                   {blockedCards.map((deal) => (
+                    <OpportunityCard
+                      key={deal.key}
+                      item={deal.item}
+                      updatedAt={data?.updated_at ?? null}
+                      now={now}
+                      strategies={deal.strategies}
+                    />
+                  ))}
+                </section>
+              )}
+              {dangerPriceCards.length > 0 && (
+                <section aria-label="Wrong-token pairs">
+                  <h2 className={styles.sectionTitle}>Wrong-token pairs</h2>
+                  <p className={styles.hint}>
+                    These pairs are hidden from the trader list because the two venue prices look
+                    like different coins. The card still shows Ready, On watch, or Blocked.
+                  </p>
+                  {dangerPriceCards.map((deal) => (
                     <OpportunityCard
                       key={deal.key}
                       item={deal.item}

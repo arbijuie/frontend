@@ -85,7 +85,12 @@ export function traderCombinedDeals(combined: readonly CombinedDeal[]): Combined
 }
 
 export function blockedCombinedDeals(combined: readonly CombinedDeal[]): CombinedDeal[] {
-  return combined.filter((deal) => deal.allBlocked || isDangerPrice(deal.item));
+  return combined.filter((deal) => deal.allBlocked);
+}
+
+/** Wrong-token pairs that are not all-Blocked. Keep them off the trader list, not in Blocked. */
+export function dangerPriceCombinedDeals(combined: readonly CombinedDeal[]): CombinedDeal[] {
+  return combined.filter((deal) => !deal.allBlocked && isDangerPrice(deal.item));
 }
 
 export function pickDealForPage(
@@ -130,5 +135,7 @@ export function payoffTrustworthy(item: OpportunityItem): boolean {
   if (!Number.isFinite(item.funding_diff_apr) || !Number.isFinite(item.total_cost_bps)) {
     return false;
   }
+  const holdHours = item.effective_hold_hours;
+  if (holdHours == null || !Number.isFinite(holdHours) || holdHours <= 0) return false;
   return true;
 }

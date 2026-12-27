@@ -95,6 +95,7 @@ function deal(overrides: Record<string, unknown> = {}) {
     funding_diff_apr: 18.25,
     total_cost_bps: 20,
     hours_to_breakeven: 96,
+    effective_hold_hours: 8760,
     long_rate_apr: 2,
     short_rate_apr: 20.25,
     basis_bps: 5,
@@ -132,7 +133,10 @@ describe("DealPage", () => {
   it("shows the plain summary, both sides and the reasons", () => {
     renderAt("/deals/ETH/binance/lighter", [deal()]);
     expect(screen.getByRole("heading", { level: 1, name: "ETH" })).toBeTruthy();
-    expect(screen.getByText("≈ +18.25% / year")).toBeTruthy();
+    expect(screen.getByText("What you keep after fees, per year")).toBeTruthy();
+    expect(screen.getByText("≈ +18.05% / year")).toBeTruthy();
+    expect(screen.getByText("+18.25% / year")).toBeTruthy();
+    expect(screen.getByText("+18.05% / year after fees")).toBeTruthy();
     expect(screen.getByText("0.20%")).toBeTruthy();
     expect(screen.getByText("4 days")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Buy on binance" }).textContent).toContain(
@@ -146,6 +150,14 @@ describe("DealPage", () => {
     expect(screen.queryByRole("button", { name: /Enter in test mode|Open position/ })).toBeNull();
   });
 
+  it("does not advertise gross APR as keep when the hold window is missing", () => {
+    renderAt("/deals/ETH/binance/lighter", [deal({ effective_hold_hours: null })]);
+    expect(screen.getByText("Payout difference, per year")).toBeTruthy();
+    expect(screen.getByText("≈ +18.25% / year")).toBeTruthy();
+    expect(screen.queryByText("What you keep after fees, per year")).toBeNull();
+    expect(screen.queryByText(/after fees/)).toBeNull();
+  });
+
   it("does not present an after-fee keep when fees are missing", () => {
     renderAt("/deals/ETH/binance/lighter", [
       deal({
@@ -156,6 +168,7 @@ describe("DealPage", () => {
     expect(screen.getByText("Payout difference, per year")).toBeTruthy();
     expect(screen.getByText("Unknown until fees and payoff are trustworthy")).toBeTruthy();
     expect(screen.queryByText(/after fees/)).toBeNull();
+    expect(screen.getByText("≈ +18.25% / year")).toBeTruthy();
     expect(
       screen.getByText("The size calculator stays hidden until fees and payoff are trustworthy.")
     ).toBeTruthy();

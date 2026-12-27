@@ -471,6 +471,34 @@ describe("OpportunitiesPage", () => {
     expect(payload.data.opportunities.map((item) => item.symbol)).toEqual(["PRL", "BTC"]);
   });
 
+  it("does not count a Ready wrong-token pair on the Blocked tile", () => {
+    const prl = {
+      symbol: "PRL",
+      status: "ready",
+      strategy_type: "funding_arbitrage",
+      funding_diff_apr: 12,
+      basis_bps: 8,
+      legs: [
+        { side: "long", venue: "lighter" },
+        { side: "short", venue: "extended" },
+      ],
+      microstructure_by_exchange: {
+        lighter: { mid: "1.98" },
+        extended: { mid: "0.087" },
+      },
+    };
+    mockUseOpportunities.mockReturnValue(feed([prl]));
+    renderPage();
+    openExperts();
+    expect(screen.getByRole("heading", { name: "Wrong-token pairs" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Blocked pairs" })).toBeNull();
+    expect(
+      screen.getByText(
+        "These pairs are hidden from the trader list because the two venue prices look like different coins. The card still shows Ready, On watch, or Blocked."
+      )
+    ).toBeTruthy();
+  });
+
   it("shows the ready-empty banner and still mounts the board with on-watch/blocked columns", () => {
     mockUseOpportunities.mockReturnValue(
       feed([

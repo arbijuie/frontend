@@ -1,4 +1,11 @@
-import { bpsToPercent, dealPath, estimateDeal, formatPayoff, formatUsd } from "./dealFormat";
+import {
+  bpsToPercent,
+  dealPath,
+  estimateDeal,
+  formatPayoff,
+  formatUsd,
+  netAprAfterFees,
+} from "./dealFormat";
 
 describe("dealFormat", () => {
   it("shows bps as percent", () => {
@@ -28,5 +35,21 @@ describe("dealFormat", () => {
   });
   it("formats dollars with a real minus sign", () => {
     expect(formatUsd(-1.5)).toBe("−$1.50");
+  });
+  it("annualizes one-time costs over the hold window for net APR", () => {
+    expect(
+      netAprAfterFees({
+        funding_diff_apr: 18.25,
+        total_cost_bps: 20,
+        effective_hold_hours: 8760,
+      })
+    ).toBeCloseTo(18.05);
+    expect(
+      netAprAfterFees({
+        funding_diff_apr: 18.25,
+        total_cost_bps: 20,
+        effective_hold_hours: null,
+      })
+    ).toBeNull();
   });
 });

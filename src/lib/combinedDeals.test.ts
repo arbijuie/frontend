@@ -3,6 +3,7 @@ import type { OpportunityItem } from "../api/types";
 import {
   blockedCombinedDeals,
   combineDeals,
+  dangerPriceCombinedDeals,
   missingFeeWarning,
   pickDealForPage,
   traderCombinedDeals,
@@ -62,6 +63,31 @@ describe("combineDeals", () => {
     ]);
     expect(traderCombinedDeals(combined).map((item) => item.symbol)).toEqual(["BBB"]);
     expect(blockedCombinedDeals(combined).map((item) => item.symbol)).toEqual(["AAA"]);
+  });
+
+  it("keeps a Ready wrong-token pair out of the Blocked bucket", () => {
+    const combined = combineDeals([
+      deal({
+        symbol: "PRL",
+        status: "ready",
+        long: "lighter",
+        short: "extended",
+        microstructure_by_exchange: {
+          lighter: { mid: "1.98", depth_source: "real_rest", fee_source: "real_rest", price_source: "real_rest" },
+          extended: {
+            mid: "0.087",
+            depth_source: "real_rest",
+            fee_source: "real_rest",
+            price_source: "real_rest",
+          },
+        },
+      }),
+      deal({ symbol: "AAA", status: "blocked", funding_diff_apr: 4 }),
+    ]);
+    expect(traderCombinedDeals(combined).map((item) => item.symbol)).toEqual([]);
+    expect(blockedCombinedDeals(combined).map((item) => item.symbol)).toEqual(["AAA"]);
+    expect(dangerPriceCombinedDeals(combined).map((item) => item.symbol)).toEqual(["PRL"]);
+    expect(dangerPriceCombinedDeals(combined)[0]?.status).toBe("ready");
   });
 
   it("picks the combined representative for the deal page", () => {
