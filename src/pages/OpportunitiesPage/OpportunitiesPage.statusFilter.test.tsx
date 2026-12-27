@@ -221,6 +221,21 @@ describe("OpportunitiesPage status filter switching", () => {
     });
   });
 
+  afterEach(() => {
+    // jsdom has no scrollIntoView, so drop the stub instead of leaking it into other tests.
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  });
+
+  function stubScroll() {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    return scroll;
+  }
+
+  function isBefore(first: HTMLElement, second: HTMLElement) {
+    return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
   it("shows status tiles on the main Deals page without opening experts", () => {
     renderPage();
 
@@ -316,6 +331,70 @@ describe("OpportunitiesPage status filter switching", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all deals (3)" }));
     expect(screen.getByRole("button", { name: "Expand on watch column (3)" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Expand blocked column (1)" })).toBeNull();
+  });
+
+  it("leads from the Blocked tile straight to the blocked pairs, above the expert panels", () => {
+    const scroll = stubScroll();
+    renderPage();
+    expect(scroll).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (1)" }));
+
+    const blocked = screen.getByRole("region", { name: "Blocked pairs" });
+    expect(isBefore(blocked, screen.getByText("Health experts mock"))).toBe(true);
+    expect(scroll.mock.contexts).toEqual([blocked]);
+  });
+
+  it("does not scroll again when deals refresh or For experts is reopened", () => {
+    const scroll = stubScroll();
+    const view = renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (1)" }));
+    scroll.mockClear();
+
+    const current = mockUseOpportunities();
+    mockUseOpportunities.mockReturnValue({
+      ...current,
+      data: { ...current.data, opportunities: [...ITEMS, item("BLOCK2", "blocked")] },
+    });
+    view.rerender(
+      <MemoryRouter>
+        <OpportunitiesPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByText("BLOCK2:blocked")).toBeTruthy();
+
+    fireEvent.click(screen.getByText(/For experts:/));
+    expect(screen.queryByRole("region", { name: "Blocked pairs" })).toBeNull();
+    fireEvent.click(screen.getByText(/For experts:/));
+    expect(screen.getByRole("region", { name: "Blocked pairs" })).toBeTruthy();
+
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it("scrolls to For experts when there is no blocked pair to show", () => {
+    const scroll = stubScroll();
+    const current = mockUseOpportunities();
+    mockUseOpportunities.mockReturnValue({
+      ...current,
+      data: { ...current.data, opportunities: [item("READY1", "ready")] },
+    });
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (0)" }));
+
+    expect(screen.queryByRole("region", { name: "Blocked pairs" })).toBeNull();
+    expect(scroll.mock.contexts).toEqual([screen.getByText(/For experts:/).closest("details")]);
+  });
+
+  it("keeps the expert panels first when For experts is opened without the Blocked tile", () => {
+    const scroll = stubScroll();
+    renderPage();
+
+    fireEvent.click(screen.getByText(/For experts:/));
+
+    const blocked = screen.getByRole("region", { name: "Blocked pairs" });
+    expect(isBefore(screen.getByText("Health experts mock"), blocked)).toBe(true);
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it("does not count a Ready wrong-token pair on the Blocked tile", () => {

@@ -114,10 +114,11 @@ export default function OpportunitiesPage() {
   }, [location.hash, location.key, hasStatus]);
 
   const expertsSection = useRef<HTMLDetailsElement>(null);
+  const blockedSection = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (statusFilter !== "blocked" || !expertsVisible) return;
-    expertsSection.current?.scrollIntoView?.({ block: "start" });
-  }, [statusFilter, expertsVisible]);
+    if (statusFilter !== "blocked") return;
+    (blockedSection.current ?? expertsSection.current)?.scrollIntoView?.({ block: "start" });
+  }, [statusFilter]);
 
   const rawCandidates = status?.screener_raw_candidates ?? null;
   const postCostCandidates = status?.screener_post_cost_candidates ?? null;
@@ -162,6 +163,25 @@ export default function OpportunitiesPage() {
   const canNotifyInTelegram =
     telegramSubscription.available && telegramSubscription.canManage;
   const showBlockedOnTraderList = statusFilter === "blocked";
+  // The Blocked tile leads to these pairs, so they then go above the expert panels:
+  // those are several phone screens long and still grow while they load.
+  const blockedPairs = blockedCards.length > 0 && (
+    <section ref={blockedSection} aria-label="Blocked pairs">
+      <h2 className={styles.sectionTitle}>Blocked pairs</h2>
+      <p className={styles.sectionHint}>
+        These pairs are hidden from the trader list because every strategy is Blocked.
+      </p>
+      {blockedCards.map((deal) => (
+        <OpportunityCard
+          key={deal.key}
+          item={deal.item}
+          updatedAt={data?.updated_at ?? null}
+          now={now}
+          strategies={deal.strategies}
+        />
+      ))}
+    </section>
+  );
 
   const subscribeTelegramAlerts = () => {
     setNotifyError(null);
@@ -308,6 +328,7 @@ export default function OpportunitiesPage() {
                 <span className={styles.summaryPill}>raw: {rawCandidates ?? "—"}</span>
                 <span className={styles.summaryPill}>post-cost: {postCostCandidates ?? "—"}</span>
               </div>
+              {showBlockedOnTraderList && blockedPairs}
               <DealsHealthExperts
                 config={config}
                 status={status}
@@ -328,27 +349,11 @@ export default function OpportunitiesPage() {
                   updatedAt: data?.updated_at ?? null,
                 }}
               />
-              {blockedCards.length > 0 && (
-                <section aria-label="Blocked pairs">
-                  <h2 className={styles.sectionTitle}>Blocked pairs</h2>
-                  <p className={styles.hint}>
-                    These pairs are hidden from the trader list because every strategy is Blocked.
-                  </p>
-                  {blockedCards.map((deal) => (
-                    <OpportunityCard
-                      key={deal.key}
-                      item={deal.item}
-                      updatedAt={data?.updated_at ?? null}
-                      now={now}
-                      strategies={deal.strategies}
-                    />
-                  ))}
-                </section>
-              )}
+              {!showBlockedOnTraderList && blockedPairs}
               {dangerPriceCards.length > 0 && (
                 <section aria-label="Wrong-token pairs">
                   <h2 className={styles.sectionTitle}>Wrong-token pairs</h2>
-                  <p className={styles.hint}>
+                  <p className={styles.sectionHint}>
                     These pairs are hidden from the trader list because the two venue prices look
                     like different coins. The card still shows Ready, On watch, or Blocked.
                   </p>
