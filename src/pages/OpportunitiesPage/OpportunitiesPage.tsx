@@ -58,6 +58,14 @@ export default function OpportunitiesPage() {
     resetToDefaults,
   } = useOpportunitiesUrlState();
   const [expertsOpen, setExpertsOpen] = useState(false);
+  const [blockedExpertsDismissed, setBlockedExpertsDismissed] = useState(false);
+  const [seenStatusFilter, setSeenStatusFilter] = useState(statusFilter);
+  if (statusFilter !== seenStatusFilter) {
+    setSeenStatusFilter(statusFilter);
+    if (statusFilter !== "blocked") setBlockedExpertsDismissed(false);
+  }
+  const expertsVisible =
+    expertsOpen || (statusFilter === "blocked" && !blockedExpertsDismissed);
   const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const activeSearch = searchDraft ?? search;
 
@@ -99,10 +107,17 @@ export default function OpportunitiesPage() {
   const prevUpdatedAt = useRef<string | null>(null);
   const now = useNow();
 
+  const hasStatus = status != null;
   useEffect(() => {
     if (location.hash !== "#trust") return;
-    document.getElementById("trust")?.scrollIntoView({ block: "start" });
-  }, [location.hash, status]);
+    document.getElementById("trust")?.scrollIntoView?.({ block: "start" });
+  }, [location.hash, location.key, hasStatus]);
+
+  const expertsSection = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (statusFilter !== "blocked" || !expertsVisible) return;
+    expertsSection.current?.scrollIntoView?.({ block: "start" });
+  }, [statusFilter, expertsVisible]);
 
   const rawCandidates = status?.screener_raw_candidates ?? null;
   const postCostCandidates = status?.screener_post_cost_candidates ?? null;
@@ -159,8 +174,14 @@ export default function OpportunitiesPage() {
 
   const toggleExperts = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
-    if (expertsOpen) setSearchDraft(null);
-    setExpertsOpen((open) => !open);
+    if (expertsVisible) {
+      setSearchDraft(null);
+      setExpertsOpen(false);
+      if (statusFilter === "blocked") setBlockedExpertsDismissed(true);
+      return;
+    }
+    setExpertsOpen(true);
+    setBlockedExpertsDismissed(false);
   };
 
   const handleRefresh = async () => {
@@ -228,12 +249,12 @@ export default function OpportunitiesPage() {
       />
 
       {(config || status || data) && (
-        <details className={styles.systemSection} open={expertsOpen}>
+        <details ref={expertsSection} className={styles.systemSection} open={expertsVisible}>
           <summary className={styles.systemSummary} onClick={toggleExperts}>
             <span>For experts: system numbers and controls</span>
-            <span>{expertsOpen ? "▲" : "▼"}</span>
+            <span>{expertsVisible ? "▲" : "▼"}</span>
           </summary>
-          {expertsOpen && (
+          {expertsVisible && (
             <div className={styles.systemContent}>
               <div className={styles.filterRow}>
                 <label htmlFor="opportunities-strategy-filter" className={styles.filterLabel}>

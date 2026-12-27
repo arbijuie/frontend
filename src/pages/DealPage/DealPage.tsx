@@ -328,7 +328,7 @@ const DealPage = () => {
           </div>
           <div>
             <dt>Pays off in</dt>
-            <dd>{showKeep ? formatPayoff(item.hours_to_breakeven) : "Unknown"}</dd>
+            <dd>{showKeep ? formatPayoff(item.min_profitable_hours) : "Unknown"}</dd>
           </div>
         </dl>
         <p className={styles.footnote}>

@@ -255,7 +255,10 @@ describe("OpportunitiesPage status filter switching", () => {
       screen.getByRole("button", { name: "Show blocked deals (1)" }).getAttribute("aria-pressed")
     ).toBe("true");
     expect(screen.getByText("Blocked pairs stay under For experts")).toBeTruthy();
-    expect(screen.queryByTestId("opportunity-card")).toBeNull();
+    expect(screen.getByText("Health experts mock")).toBeTruthy();
+    expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
+      "BLOCK1:blocked",
+    ]);
   });
 
   it("keeps the board mounted with zero Ready so Watching/Blocked tiles switch columns", () => {
@@ -297,9 +300,13 @@ describe("OpportunitiesPage status filter switching", () => {
       screen.getByRole("button", { name: "Show blocked deals (1)" }).getAttribute("aria-pressed")
     ).toBe("true");
     expect(screen.getByText("Blocked pairs stay under For experts")).toBeTruthy();
-    expect(screen.queryByTestId("opportunity-card")).toBeNull();
+    expect(screen.getByText("Health experts mock")).toBeTruthy();
+    expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
+      "BLOCK1:blocked",
+    ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Show on watch deals (3)" }));
+    expect(screen.queryByText("Health experts mock")).toBeNull();
     expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
       "WATCH1:watching",
       "WATCH2:watching",

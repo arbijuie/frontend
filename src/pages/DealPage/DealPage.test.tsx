@@ -94,8 +94,9 @@ function deal(overrides: Record<string, unknown> = {}) {
     ],
     funding_diff_apr: 18.25,
     total_cost_bps: 20,
-    hours_to_breakeven: 96,
-    effective_hold_hours: 8760,
+    hours_to_breakeven: null,
+    min_profitable_hours: 96,
+    effective_hold_hours: 720,
     long_rate_apr: 2,
     short_rate_apr: 20.25,
     basis_bps: 5,
@@ -134,9 +135,9 @@ describe("DealPage", () => {
     renderAt("/deals/ETH/binance/lighter", [deal()]);
     expect(screen.getByRole("heading", { level: 1, name: "ETH" })).toBeTruthy();
     expect(screen.getByText("What you keep after fees, per year")).toBeTruthy();
-    expect(screen.getByText("≈ +18.05% / year")).toBeTruthy();
+    expect(screen.getByText("≈ +15.82% / year")).toBeTruthy();
     expect(screen.getByText("+18.25% / year")).toBeTruthy();
-    expect(screen.getByText("+18.05% / year after fees")).toBeTruthy();
+    expect(screen.getByText("+15.82% / year after fees")).toBeTruthy();
     expect(screen.getByText("0.20%")).toBeTruthy();
     expect(screen.getByText("4 days")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Buy on binance" }).textContent).toContain(
@@ -156,6 +157,29 @@ describe("DealPage", () => {
     expect(screen.getByText("≈ +18.25% / year")).toBeTruthy();
     expect(screen.queryByText("What you keep after fees, per year")).toBeNull();
     expect(screen.queryByText(/after fees/)).toBeNull();
+  });
+
+  it("keeps the after-fee figure when the entry gap is already favourable", () => {
+    renderAt("/deals/ETH/binance/lighter", [
+      deal({ hours_to_breakeven: null, min_profitable_hours: 96, status: "ready", reasons: [] }),
+    ]);
+    expect(screen.getByText("What you keep after fees, per year")).toBeTruthy();
+    expect(screen.getByText("≈ +15.82% / year")).toBeTruthy();
+    expect(screen.getByText("+15.82% / year after fees")).toBeTruthy();
+    expect(screen.getByText("4 days")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Try a deal size" })).toBeTruthy();
+  });
+
+  it("does not treat a missing cost payoff as trustworthy", () => {
+    renderAt("/deals/ETH/binance/lighter", [
+      deal({ hours_to_breakeven: 96, min_profitable_hours: null }),
+    ]);
+    expect(screen.getByText("Payout difference, per year")).toBeTruthy();
+    expect(screen.getByText("Unknown until fees and payoff are trustworthy")).toBeTruthy();
+    expect(screen.queryByText(/after fees/)).toBeNull();
+    expect(
+      screen.getByText("The size calculator stays hidden until fees and payoff are trustworthy.")
+    ).toBeTruthy();
   });
 
   it("does not present an after-fee keep when fees are missing", () => {

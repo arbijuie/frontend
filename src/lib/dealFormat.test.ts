@@ -41,9 +41,9 @@ describe("dealFormat", () => {
       netAprAfterFees({
         funding_diff_apr: 18.25,
         total_cost_bps: 20,
-        effective_hold_hours: 8760,
+        effective_hold_hours: 720,
       })
-    ).toBeCloseTo(18.05);
+    ).toBeCloseTo(15.8167, 3);
     expect(
       netAprAfterFees({
         funding_diff_apr: 18.25,

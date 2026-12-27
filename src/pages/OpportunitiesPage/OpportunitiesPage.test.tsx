@@ -629,4 +629,30 @@ describe("OpportunitiesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notify me in Telegram" }));
     expect(mockUpdateTelegramSubMutate).toHaveBeenCalledWith(true, expect.any(Object));
   });
+
+  it("scrolls to the trust block once when status arrives, then leaves later refreshes alone", () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    mockUseStatus.mockReturnValue({ data: null });
+    const view = renderPage("/#trust");
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockClear();
+
+    mockUseStatus.mockReturnValue({ data: { uptime_seconds: 1 } });
+    view.rerender(
+      <MemoryRouter initialEntries={["/#trust"]}>
+        <OpportunitiesPage />
+      </MemoryRouter>
+    );
+    expect(scroll).toHaveBeenCalledTimes(1);
+    scroll.mockClear();
+
+    mockUseStatus.mockReturnValue({ data: { uptime_seconds: 32 } });
+    view.rerender(
+      <MemoryRouter initialEntries={["/#trust"]}>
+        <OpportunitiesPage />
+      </MemoryRouter>
+    );
+    expect(scroll).not.toHaveBeenCalled();
+  });
 });

@@ -131,7 +131,12 @@ export function missingFeeWarning(item: OpportunityItem): string | null {
 
 export function payoffTrustworthy(item: OpportunityItem): boolean {
   if (missingFeeWarning(item)) return false;
-  if (item.hours_to_breakeven == null) return false;
+  // Payoff after costs is min_profitable_hours. hours_to_breakeven is only the
+  // unfavourable entry-gap recovery, and the API leaves it null when that gap
+  // is already in the trader's favour.
+  if (item.min_profitable_hours == null || !Number.isFinite(item.min_profitable_hours)) {
+    return false;
+  }
   if (!Number.isFinite(item.funding_diff_apr) || !Number.isFinite(item.total_cost_bps)) {
     return false;
   }

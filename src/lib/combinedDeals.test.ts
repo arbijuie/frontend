@@ -5,6 +5,7 @@ import {
   combineDeals,
   dangerPriceCombinedDeals,
   missingFeeWarning,
+  payoffTrustworthy,
   pickDealForPage,
   traderCombinedDeals,
 } from "./combinedDeals";
@@ -102,6 +103,32 @@ describe("combineDeals", () => {
     );
     expect(picked?.status).toBe("ready");
     expect(picked?.item.strategy_type).toBe("cash_and_carry");
+  });
+
+  it("treats a favourable entry gap as trustworthy when cost payoff is known", () => {
+    expect(
+      payoffTrustworthy(
+        deal({
+          hours_to_breakeven: null,
+          min_profitable_hours: 96,
+          effective_hold_hours: 720,
+          funding_diff_apr: 18.25,
+          total_cost_bps: 20,
+        })
+      )
+    ).toBe(true);
+  });
+
+  it("does not treat a missing cost payoff as trustworthy", () => {
+    expect(
+      payoffTrustworthy(
+        deal({
+          hours_to_breakeven: 96,
+          min_profitable_hours: null,
+          effective_hold_hours: 720,
+        })
+      )
+    ).toBe(false);
   });
 
   it("names the Aster wallet-deposit wait on missing fees", () => {

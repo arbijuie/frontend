@@ -315,6 +315,7 @@ describe("OpportunityCard", () => {
     expect(screen.getByText("1.2h")).toBeTruthy();
     expect(screen.getByText("48.0h")).toBeTruthy();
     expect(screen.getByText("6.0h")).toBeTruthy();
+    expect(screen.getByText("6 h")).toBeTruthy();
   });
 
   it("shows provenance section with effective taker fees after expanding it", () => {
@@ -425,7 +426,7 @@ describe("OpportunityCard", () => {
     const collapsed = article.textContent ?? "";
     expect(collapsed).toContain("Buy");
     expect(collapsed).toContain("Sell");
-    expect(collapsed).toContain("% / year");
+    expect(collapsed).toContain("% / year before fees");
     expect(collapsed).toContain("Risk:");
     expect(screen.getByRole("button", { name: /Open trade/ }).textContent).toContain("Open");
     expect(collapsed).not.toMatch(/bps/i);

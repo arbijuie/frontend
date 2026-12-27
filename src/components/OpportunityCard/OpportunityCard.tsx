@@ -194,7 +194,7 @@ const OpportunityCard = ({
         <ExchangeBadge exchange={shortVenue} />
       </div>
       <div className={styles.headline}>
-        <div className={styles.headlineLabel}>≈ % / year</div>
+        <div className={styles.headlineLabel}>≈ % / year before fees</div>
         <div
           className={`${styles.headlineValue} ${
             item.status === "ready" && item.funding_diff_apr > 0
@@ -272,7 +272,7 @@ const OpportunityCard = ({
             </div>
             <div>
               <div className={styles.metricLabel}>Pays off in</div>
-              <div className={styles.metricValue}>{formatPayoff(item.hours_to_breakeven)}</div>
+              <div className={styles.metricValue}>{formatPayoff(item.min_profitable_hours)}</div>
             </div>
           </div>
           {item.reasons?.length ? (
