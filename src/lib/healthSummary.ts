@@ -83,11 +83,11 @@ export function healthSummary(
     return { level: "danger", title: "Something is wrong", details: [...danger, ...warning] };
   }
   if (warning.length > 0) {
-    return { level: "warning", title: "Working, with problems", details: warning };
+    return { level: "warning", title: "Running with limits", details: warning };
   }
   return {
     level: "ok",
-    title: "Everything is working",
+    title: "System OK",
     details: [`All ${watched.length} exchanges answer and prices are fresh.`],
   };
 }

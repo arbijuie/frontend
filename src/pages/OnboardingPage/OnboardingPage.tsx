@@ -56,7 +56,7 @@ const NEXT_LINKS = [
   },
   { to: "/learn/journal", label: "Daily journal", text: "What the screener found, day by day." },
   {
-    to: "/learn/about",
+    to: "/learn/how-it-works",
     label: "Trading styles",
     text: "How strict each mode is and what it shows.",
   },

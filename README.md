@@ -28,10 +28,9 @@ Leave `VITE_ARB_WS_URL` empty to derive the WebSocket URL from `VITE_ARB_API_URL
 
 Bottom menu (via `OperatorLayout`):
 
-- Default bar: **Deals · Stats · Backtest · More**
-- Live-entry bar: **Deals · Auto · Stats · Backtest · More**
+- Bar: **Deals · Backtest · Open deals · Auto · More** (Auto always present)
 
-Settings under More: Display & alerts (`/settings/display-alerts` — trading style presets with meaning-grouped personal fields except the five Deals knobs score / hold / order / slip / max diff APR, notifications, hidden deals), Fees & venues (`/settings/fees-venues` — last-pass live taker fees, not Settings seeds), Shared defaults (`/settings/shared-defaults` — operator full number set). Deals → For experts edits those five knobs. Legacy personal group paths redirect to Display & alerts `#style`. Never bar tabs. Stats (`/learn/statistics`, page title Statistics) is on the primary bar. Legacy `/config` redirects to Shared defaults; `/settings#style|notifications|hidden-deals` redirects to Display & alerts. Health (`/status`) is under More → Tools (not a bar tab). Backtest stays on the primary bar. About "Choose in Display & alerts" goes to `/settings/display-alerts`. Operations (`/operations`) is the operator actions/positions/guardrails/snapshot-health surface (renamed from System logs). Execution readiness is `/execution/preflight`.
+More lists Getting started (Welcome, How it works, Display & alerts), then For experts (Statistics, Fees & venues, Check connection, Shared defaults, Execution readiness, Operations). Deals → For experts edits the five knobs score / hold / order / slip / max diff APR and holds former Health expert panels. `/status` redirects to Deals `#trust`. There is no separate Health screen. Legacy `/config` redirects to Shared defaults; `/settings#style|notifications|hidden-deals` redirects to Display & alerts. About folds into How it works. Daily history opens from Backtest.
 
 ## Stack
 

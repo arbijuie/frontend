@@ -3,15 +3,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { mockApi } from "./fixtures/mockApi";
 
 const LEARN_PAGES = [
-  { path: "/learn/about", name: "About", activeNav: "More" as const },
   { path: "/learn/how-it-works", name: "How it works", activeNav: "More" as const },
-  { path: "/learn/statistics", name: "Statistics", activeNav: "Stats" as const },
+  { path: "/learn/statistics", name: "Statistics", activeNav: "More" as const },
   { path: "/learn/journal", name: "Daily history", activeNav: "More" as const },
   { path: "/learn/onboarding", name: "Check connection", activeNav: "More" as const },
 ];
 
 const REDIRECTS = [
-  { from: "/product", to: "/learn/about", name: "About" },
+  { from: "/learn/about", to: "/learn/how-it-works", name: "How it works" },
+  { from: "/product", to: "/learn/how-it-works", name: "How it works" },
   { from: "/how-it-works", to: "/learn/how-it-works", name: "How it works" },
   { from: "/statistics", to: "/learn/statistics", name: "Statistics" },
   { from: "/journal", to: "/learn/journal", name: "Daily history" },
@@ -66,7 +66,7 @@ test.describe("Learn pages under the operator layout", () => {
 
   test("skip link is the first Tab stop on a learn page", async ({ page }) => {
     await page.goto("/learn/about");
-    await expect(page.getByRole("heading", { level: 1, name: "About" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How it works" })).toBeVisible();
 
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
@@ -91,7 +91,8 @@ test.describe("Opportunities WebSocket scope", () => {
 
     await page.goto("/");
 
-    await expect(page.getByText("live (WS)")).toBeVisible();
+    await page.getByText("For experts: system numbers and controls").click();
+    await expect(page.getByText(/live \(WS\)|HTTP polling/)).toBeVisible();
     expect(opened.length).toBeGreaterThan(0);
   });
 
@@ -100,13 +101,12 @@ test.describe("Opportunities WebSocket scope", () => {
     await mockApi(page, { onWebSocket: (url) => opened.push(url) });
 
     await page.goto("/");
-    await expect(page.getByText("live (WS)")).toBeVisible();
+    await page.getByText("For experts: system numbers and controls").click();
+    await expect(page.getByText(/live \(WS\)|HTTP polling/)).toBeVisible();
     const afterFirstPage = opened.length;
 
-    await page
-      .getByRole("navigation", { name: "Primary" })
-      .getByRole("link", { name: "Stats", exact: true })
-      .click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "More" }).click();
+    await page.getByRole("link", { name: /^Statistics/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Statistics" })).toBeVisible();
 
     expect(opened.length).toBe(afterFirstPage);

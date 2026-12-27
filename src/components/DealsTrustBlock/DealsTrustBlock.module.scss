@@ -1,0 +1,44 @@
+.block {
+  @include v.card;
+  display: flex;
+  flex-direction: column;
+  gap: v.space(2);
+  margin-bottom: v.space(3);
+}
+
+.title {
+  margin: 0;
+  font-size: v.font-size(base);
+}
+
+.line {
+  margin: 0;
+  color: v.color(text-secondary);
+  font-size: v.font-size(sm);
+}
+
+.problem,
+.fee {
+  margin: 0;
+  font-size: v.font-size(sm);
+}
+
+.problem {
+  color: v.color(warning-text);
+}
+
+.fee {
+  color: v.color(warning-text);
+}
+
+.todos {
+  margin: 0;
+  padding-left: v.space(4);
+  color: v.color(text-secondary);
+  font-size: v.font-size(sm);
+}
+
+.venuesTitle {
+  margin: v.space(1) 0 0;
+  font-size: v.font-size(sm);
+}

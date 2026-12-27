@@ -210,7 +210,13 @@ describe("BacktestPage", () => {
       refetch: refetchSummary,
     });
     renderBacktestPage();
-    expect(screen.getByText(/no snapshot data captured yet/i)).not.toBeNull();
+    expect(
+      screen.getByText(/No captured history is available to replay yet/i)
+    ).not.toBeNull();
+    expect(screen.getByText(/will not invent an after-cost result/i)).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Daily history" }).getAttribute("href")).toBe(
+      "/learn/journal"
+    );
   });
 
   it("happy path: replay -> shows used params -> create lock -> hint shown", async () => {

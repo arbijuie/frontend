@@ -96,6 +96,11 @@ function ExecutionSheetContent({
       disabledReason = "Only deals marked Ready can be opened.";
     } else if (wrongCoin) {
       disabledReason = "The prices look like two different coins, so this deal cannot be opened.";
+    } else if (
+      (opportunity.reasons ?? []).some((reason) => reason.code === "real_fee_unavailable") &&
+      [longVenue, shortVenue].includes("aster")
+    ) {
+      disabledReason = "Aster fees are waiting on a wallet deposit, so this deal cannot be opened.";
     }
   }
   const listedBlockers =

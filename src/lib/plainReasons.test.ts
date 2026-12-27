@@ -3,7 +3,7 @@ import { plainCode, plainReason, plainReasons, whatWouldMakeReady } from "./plai
 describe("plainReasons", () => {
   it("translates the missing fee code", () => {
     expect(plainReason({ code: "venue_fee_source_not_integrated", message: "raw" })).toBe(
-      "Real fee data is missing for this exchange"
+      "Fee data is missing"
     );
   });
 

@@ -20,17 +20,18 @@ test.describe("Informational cards lead somewhere", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Deals" })).toBeVisible();
   });
 
-  test("Statistics: a venue opens Health", async ({ page }) => {
+  test("Statistics: a venue opens Deals trust", async ({ page }) => {
     await page.goto("/learn/statistics");
     await page.getByRole("list", { name: "Venue data sources" }).getByRole("link").first().click();
 
-    await expect(page).toHaveURL(/\/status$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Health" })).toBeVisible();
+    await expect(page).toHaveURL(/\/#trust$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Deals" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Can I trust this list?" })).toBeVisible();
   });
 
   test("How it works: a verdict opens Deals with that status", async ({ page }) => {
     await page.goto("/learn/how-it-works");
-    await page.getByRole("link", { name: "BLOCKED: show blocked deals" }).click();
+    await page.getByRole("link", { name: "Blocked: show blocked deals" }).click();
 
     await expect(page).toHaveURL(/status=blocked/);
     await expect(page.getByRole("heading", { level: 1, name: "Deals" })).toBeVisible();

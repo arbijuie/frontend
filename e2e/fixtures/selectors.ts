@@ -1,21 +1,16 @@
 import type { Page } from "@playwright/test";
 
-/** Primary chrome: Deals | Stats | Backtest | More (Settings and Health are not bar tabs). */
+/** Primary chrome: Deals · Backtest · Open deals · Auto · More */
 export const PRIMARY_NAV_LABELS = [
   "Deals",
-  "Stats",
   "Backtest",
+  "Open deals",
+  "Auto",
   "More",
 ] as const;
 
-/** Live-entry chrome: Deals | Auto | Stats | Backtest | More (Settings is seven More rows). */
-export const LIVE_PRIMARY_NAV_LABELS = [
-  "Deals",
-  "Auto",
-  "Stats",
-  "Backtest",
-  "More",
-] as const;
+/** Auto is always on the bar. Same labels as the default menu. */
+export const LIVE_PRIMARY_NAV_LABELS = PRIMARY_NAV_LABELS;
 
 export function primaryNav(page: Page) {
   return page.getByRole("navigation", { name: "Primary" });
@@ -25,7 +20,8 @@ export function primaryNavLink(
   page: Page,
   label: (typeof PRIMARY_NAV_LABELS)[number] | (typeof LIVE_PRIMARY_NAV_LABELS)[number]
 ) {
-  return primaryNav(page).getByRole("link", { name: label, exact: true });
+  const name = label === "Open deals" ? "My open deals" : label;
+  return primaryNav(page).getByRole("link", { name, exact: true });
 }
 
 /** Aria-label pattern for Deal Open CTAs on opportunity cards. */

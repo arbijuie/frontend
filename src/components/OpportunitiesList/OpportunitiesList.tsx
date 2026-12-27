@@ -7,12 +7,13 @@ import SymbolSearch from "../SymbolSearch/SymbolSearch";
 import EmptyState from "../EmptyState/EmptyState";
 import { isDangerPrice } from "../../lib/dealsSummary";
 import { SORT_OPTIONS, type SortKey, type StatusFilter } from "../../lib/opportunitiesUrlState";
+import { pairKey, type CombinedDeal } from "../../lib/combinedDeals";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 const STATUS_LABELS: Record<Exclude<StatusFilter, "all">, string> = {
   ready: "ready",
-  watching: "watching",
+  watching: "on watch",
   blocked: "blocked",
 };
 
@@ -186,6 +187,7 @@ interface OpportunitiesListProps {
   readyLimit?: number;
   /** Default view keeps blocked deals out of the collapsed groups. */
   showBlocked?: boolean;
+  combined?: CombinedDeal[];
 }
 
 const OpportunitiesList = ({
@@ -202,7 +204,9 @@ const OpportunitiesList = ({
   showControls = true,
   readyLimit,
   showBlocked = true,
+  combined,
 }: OpportunitiesListProps) => {
+  const combinedByKey = new Map((combined ?? []).map((deal) => [deal.key, deal]));
   const [controlDraft, setControlDraft] = useState(search);
   const listed = items.filter((item) => !isDangerPrice(item));
   const query = showControls ? controlDraft : search;
@@ -234,15 +238,15 @@ const OpportunitiesList = ({
       : readyItems;
   const renderCards = (list: OpportunityItem[]) =>
     list.map((item) => {
-      const longVenue = item.legs?.find((leg) => leg.side === "long")?.venue ?? "unknown";
-      const shortVenue = item.legs?.find((leg) => leg.side === "short")?.venue ?? "unknown";
+      const deal = combinedByKey.get(pairKey(item));
       return (
         <OpportunityCard
-          key={`${item.symbol}-${longVenue}-${shortVenue}`}
+          key={pairKey(item)}
           item={item}
           updatedAt={updatedAt}
           now={now}
           onExecute={onExecute}
+          strategies={deal?.strategies}
         />
       );
     });

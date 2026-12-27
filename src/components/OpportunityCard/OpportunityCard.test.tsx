@@ -107,7 +107,7 @@ describe("OpportunityCard", () => {
     fireEvent.click(screen.getByRole("button", { name: /more details/i }));
 
     expect(screen.getByText(/Income too small to enter/)).toBeTruthy();
-    expect(screen.getByText(/Payout rate keeps changing direction/)).toBeTruthy();
+    expect(screen.getByText(/Payout rate changed direction today/)).toBeTruthy();
   });
 
   it("includes basis divergence penalty in score breakdown", () => {

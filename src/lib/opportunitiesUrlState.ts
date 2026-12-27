@@ -29,7 +29,7 @@ export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 export const STATUS_FILTER_OPTIONS: { key: StatusFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "ready", label: "Ready" },
-  { key: "watching", label: "Watching" },
+  { key: "watching", label: "On watch" },
   { key: "blocked", label: "Blocked" },
 ];
 

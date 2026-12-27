@@ -9,6 +9,7 @@ import HelpTooltip from "../HelpTooltip/HelpTooltip";
 import { plainReasons } from "../../lib/plainReasons";
 import { checkPrices } from "../../lib/priceCheck";
 import { bpsToPercent, dealPath, formatPayoff } from "../../lib/dealFormat";
+import { missingFeeWarning, strategyName } from "../../lib/combinedDeals";
 import { Link, useInRouterContext } from "react-router-dom";
 import VisuallyHidden from "../VisuallyHidden/VisuallyHidden";
 import CoinLogo from "../CoinLogo/CoinLogo";
@@ -36,6 +37,7 @@ interface OpportunityCardProps {
   updatedAt: string | null;
   now: Date;
   onExecute?: (item: OpportunityItem) => void;
+  strategies?: string[];
 }
 
 function formatSigned(value: number, fractionDigits = 2): string {
@@ -97,7 +99,13 @@ function routeLabel(longVenue: string, shortVenue: string): string {
   return `${longVenue} to ${shortVenue}`;
 }
 
-const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardProps) => {
+const OpportunityCard = ({
+  item,
+  updatedAt,
+  now,
+  onExecute,
+  strategies,
+}: OpportunityCardProps) => {
   const detailsId = useId();
   const headingId = useId();
   const routeId = useId();
@@ -186,13 +194,27 @@ const OpportunityCard = ({ item, updatedAt, now, onExecute }: OpportunityCardPro
         <ExchangeBadge exchange={shortVenue} />
       </div>
       <div className={styles.headline}>
-        <div className={styles.headlineLabel}>Expected income</div>
+        <div className={styles.headlineLabel}>≈ % / year</div>
         <div
-          className={`${styles.headlineValue} ${item.funding_diff_apr > 0 ? styles.positive : styles.neutral}`}
+          className={`${styles.headlineValue} ${
+            item.status === "ready" && item.funding_diff_apr > 0
+              ? styles.positive
+              : item.status === "watching"
+                ? styles.watch
+                : styles.neutral
+          }`}
         >
-          {formatSigned(item.funding_diff_apr, 1)}% / year
+          {formatSigned(Math.round(item.funding_diff_apr), 0)}% / year
+        </div>
+        <div className={styles.strategyLine}>
+          {(strategies && strategies.length > 0 ? strategies : [strategyName(item)]).join(" · ")}
         </div>
       </div>
+      {missingFeeWarning(item) && (
+        <div className={styles.priceWarning} role="status">
+          {missingFeeWarning(item)}
+        </div>
+      )}
 
       {(item.long_forecast?.is_unstable || item.short_forecast?.is_unstable) && (
         <div className={styles.instabilityBadge}>⚠ Funding unstable</div>

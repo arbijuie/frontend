@@ -42,75 +42,60 @@ function renderNavWithLiveEntry(initialPath: string, canArmLiveEntry: boolean) {
 }
 
 describe("Nav", () => {
-  it("renders all sections in workflow order with unique routes", () => {
+  it("renders the locked trader menu with unique routes", () => {
     renderNav("/");
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = Array.from(nav.querySelectorAll("a"));
 
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
-      "Stats",
       "Backtest",
+      "Open deals",
+      "Auto",
       "More",
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
-      "/learn/statistics",
       "/backtest",
+      "/positions",
+      "/automation",
       "/more",
     ]);
+    expect(screen.getByRole("link", { name: "My open deals" })).toBeTruthy();
     expect(links.some((link) => link.getAttribute("href") === "/status")).toBe(false);
     expect(links.some((link) => link.getAttribute("href") === "/settings")).toBe(false);
     expect(new Set(NAV_ITEMS.map((item) => item.to)).size).toBe(NAV_ITEMS.length);
   });
 
-  it("adds Auto before Stats in the live menu and keeps Backtest before More", () => {
-    renderNavWithLiveEntry("/settings", true);
-    const nav = screen.getByRole("navigation", { name: "Primary" });
-    const links = Array.from(nav.querySelectorAll("a"));
-
-    expect(links.map((link) => link.textContent)).toEqual([
-      "Deals",
-      "Auto",
-      "Stats",
-      "Backtest",
-      "More",
-    ]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/",
-      "/automation",
-      "/learn/statistics",
-      "/backtest",
-      "/more",
-    ]);
-    // Settings is reached via More, so More stays highlighted on /settings.
-    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
-  });
-
-  it("keeps Stats tab when live entry is not allowed", () => {
+  it("keeps Auto on the bar even when live entry is not allowed", () => {
     renderNavWithLiveEntry("/", false);
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const links = Array.from(nav.querySelectorAll("a"));
-
     expect(links.map((link) => link.textContent)).toEqual([
       "Deals",
-      "Stats",
       "Backtest",
+      "Open deals",
+      "Auto",
       "More",
     ]);
   });
 
-  it.each(NAV_ITEMS.map((item) => [item.label, item.to]))(
-    "marks only %s as the current page on %s",
-    (label, path) => {
-      renderNav(path);
-      const current = screen
-        .getAllByRole("link")
-        .filter((link) => link.getAttribute("aria-current") === "page");
-      expect(current).toHaveLength(1);
-      expect(current[0].textContent).toContain(label);
-    }
-  );
+  it.each([
+    ["Deals", "/"],
+    ["Backtest", "/backtest"],
+    ["My open deals", "/positions"],
+    ["Auto", "/automation"],
+    ["More", "/more"],
+  ])("marks only %s as the current page on %s", (label, path) => {
+    renderNav(path);
+    const current = screen
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page");
+    expect(current).toHaveLength(1);
+    expect(current[0].getAttribute("aria-label") ?? current[0].textContent).toContain(
+      label === "My open deals" ? "My open deals" : label
+    );
+  });
 
   it("does not mark Deals active on nested unknown paths", () => {
     renderNav("/does-not-exist");
@@ -129,25 +114,23 @@ describe("Nav", () => {
     }
   });
 
-  it("marks Stats active on Statistics and leaves More inactive", () => {
+  it("keeps More highlighted on Statistics and Learn pages", () => {
     render(
       <MemoryRouter initialEntries={["/learn/statistics"]}>
         <Nav />
       </MemoryRouter>
     );
-    expect(screen.getByRole("link", { name: "Stats" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Deals" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("keeps More highlighted on a Learn page that is not Stats", () => {
+  it("keeps More highlighted on a Learn page", () => {
     render(
       <MemoryRouter initialEntries={["/learn/how-it-works"]}>
         <Nav />
       </MemoryRouter>
     );
     expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Stats" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("marks Backtest active on /backtest and leaves More inactive", () => {
@@ -156,5 +139,10 @@ describe("Nav", () => {
       "page"
     );
     expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps More highlighted on /settings", () => {
+    renderNav("/settings");
+    expect(screen.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
   });
 });

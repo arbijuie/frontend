@@ -20,7 +20,7 @@ describe("StatusFilterTabs", () => {
     expect(screen.getByRole("button", { name: /^all/i }).getAttribute("aria-pressed")).toBe(
       "false"
     );
-    expect(screen.getByRole("button", { name: /^watching/i }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: /^on watch/i }).getAttribute("aria-pressed")).toBe(
       "false"
     );
   });

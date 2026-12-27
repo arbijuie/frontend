@@ -72,8 +72,7 @@ function modeCanRun(mode: AutomationModeItem): boolean {
   return mode.enabled && mode.state !== "disabled" && !mode.paused;
 }
 
-type Sheet = "arm" | "real" | null;
-type ModeNote = "stay-test" | "stay-live" | null;
+type Sheet = "arm" | null;
 
 const AutomationPage = () => {
   usePageTitle("Auto-trading");
@@ -82,9 +81,15 @@ const AutomationPage = () => {
   const control = useAutomationControl();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [realMoneyOk, setRealMoneyOk] = useState(false);
-  const [modeNote, setModeNote] = useState<ModeNote>(null);
 
-  const warnings = data ? Array.from(new Set([...postureWarnings(data), ...modeBlockers(data)])) : [];
+  const warnings = data
+    ? Array.from(new Set([...postureWarnings(data), ...modeBlockers(data)])).filter(
+        (line, _index, all) =>
+          !all.some(
+            (other) => other !== line && other.toLowerCase().includes(line.toLowerCase())
+          )
+      )
+    : [];
   const limits = moneyLimits(config);
   const testMode = data ? data.posture.exec_dry_run : true;
   // Switch is ON whenever either capability is active so operators can always pause live activity.
@@ -112,7 +117,6 @@ const AutomationPage = () => {
     }
     if (!canArm) return;
     if (!data.posture.exec_dry_run) {
-      setModeNote(null);
       setRealMoneyOk(false);
       setSheet("arm");
       return;
@@ -120,30 +124,9 @@ const AutomationPage = () => {
     control.mutate({ target: "all", action: "resume", reason: "" });
   };
 
-  const chooseTestMode = () => {
-    closeSheet();
-    if (!testMode) {
-      setModeNote("stay-live");
-      return;
-    }
-    setModeNote(null);
-  };
-
-  const chooseRealMoney = () => {
-    if (!testMode) return;
-    setModeNote(null);
-    setRealMoneyOk(false);
-    setSheet("real");
-  };
-
   const confirmRealMoney = () => {
-    if (sheet === "arm") {
-      control.mutate({ target: "all", action: "resume", reason: "" });
-      closeSheet();
-      return;
-    }
+    control.mutate({ target: "all", action: "resume", reason: "" });
     closeSheet();
-    setModeNote("stay-test");
   };
 
   return (
@@ -186,24 +169,9 @@ const AutomationPage = () => {
             Enter and exit deals automatically
           </label>
 
-          <div className={styles.modeChoice} role="group" aria-label="Test or real money">
-            <button
-              type="button"
-              className={testMode ? styles.modeOn : styles.button}
-              aria-pressed={testMode}
-              onClick={chooseTestMode}
-            >
-              Test
-            </button>
-            <button
-              type="button"
-              className={!testMode ? styles.modeOn : styles.button}
-              aria-pressed={!testMode}
-              onClick={chooseRealMoney}
-            >
-              Real money
-            </button>
-          </div>
+          <p className={styles.testPosture} role="status">
+            {testMode ? "Test mode. No real money is used." : "This server is already in real money."}
+          </p>
 
           <Link className={styles.styleLink} to="/settings/display-alerts#style">
             Style
@@ -220,25 +188,13 @@ const AutomationPage = () => {
             </dl>
           </div>
 
-          {modeNote === "stay-test" && (
-            <p role="status">
-              Staying in test mode. This screen cannot turn real money on.
-            </p>
-          )}
-          {modeNote === "stay-live" && (
-            <p role="status">
-              Still in real money mode. This screen cannot switch back to test mode; turn the switch
-              off above to pause auto-trading.
-            </p>
-          )}
-
           {heldBack && (
             <div className={styles.banner} role="alert">
               {warnings.length > 0
                 ? warnings.join(" ")
                 : "Can't turn on: auto-trading is turned off in settings."}{" "}
-              <Link className={styles.holdLink} to="/status">
-                Health
+              <Link className={styles.holdLink} to="/#trust">
+                See why on Deals
               </Link>
             </div>
           )}
@@ -298,7 +254,7 @@ const AutomationPage = () => {
 
           {sheet && (
             <RealMoneyConfirm
-              action={sheet === "arm" ? "let the bot open deals" : "switch auto to real money"}
+              action="let the bot open deals"
               checked={realMoneyOk}
               onChange={setRealMoneyOk}
               limits={limits}

@@ -19,18 +19,18 @@ test.describe("Nav restructure screenshots", () => {
 
     await page.goto("/more");
     await expect(page.getByRole("heading", { level: 1, name: "More" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Getting started" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "For experts" })).toBeVisible();
     const main = page.getByRole("main");
     await expect(main.getByRole("link", { name: /Results so far/i })).toHaveCount(0);
     await expect(main.getByRole("link", { name: /^Stats$/i })).toHaveCount(0);
-    await expect(main.getByRole("link", { name: /^Statistics/i })).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath("nav-more-after.png"),
       fullPage: true,
     });
 
     await page.goto("/learn/statistics");
-    await expect(primaryNav(page).getByRole("link", { name: "Stats" })).toHaveAttribute(
+    await expect(primaryNav(page).getByRole("link", { name: "More" })).toHaveAttribute(
       "aria-current",
       "page"
     );

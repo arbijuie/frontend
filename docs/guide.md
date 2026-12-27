@@ -55,30 +55,23 @@ Notes:
 
 ## Navigation
 
-Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen
-(four items by default; five when live entry can be armed):
+Every page uses one layout (`OperatorLayout`) with a bottom menu on every screen:
 
-- Default bar: **Deals · Stats · Backtest · More**
-- Live-entry bar (when this user can arm live entry): **Deals · Auto · Stats · Backtest · More**
+- Bar: **Deals · Backtest · Open deals · Auto · More**. The visible Open deals tab is labeled **My open deals** for assistive tech. Auto stays on the bar even when trading is off.
 
-- `Deals` (`/`): Ranked list of deals, ready deals first (wrong-token prices hidden from the default list; expert filters and diagnostics under "For experts"). Deals → For experts edits the five personal knobs `min_score_bps`, `expected_hold_hours`, `default_order_size_usd`, `max_entry_slippage_bps`, and `max_reasonable_apr` via `PATCH /me/preferences`.
-- `Stats` (`/learn/statistics`): Live screener coverage, deal grades, venues, and signal quality — page title **Statistics**.
-- `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar.
-- `More` (`/more`): Settings groups, Learn pages, and Tools. It stays highlighted on Learn pages other than Statistics, on `/welcome`, and on `/settings*`.
-- `Display & alerts` (`/settings/display-alerts`): Trading style presets (Careful / Balanced / Bold / Discovery) with meaning-grouped personal fields except the five Deals knobs, Notifications, Hidden deals — More → Settings.
-- `Fees & venues` (`/settings/fees-venues`): Last screener-pass live taker fees for Hyperliquid, Aster, Extended, Lighter, and Bybit, with `real_rest` vs config fallback, Lighter missing-symbol coverage, and fetch-failure causes. The Hyperliquid wallet row is the fee-lookup identity. Settings seeds are labeled as fallbacks, not live fees. Maker fees have no live source. The page polls `GET /status` and `GET /config` like Health. More → Settings.
-- `Shared defaults` (`/settings/shared-defaults`): Everyone-affecting runbook defaults (full number set for operators) and runtime snapshot — More → Settings.
-- `Health` (`/status`): Runtime traffic light and exchange feeds — under More → Tools (not a bottom-bar tab); deep links still work.
+- `Deals` (`/`): Trader first view with All / Ready / On watch / Blocked tiles, a trust block, fee warning, full venue list, current problems, Ready cards, and a collapsed On watch group. One card per coin and venue pair. The card shows the best Ready % / year, otherwise the best Watching % / year, and names the strategy inside. Pairs whose strategies are all Blocked stay off the trader list and remain under Deals → For experts, including a wrong-token pair. Missing-fee Watching stays visible with a warning; Aster copy names the wallet-deposit wait. Deals → For experts edits the five personal knobs `min_score_bps`, `expected_hold_hours`, `default_order_size_usd`, `max_entry_slippage_bps`, and `max_reasonable_apr` via `PATCH /me/preferences`, and holds the former Health expert panels.
+- `Backtest` (`/backtest`): Replay, history, and survival analysis — always on the primary bar. Summary, Replay, Execution gate, Strategy locks, Detail, History, and Survival stay. Replay names the data source. An after-cost result appears only when replay returns closed trades and cost fields. Daily history opens from Backtest.
+- `Open deals` (`/positions`): My open deals. Empty book names the reason: trading off, no Ready deal, or nothing opened yet.
+- `Auto` (`/automation`): one trader switch, locked reason, Test posture, style, and three limits. Real money stays out of the first view.
+- `More` (`/more`): Getting started, then For experts. It stays highlighted on Learn pages, on `/welcome`, and on `/settings*`.
 
-Groups under More (order: Learn → Settings → Tools):
+Groups under More (order: Getting started → For experts):
 
-- Learn: Getting started (`/welcome`), How it works (`/learn/how-it-works`),
-  Check connection (`/learn/onboarding`). Statistics is on the primary bar (not duplicated here).
-  About (`/learn/about`) and Daily history (`/learn/journal`) stay routable for deep links and
-  in-app links but are not More rows (modes are chosen in Display & alerts; Daily history waits on
-  backtest capture).
-- Settings (three rows): Display & alerts → `/settings/display-alerts` (presets + meaning-grouped personal fields except the five Deals knobs); Fees & venues → `/settings/fees-venues`; Shared defaults → `/settings/shared-defaults`. Legacy `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`, and `/settings/strategy-tuning` redirect to Display & alerts `#style`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults at page top).
-- Tools: Health (`/status`), Auto (`/automation`), My open deals (`/positions`), Execution readiness (`/execution/preflight`), Operations (`/operations`). Legacy `/config` redirects to Shared defaults. Auto stays under More while live entry cannot be armed; Backtest and Stats are on the bar, not under More.
+- Getting started: Getting started (`/welcome`), How it works (`/learn/how-it-works`), Display & alerts (`/settings/display-alerts`).
+- For experts: Statistics (`/learn/statistics`), Fees & venues (`/settings/fees-venues`), Check connection (`/learn/onboarding`), Shared defaults (`/settings/shared-defaults`), Execution readiness (`/execution/preflight`), Operations (`/operations`).
+- Daily history (`/learn/journal`) stays routable and opens from Backtest. `/learn/about` and `/product` redirect to How it works.
+- `/status` redirects to Deals `#trust`. There is no separate Health screen.
+- Legacy `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`, and `/settings/strategy-tuning` redirect to Display & alerts `#style`. Bare `/settings` redirects (Display & alerts hashes → that page; otherwise Shared defaults at page top). Legacy `/config` redirects to Shared defaults.
 
 The header has a Back and a Forward button. They follow the in-app history,
 including filter changes on Deals, and stay reachable with the keyboard when
@@ -93,46 +86,18 @@ screen is added to `MORE_SECTIONS` unless it truly belongs on the bottom menu.
 
 Routes are in [src/App.tsx](../src/App.tsx):
 
-- `/` Deals: ready deals first, On watch and Blocked folded. The status tiles
-  on the main Deals surface (All / Ready / Watching / Blocked) drive which board
-  columns are visible (`?status=` in the URL). When nothing is Ready, the
-  ready-empty banner still leaves the On watch and Blocked columns on the board
-  so those tiles can switch the feed. Expert search, sort and strategy controls
-  stay under "For experts". Each card has an "Open position" button (see
-  "Opening a position") and a link to the deal page.
-- `/deals/:symbol/:long/:short` Deal page: costs, both sides of the deal, a
-  size calculator, the reasons a deal is blocked and the wrong-coin warning.
-- `/positions` My open deals (More > Tools): open pairs
-  with Net PnL, funding income, notional and Net APR, the 7 day realized PnL,
-  and "Close position" (see "Closing a position"). The Positions tab in
-  `/operations` shows similar data for operators; `/positions` is the trader
-  view.
-- `/welcome` Getting started (More > Learn): three short screens (what the app does, three risks,
-  and a style choice with live/test posture read from `/config`). Signed-in profiles that have not
-  finished Welcome are redirected here from `/` and `/deals/*`; an authenticated save failure stays
-  on Welcome with an error alert rather than falling back to localStorage. Existing custom Config
-  overrides are preserved unless the user selects a new style.
-- `/status` Health (not on the bottom bar; deep links and in-app links still work): leads with the
-  traffic light, trader to-do list, Exchange Health, and a link to `My open deals`. Operator panels
-  — including Runtime Knobs, Pipeline Diagnostics, Live Transport, and the Stop-Trading Latch card —
-  live inside the collapsed **For experts** section. The Stop-Trading Latch card reads
-  `GET /risk/stop-trading`: running or stopped, the latched triggers, and the recovery gate
-  (cooldown, health checks, manual acknowledgment). When a critical stop needs a manual
-  acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit
-  `POST /risk/stop-trading/ack`; the answered state is shown without a page reload.
-- `/settings/display-alerts` Display & alerts: Style is the personal preset entry
-  (Careful / Balanced / Bold / Discovery). Choosing a style loads remaining Style-owned numbers into
-  meaning-grouped editable inputs (deal readiness, sizing, risk, strategy). Score, hold, order, slip,
-  and max diff APR stay editable on Deals → For experts and are hidden here. Save still writes the
-  full personal field set through `PATCH /me/preferences` (`preset` + `runbook_overrides`) via
-  `src/lib/runbookPreferences.ts` so hidden Deals overrides persist. Notifications and Hidden deals follow.
-  Legacy `/settings#style|notifications|hidden-deals` redirects here.
+- `/` Deals: All / Ready / On watch / Blocked tiles, trust block (`#trust`), fee warning, full venue list, current problems, Ready cards, collapsed On watch. Combined cards and all-Blocked hide are described above. When nothing is Ready, the empty banner names the On watch count and the leading reason, with Why so few pointing at `#trust`, Show deals on watch, and Notify when Telegram alerts work. Expert search, sort, strategy controls, former Health panels, and all-Blocked pairs stay under "For experts". A Ready card can open a deal (see "Opening a position") and link to the deal page.
+- `/deals/:symbol/:long/:short` Deal page: Buy / Sell, ≈ % / year, How it adds up, next payout, reasons, wrong-coin warning. The size calculator shows only when fees and payoff are trustworthy. Enter in test mode when Ready and trading is on. Details for experts stay collapsed.
+- `/positions` My open deals (menu): open pairs with Net PnL, funding income, notional and Net APR, the 7 day realized PnL, and "Close position" (see "Closing a position"). Empty book names trading off, no Ready deal, or nothing opened yet. The Positions tab in `/operations` stays the operator view.
+- `/welcome` Getting started (More → Getting started): three short screens (Earn from funding payments, Know the risks, Careful / Balanced / Bold) with Skip and Start in test mode. Signed-in profiles that have not finished or skipped Welcome are redirected here from `/` and `/deals/*`. An unsigned browser visit is optional. Check connection stays linked, pointing at For experts. An authenticated save failure stays on Welcome with an error alert rather than falling back to localStorage. Existing custom Config overrides are preserved unless the user selects a new style. Real money stays out of first-run.
+- `/status` redirects to `/#trust` on Deals. Trust copy (System OK / Running with limits, freshness, silent venues, why nothing is Ready, current problems, full venue list) lives on Deals. Former Health expert panels — Runtime Knobs, Pipeline Diagnostics, Live Transport, Stop-Trading Latch — live under Deals → For experts. The Stop-Trading Latch card reads `GET /risk/stop-trading`. When a critical stop needs a manual acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit `POST /risk/stop-trading/ack`.
+- `/settings/display-alerts` Display & alerts (More → Getting started): Style is the personal preset entry (Careful / Balanced / Bold). Discovery stays under For experts. Choosing a style loads remaining Style-owned numbers into meaning-grouped editable inputs. Score, hold, order, slip, and max diff APR stay editable on Deals → For experts and are hidden here. Save still writes the full personal field set through `PATCH /me/preferences` (`preset` + `runbook_overrides`) via `src/lib/runbookPreferences.ts` so hidden Deals overrides persist. Notifications and Hidden deals follow. Legacy `/settings#style|notifications|hidden-deals` redirects here.
 - `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`,
   `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (Style-owned fields live under Style; the five Deals knobs live on Deals).
-- `/settings/fees-venues` Fees & venues: last-pass live taker fees from `GET /status`
+- `/settings/fees-venues` Fees & venues (More → For experts): last-pass live taker fees from `GET /status`
   `venue_fees`, Hyperliquid wallet lookup identity from `GET /config`, and paired-venue /
-  book-fetch knobs (`ConfigAccordion` mode `fees-venues`).
-- `/settings/shared-defaults` Shared defaults: everyone-affecting runbook editor (`PATCH /config`
+  book-fetch knobs (`ConfigAccordion` mode `fees-venues`). The fee warning stays on Deals.
+- `/settings/shared-defaults` Shared defaults (More → For experts): everyone-affecting runbook editor (`PATCH /config`
   with persist / preview; no preset revert buttons) plus a read-only operator runtime snapshot
   without fees/venues. This is the only Settings screen that shows the full shared number set at
   once. Runtime-based personal profiles inherit the latest shared defaults after shared saves.
@@ -141,13 +106,15 @@ Routes are in [src/App.tsx](../src/App.tsx):
 - `/config` redirects to `/settings/shared-defaults` (legacy SPA address).
 - `/backtest` (primary bar) includes Summary, Replay, Execution gate, Strategy locks, History
   (per-pair replay history), and Survival (READY-episode survival and the persistence forecast).
-- `/execution/preflight` Execution readiness (More > Tools).
-- `/automation` Auto-trading (bar label Auto; More > Tools while live entry cannot be armed) provides one combined trader switch (`POST /automation/controls`
-  with `target="all"`), a Test / Real money posture indicator (with an explicit confirmation sheet
-  before arming live automation), key limits, active blockers, and the collapsed **Entry and exit
-  decision logs** (evaluator decision logs with a page-size control plus the operator control log).
+  Replay shows the data source in plain words (`runtime_capture` or `vooi_seed_overlay`). After-cost
+  copy appears only when replay returns closed trades. Empty capture does not invent a result.
+  Daily history opens from Backtest.
+- `/execution/preflight` Execution readiness (More → For experts).
+- `/automation` Auto-trading (bar label Auto) provides one combined trader switch (`POST /automation/controls`
+  with `target="all"`), Test posture on the first view, key limits, active blockers, and the collapsed **Entry and exit
+  decision logs**. Real money stays out of the first view. If the server is already live, arming still asks for the existing confirmation sheet.
   The switch stays active and pauseable whenever either auto-entry or auto-exit is running.
-- `/operations` Operations (More > Tools) has one tab per operator
+- `/operations` Operations (More → For experts) has one tab per operator
   surface, kept in the URL as `?tab=`: `actions` (open/close with an explicit confirmation
   step and the attempt timeline), `positions` (open pairs, venue accounts,
   daily PnL), `guardrails` (risk decisions and next steps), and `continuity`
@@ -159,32 +126,27 @@ Routes are in [src/App.tsx](../src/App.tsx):
 
 Learn pages (under the same layout, so the bottom menu stays):
 
-- `/learn/about` About: explains the screener and the product modes; each
-  mode card links to Settings, where the mode is chosen per user (static, no
-  API calls). Reachable from Statistics / Check connection next steps and the
-  `/product` redirect — not listed under More (avoids a second modes surface
-  next to Settings).
-- `/learn/how-it-works` explains the pipeline, the READY/WATCHING/BLOCKED
-  verdicts (each links to Deals with that status), and the costs taken off the
-  edge (static, no API calls).
-- `/learn/statistics` and `/learn/journal` (Daily history) show live aggregates and daily
+- `/learn/about` and `/product` redirect to How it works. About content lives on How it works.
+- `/learn/how-it-works` explains what a deal is, the Ready / On watch / Blocked
+  verdicts (each links to Deals with that status), the costs taken off the
+  income, and Careful / Balanced / Bold (static, no API calls).
+- `/learn/statistics` (More → For experts) and `/learn/journal` (Daily history, opened from Backtest) show live aggregates and daily
   history from the read-only `/public/*` projections, and explain
-  closed-channel, rate-limit and network failures. Cards and rows on Statistics
-  link to Deals and Health. Daily history stays routable but off the menu until
-  backtest capture is on.
+  closed-channel, rate-limit and network failures. Venue rows on Statistics
+  link to Deals `#trust`.
 - `/learn/onboarding` is the guided 3-step technical check (prerequisites,
   public access and venue connectivity, first runtime signal); its checks only
   read `GET /liveness`, `/public/status` and `/public/opportunities`. Steps
   already reached can be selected again. It is not the Getting started guide
   for traders, which is `/welcome`. When step 3 reaches "passed", onboarding
-  completion is recorded in the user's profile.
-- The old addresses `/product`, `/how-it-works`, `/statistics`, `/journal` and
-  `/onboarding` redirect to their `/learn/*` page and keep the query and hash.
+  completion is recorded in the user's profile. More → For experts.
+- The old addresses `/product`, `/how-it-works`, `/statistics`, `/journal`,
+  `/onboarding`, and `/status` redirect and keep the query. `/status` lands on Deals `#trust`.
 
-Known limitation (deep links): the single-host nginx template routes `/status`,
-`/config`, `/positions`, `/opportunities`, `/automation`, `/backtest` and
-`/execution/preflight` to the API, so a full-page load or refresh of those
-paths returns API JSON instead of the SPA. Prefer `/settings/shared-defaults` for the
+Deep links: the single-host nginx template already serves the SPA for a page load of
+`/status`, `/config`, `/positions`, `/automation`, `/backtest` and
+`/execution/preflight`. A ship check still confirms a full-page load of those menu paths
+opens the Mini App. Prefer `/settings/shared-defaults` for the
 shared runbook editor (in-app `/config` redirects there). Template:
 [nginx-arbitrage-single-host.conf](https://github.com/arbijuie/backend/blob/main/docs/operations/templates/nginx-arbitrage-single-host.conf).
 

@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import OpportunitiesPage from "./pages/OpportunitiesPage/OpportunitiesPage";
 import PositionsPage from "./pages/PositionsPage/PositionsPage";
-import StatusPage from "./pages/StatusPage/StatusPage";
 import BacktestPage from "./pages/BacktestPage/BacktestPage";
 import ExecutionPreflightPage from "./pages/ExecutionPreflightPage/ExecutionPreflightPage";
 import AutomationPage from "./pages/AutomationPage/AutomationPage";
@@ -11,7 +10,6 @@ import DealPage from "./pages/DealPage/DealPage";
 import WelcomePage from "./pages/WelcomePage/WelcomePage";
 import MorePage from "./pages/MorePage/MorePage";
 import NotFoundPage from "./pages/NotFoundPage/NotFoundPage";
-import ProductPage from "./pages/ProductPage/ProductPage";
 import StatisticsPage from "./pages/StatisticsPage/StatisticsPage";
 import JournalPage from "./pages/JournalPage/JournalPage";
 import OnboardingPage from "./pages/OnboardingPage/OnboardingPage";
@@ -31,18 +29,27 @@ import { SHARED_DEFAULTS_PATH } from "./lib/navigation";
 
 // Former public addresses keep working for bookmarks and old links.
 const LEGACY_REDIRECTS: ReadonlyArray<readonly [string, string]> = [
-  ["/product", "/learn/about"],
+  ["/product", "/learn/how-it-works"],
   ["/how-it-works", "/learn/how-it-works"],
   ["/statistics", "/learn/statistics"],
   ["/journal", "/learn/journal"],
   ["/onboarding", "/learn/onboarding"],
+  ["/learn/about", "/learn/how-it-works"],
+  // Former Health screen: trust lives on Deals.
+  ["/status", "/#trust"],
   // Legacy /config SPA route → Shared defaults (group 7).
   ["/config", SHARED_DEFAULTS_PATH],
 ];
 
 function LegacyRedirect({ to }: { to: string }) {
   const { search, hash } = useLocation();
-  return <Navigate to={{ pathname: to, search, hash }} replace />;
+  const [pathname, targetHash] = to.split("#");
+  return (
+    <Navigate
+      to={{ pathname, search, hash: targetHash ? `#${targetHash}` : hash }}
+      replace
+    />
+  );
 }
 
 export function AppShell() {
@@ -56,7 +63,6 @@ export function AppShell() {
         <Route element={<OperatorLayout />}>
           <Route path="/" element={<OpportunitiesPage />} />
           <Route path="/positions" element={<PositionsPage />} />
-          <Route path="/status" element={<StatusPage />} />
           <Route path="/backtest" element={<BacktestPage />} />
           <Route path="/execution/preflight" element={<ExecutionPreflightPage />} />
           <Route path="/automation" element={<AutomationPage />} />
@@ -65,7 +71,6 @@ export function AppShell() {
           <Route path="/deals/:symbol/:long/:short" element={<DealPage />} />
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/learn/how-it-works" element={<HowItWorksPage />} />
-          <Route path="/learn/about" element={<ProductPage />} />
           <Route path="/learn/statistics" element={<StatisticsPage />} />
           <Route path="/learn/onboarding" element={<OnboardingPage />} />
           <Route path="/learn/journal" element={<JournalPage />} />

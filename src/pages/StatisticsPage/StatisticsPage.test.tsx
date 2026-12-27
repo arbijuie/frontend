@@ -138,7 +138,7 @@ describe("StatisticsPage", () => {
     const decision = within(screen.getByRole("list", { name: "Deals by decision" }));
     expect(decision.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Ready1 33%",
-      "Watching1 33%",
+      "On watch1 33%",
       "Blocked1 33%",
     ]);
     const reasons = within(screen.getByRole("list", { name: "Common reasons" }));
@@ -179,7 +179,7 @@ describe("StatisticsPage", () => {
 
     const decision = within(screen.getByRole("list", { name: "Deals by decision" }));
     expect(decision.getByRole("link", { name: /^Ready, 1\./ })).toBeTruthy();
-    expect(decision.getByRole("link", { name: /^Watching, 1\./ })).toBeTruthy();
+    expect(decision.getByRole("link", { name: /^On watch, 1\./ })).toBeTruthy();
     expect(decision.getByRole("link", { name: /^Blocked, 1\./ })).toBeTruthy();
 
     const reasons = within(screen.getByRole("list", { name: "Common reasons" }));
@@ -222,7 +222,7 @@ describe("StatisticsPage", () => {
       "/?status=ready"
     );
     expect(screen.getByRole("link", { name: /^Bybit, Unavailable/ }).getAttribute("href")).toBe(
-      "/status"
+      "/#trust"
     );
     expect(screen.getByRole("link", { name: /^Blocked, 1\./ }).getAttribute("href")).toBe(
       "/?status=blocked"

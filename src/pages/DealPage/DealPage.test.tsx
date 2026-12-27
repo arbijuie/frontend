@@ -132,7 +132,7 @@ describe("DealPage", () => {
   it("shows the plain summary, both sides and the reasons", () => {
     renderAt("/deals/ETH/binance/lighter", [deal()]);
     expect(screen.getByRole("heading", { level: 1, name: "ETH" })).toBeTruthy();
-    expect(screen.getByText("+18.3% / year")).toBeTruthy();
+    expect(screen.getByText("≈ +18.25% / year")).toBeTruthy();
     expect(screen.getByText("0.20%")).toBeTruthy();
     expect(screen.getByText("4 days")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Buy on binance" }).textContent).toContain(
@@ -144,6 +144,21 @@ describe("DealPage", () => {
       screen.getByText("What would make it ready: Trading is turned off in settings.")
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Enter in test mode|Open position/ })).toBeNull();
+  });
+
+  it("does not present an after-fee keep when fees are missing", () => {
+    renderAt("/deals/ETH/binance/lighter", [
+      deal({
+        status: "watching",
+        reasons: [{ code: "real_fee_unavailable", message: "fee missing", severity: "watching" }],
+      }),
+    ]);
+    expect(screen.getByText("Payout difference, per year")).toBeTruthy();
+    expect(screen.getByText("Unknown until fees and payoff are trustworthy")).toBeTruthy();
+    expect(screen.queryByText(/after fees/)).toBeNull();
+    expect(
+      screen.getByText("The size calculator stays hidden until fees and payoff are trustworthy.")
+    ).toBeTruthy();
   });
 
   it("estimates income for the chosen deal size", () => {

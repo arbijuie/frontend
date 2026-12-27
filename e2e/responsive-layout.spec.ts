@@ -24,9 +24,9 @@ const PAGES: PageCase[] = [
   },
   {
     path: "/status",
-    heading: "Health",
+    heading: "Deals",
     ready: async (page) => {
-      await expect(page.getByRole("heading", { name: "Exchange Health" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Can I trust this list?" })).toBeVisible();
     },
   },
   {
@@ -61,7 +61,7 @@ const PAGES: PageCase[] = [
       await expect(page.getByRole("table", { name: "Execution attempts" })).toBeVisible();
     },
   },
-  { path: "/learn/about", heading: "About" },
+  { path: "/learn/about", heading: "How it works" },
   { path: "/learn/how-it-works", heading: "How it works" },
   { path: "/learn/statistics", heading: "Statistics" },
   { path: "/learn/journal", heading: "Daily history" },
@@ -150,8 +150,15 @@ test.describe("Responsive layout", () => {
           expect(result.offenders, `elements wider than ${viewport.width}px`).toEqual([]);
           expect(result.scrollWidth).toBeLessThanOrEqual(result.viewportWidth);
 
-          // The page title and the bottom navigation are on screen without scrolling.
-          await expect(page.getByRole("heading", { level: 1, name: heading })).toBeInViewport();
+          // Former Health address scrolls the trust block into view. Other pages keep the
+          // page title on screen. The bottom navigation stays reachable without scrolling.
+          if (path === "/status") {
+            await expect(
+              page.getByRole("heading", { name: "Can I trust this list?" })
+            ).toBeInViewport();
+          } else {
+            await expect(page.getByRole("heading", { level: 1, name: heading })).toBeInViewport();
+          }
           const nav = page.getByRole("navigation", { name: "Primary" });
           await expect(nav).toBeInViewport();
           for (const link of await nav.getByRole("link").all()) {
@@ -164,9 +171,10 @@ test.describe("Responsive layout", () => {
         page,
       }) => {
         await page.goto("/");
-        await expect(page.getByText("AERO").first()).toBeInViewport();
+        await expect(page.getByRole("group", { name: "Filter deals by status" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Can I trust this list?" })).toBeVisible();
         const summary = page.getByText("For experts: system numbers and controls");
-        await expect(summary).toBeInViewport();
+        await expect(summary).toBeVisible();
         await summary.click();
         await expect(page.getByLabel("Filter deals by strategy")).toBeVisible();
         await expect(page.getByRole("group", { name: "Filter deals by status" })).toBeVisible();

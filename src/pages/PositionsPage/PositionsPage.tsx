@@ -14,6 +14,9 @@ import FloatingRefreshButton from "../../components/FloatingRefreshButton/Floati
 import ClosePositionDialog from "../../components/ClosePositionDialog/ClosePositionDialog";
 import type { PositionSnapshotItem } from "../../api/types";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
+import { useConfig } from "../../hooks/useConfig";
+import { useOpportunities } from "../../hooks/useOpportunities";
+import { traderCombinedDeals, combineDeals } from "../../lib/combinedDeals";
 
 function pnlColor(value: number): "green" | "red" | undefined {
   if (value > 0) return "green";
@@ -42,6 +45,8 @@ export default function PositionsPage() {
   const positionsQuery = usePositions();
   const dailyPnlQuery = useDailyPnl(7);
   const closeMutation = useExecutionClose();
+  const { data: config } = useConfig();
+  const { data: opportunities } = useOpportunities();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const [closingAttemptId, setClosingAttemptId] = useState<string | null>(null);
@@ -51,6 +56,17 @@ export default function PositionsPage() {
   const data = positionsQuery.data;
   const openPositions: PositionSnapshotItem[] = data?.positions ?? [];
   const realizedPnl = dailyPnlQuery.data?.realized_pnl_usd;
+  const readyCount = opportunities
+    ? traderCombinedDeals(combineDeals(opportunities.opportunities)).filter(
+        (deal) => deal.status === "ready"
+      ).length
+    : null;
+  const emptyReason =
+    config?.exec_enabled === false
+      ? "Trading is turned off in settings, so no deal can be opened yet."
+      : readyCount === 0
+        ? "No deal is Ready yet, so there is nothing to open."
+        : "Nothing opened yet. Pick a Ready deal to get started.";
 
   const confirmClose = async () => {
     const position = positionToClose;
@@ -78,7 +94,7 @@ export default function PositionsPage() {
           My open deals
         </h1>
         <p className={styles.subtitle}>
-          Active arbitrage positions, accrued funding earnings, and 1-click unwind
+          Open pairs, money in and out, and Close.
         </p>
       </header>
 
@@ -133,10 +149,7 @@ export default function PositionsPage() {
 
         {data && openPositions.length === 0 ? (
           <div>
-            <EmptyState
-              title="No active positions"
-              description="You don't have any open arbitrage pairs. Pick a recommended trade from the feed to get started."
-            />
+            <EmptyState title="No open deals" description={emptyReason} />
             <div style={{ textAlign: "center", marginTop: "1rem" }}>
               <Link to="/" className={styles.exploreLink}>
                 <TrendingUp size={16} /> Explore deals

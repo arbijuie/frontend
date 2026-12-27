@@ -133,6 +133,14 @@ vi.mock("../../components/WelcomeHint/WelcomeHint", () => ({
   default: () => null,
 }));
 
+vi.mock("../../components/DealsHealthExperts/DealsHealthExperts", () => ({
+  default: () => <div>Health experts mock</div>,
+}));
+
+vi.mock("../../components/DealsTrustBlock/DealsTrustBlock", () => ({
+  default: () => <div id="trust">Trust mock</div>,
+}));
+
 vi.mock("../../components/TransportIndicator/TransportIndicator", () => ({
   default: () => <div data-testid="transport-indicator" />,
 }));
@@ -417,7 +425,7 @@ describe("OpportunitiesPage", () => {
       readyLimit?: number;
       showControls?: boolean;
     };
-    expect(props.readyLimit).toBe(3);
+    expect(props.readyLimit).toBeUndefined();
     expect(props.showControls).toBe(false);
   });
 
@@ -467,16 +475,19 @@ describe("OpportunitiesPage", () => {
     mockUseOpportunities.mockReturnValue(
       feed([
         {
+          symbol: "AAA",
           status: "watching",
           reasons: [
             { code: "real_fee_unavailable", message: "fee bps score", severity: "watching" },
           ],
         },
         {
+          symbol: "BBB",
           status: "watching",
           reasons: [{ code: "real_fee_unavailable", message: "fee", severity: "watching" }],
         },
         {
+          symbol: "CCC",
           status: "blocked",
           reasons: [{ code: "score_below_min", message: "score 1bps", severity: "blocked" }],
         },
@@ -487,9 +498,9 @@ describe("OpportunitiesPage", () => {
 
     expect(screen.getByText("No deals ready yet")).toBeTruthy();
     expect(
-      screen.getByText("2 on watch. Real fee data is missing for this exchange.")
+      screen.getByText("2 on watch. Fee data is missing.")
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Check health" }).getAttribute("href")).toBe("/status");
+    expect(screen.getByRole("link", { name: "Why so few" }).getAttribute("href")).toBe("#trust");
     expect(screen.queryByText(/configured thresholds/i)).toBeNull();
     expect(screen.queryByRole("button", { name: /notify/i })).toBeNull();
     // Board stays mounted so status tiles can switch columns (Waiting/Blocked/Ready).
@@ -499,7 +510,7 @@ describe("OpportunitiesPage", () => {
       showBlocked?: boolean;
     };
     expect(passed.statusFilter).toBe("all");
-    expect(passed.showBlocked ?? true).toBe(true);
+    expect(passed.showBlocked).toBe(false);
   });
 
   it("says the server is starting until the first prices arrive", () => {

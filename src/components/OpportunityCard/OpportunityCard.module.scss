@@ -136,6 +136,16 @@
   color: v.color(success-text);
 }
 
+.watch {
+  color: v.color(warning-text);
+}
+
+.strategyLine {
+  margin-top: v.space(1);
+  font-size: v.font-size(xs);
+  color: v.color(text-secondary);
+}
+
 .negative {
   color: v.color(danger-text);
 }

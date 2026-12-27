@@ -19,7 +19,7 @@ describe("StatsGrid", () => {
     expect(group.querySelectorAll("button")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Show all deals (4)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show ready deals (1)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show watching deals (2)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show on watch deals (2)" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show blocked deals (1)" })).toBeTruthy();
   });
 
@@ -29,7 +29,7 @@ describe("StatsGrid", () => {
       .getAllByRole("button")
       .filter((button) => button.getAttribute("aria-pressed") === "true");
     expect(pressed).toHaveLength(1);
-    expect(pressed[0].getAttribute("aria-label")).toBe("Show watching deals (2)");
+    expect(pressed[0].getAttribute("aria-label")).toBe("Show on watch deals (2)");
   });
 
   it("calls the handler with the status of the clicked tile", () => {
