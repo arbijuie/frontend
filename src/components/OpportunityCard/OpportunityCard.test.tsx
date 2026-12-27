@@ -98,6 +98,10 @@ function makeItem(): OpportunityItem {
   };
 }
 
+function metricValue(label: string) {
+  return screen.getByText(label).nextElementSibling?.textContent;
+}
+
 describe("OpportunityCard", () => {
   it("renders reasons in plain English", () => {
     render(
@@ -296,6 +300,41 @@ describe("OpportunityCard", () => {
     expect(screen.getByText("n/a (different funding intervals)")).toBeTruthy();
     expect(screen.getByText("not profitable on funding")).toBeTruthy();
     expect(screen.getAllByText("not enough data")).toHaveLength(2);
+  });
+
+  it("says Unknown for costs and payoff when fees are missing", () => {
+    const item = makeItem();
+    item.reasons = [{ code: "real_fee_unavailable", message: "fee missing", severity: "watching" }];
+
+    render(<OpportunityCard item={item} updatedAt={"2026-01-01T00:00:00Z"} now={new Date()} />);
+    fireEvent.click(screen.getByRole("button", { name: /more details/i }));
+
+    expect(metricValue("Costs to enter and exit")).toBe("Unknown");
+    expect(metricValue("Pays off in")).toBe("Unknown");
+  });
+
+  it("shows costs and payoff when fees are known", () => {
+    const item = makeItem();
+    item.total_cost_bps = 12;
+    item.min_profitable_hours = 96;
+
+    render(<OpportunityCard item={item} updatedAt={"2026-01-01T00:00:00Z"} now={new Date()} />);
+    fireEvent.click(screen.getByRole("button", { name: /more details/i }));
+
+    expect(metricValue("Costs to enter and exit")).toBe("0.12%");
+    expect(metricValue("Pays off in")).toBe("4 days");
+  });
+
+  it("keeps known costs when only the payoff is unknown", () => {
+    const item = makeItem();
+    item.total_cost_bps = 12;
+    item.min_profitable_hours = null;
+
+    render(<OpportunityCard item={item} updatedAt={"2026-01-01T00:00:00Z"} now={new Date()} />);
+    fireEvent.click(screen.getByRole("button", { name: /more details/i }));
+
+    expect(metricValue("Costs to enter and exit")).toBe("0.12%");
+    expect(metricValue("Pays off in")).toBe("Unknown");
   });
 
   it("renders risk lens values when present", () => {
