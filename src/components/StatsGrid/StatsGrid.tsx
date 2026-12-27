@@ -7,20 +7,29 @@ interface StatsGridProps {
   items: OpportunityItem[];
   statusFilter: StatusFilter;
   onStatusFilterChange: (filter: StatusFilter) => void;
+  blockedCount?: number;
 }
 
 const TILES: { key: StatusFilter; label: string; word: string }[] = [
-  { key: "all", label: "All deals", word: "all" },
+  { key: "all", label: "All", word: "all" },
   { key: "ready", label: "Ready", word: "ready" },
-  { key: "watching", label: "Watching", word: "watching" },
+  { key: "watching", label: "On watch", word: "on watch" },
   { key: "blocked", label: "Blocked", word: "blocked" },
 ];
 
-const StatsGrid = ({ items, statusFilter, onStatusFilterChange }: StatsGridProps) => {
+const StatsGrid = ({
+  items,
+  statusFilter,
+  onStatusFilterChange,
+  blockedCount,
+}: StatsGridProps) => {
   const [touched, setTouched] = useState(false);
   const total = items.length;
-  const countOf = (key: StatusFilter) =>
-    key === "all" ? total : items.filter((item) => item.status === key).length;
+  const countOf = (key: StatusFilter) => {
+    if (key === "all") return total;
+    if (key === "blocked" && blockedCount != null) return blockedCount;
+    return items.filter((item) => item.status === key).length;
+  };
 
   return (
     <div className={styles.wrapper}>
@@ -29,7 +38,11 @@ const StatsGrid = ({ items, statusFilter, onStatusFilterChange }: StatsGridProps
           const count = countOf(key);
           const selected = statusFilter === key;
           const sub =
-            key === "all" ? "Total tracked" : `${total ? ((count / total) * 100).toFixed(1) : 0}%`;
+            key === "all"
+              ? "Trader list"
+              : key === "blocked"
+                ? "For experts"
+                : `${total ? ((count / total) * 100).toFixed(1) : 0}%`;
           return (
             <button
               key={key}

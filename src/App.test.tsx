@@ -42,7 +42,7 @@ describe("AppShell routing", () => {
   it.each([
     ["/", "Opportunities page mock"],
     ["/positions", "Positions page mock"],
-    ["/status", "Status page mock"],
+    ["/", "Opportunities page mock"],
     ["/backtest", "Backtest page mock"],
     ["/execution/preflight", "Execution readiness"],
     ["/automation", "Automation page mock"],

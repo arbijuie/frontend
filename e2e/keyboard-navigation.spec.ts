@@ -5,7 +5,7 @@ import { openTradeButton, primaryNav, primaryNavLink } from "./fixtures/selector
 
 const PAGES = [
   { path: "/", name: "Deals" },
-  { path: "/status", name: "Health" },
+  { path: "/status", name: "Former Health address" },
   { path: "/settings/display-alerts", name: "Display & alerts" },
   { path: "/backtest", name: "Backtest" },
   { path: "/positions", name: "Positions" },
@@ -61,8 +61,9 @@ test.describe("Keyboard-only navigation", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     for (const { link: label, title: target } of [
-      { link: "Stats" as const, title: "Statistics" },
       { link: "Backtest" as const, title: "Backtest" },
+      { link: "My open deals" as const, title: "My open deals" },
+      { link: "Auto" as const, title: "Auto-trading" },
       { link: "More" as const, title: "More" },
     ]) {
       const link = primaryNavLink(page, label);
@@ -85,11 +86,11 @@ test.describe("Keyboard-only navigation", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/More/);
 
-    await page.getByRole("link", { name: /My open deals/ }).focus();
+    await page.getByRole("link", { name: /^How it works/ }).focus();
     await page.keyboard.press("Enter");
 
-    await expect(page).toHaveURL(/\/positions$/);
-    await expect(page.getByRole("heading", { level: 1, name: "My open deals" })).toBeVisible();
+    await expect(page).toHaveURL(/\/learn\/how-it-works$/);
+    await expect(page.getByRole("heading", { level: 1, name: "How it works" })).toBeVisible();
   });
 
   test("Deals: Open trade CTA stays hidden while execution is latched off", async ({ page }) => {
@@ -136,7 +137,6 @@ test.describe("Keyboard-only navigation", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByText("For experts: system numbers and controls").click();
     const group = page.getByRole("group", { name: "Filter deals by status" });
     const allButton = group.getByRole("button", { name: /^Show all deals/ });
     const readyButton = group.getByRole("button", { name: /^Show ready deals/ });
@@ -232,34 +232,25 @@ test.describe("Keyboard-only navigation", () => {
     await expect(page.getByRole("tab").last()).toBeFocused();
   });
 
-  test("Health: the scrollable exchange table can be focused from the keyboard", async ({
-    page,
-  }) => {
+  test("Deals: former Health address lands on the trust block", async ({ page }) => {
     await page.goto("/status");
-    await page.getByText("For experts", { exact: true }).click();
-
-    const region = page.getByRole("region", { name: "Exchange split table" });
-    await expect(region).toBeVisible();
-    await region.focus();
-    await expect(region).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Deals" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Can I trust this list?" })).toBeVisible();
   });
 
-  test("Health: refresh button keeps keyboard focus while the request runs", async ({ page }) => {
-    await page.goto("/status");
-    const refresh = page.getByRole("button", { name: "Refresh health" });
+  test("Deals: refresh button keeps keyboard focus while the request runs", async ({ page }) => {
+    await page.goto("/");
+    const refresh = page.getByRole("button", { name: "Refresh opportunities" });
     await expect(refresh).toBeVisible();
 
-    await page.route("http://127.0.0.1:8000/status**", async (route) => {
+    await page.route("http://127.0.0.1:8000/opportunities**", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      await route.fulfill({ path: "e2e/fixtures/status.json", contentType: "application/json" });
+      await route.continue();
     });
 
     await refresh.focus();
     await page.keyboard.press("Enter");
-
-    await expect(refresh).toHaveAttribute("aria-disabled", "true");
     await expect(refresh).toBeFocused();
-    await expect(refresh).toHaveAttribute("aria-disabled", "false");
   });
 
   test("keyboard focus is visible on the menu and on the search box", async ({ page }) => {

@@ -43,7 +43,7 @@ export function tradingOpenGate({
     return {
       allowed: false,
       reason: "execution_disabled",
-      message: "Opening is turned off in settings.",
+      message: "Trading is turned off in settings.",
     };
   }
   if (status.stop_trading?.state === "stopped") {

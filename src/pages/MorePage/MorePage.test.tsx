@@ -9,10 +9,8 @@ import {
 } from "../../lib/navigation";
 import MorePage from "./MorePage";
 
-const SETTINGS_GROUP_PATHS = [DISPLAY_ALERTS_PATH, FEES_VENUES_PATH, SHARED_DEFAULTS_PATH];
-
 describe("MorePage", () => {
-  it("keeps Learn first, three Settings rows, and Tools with Health + Operations", () => {
+  it("lists Getting started then For experts, and keeps menu pages off More", () => {
     render(
       <MemoryRouter>
         <MorePage />
@@ -20,23 +18,27 @@ describe("MorePage", () => {
     );
 
     const regions = screen.getAllByRole("region").map((el) => el.getAttribute("aria-label"));
-    expect(regions).toEqual(["Learn", "Settings", "Tools"]);
+    expect(regions).toEqual(["Getting started", "For experts"]);
 
-    const settings = screen.getByRole("region", { name: "Settings" });
-    expect(Array.from(settings.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual(
-      SETTINGS_GROUP_PATHS
-    );
+    const started = screen.getByRole("region", { name: "Getting started" });
+    expect(Array.from(started.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual([
+      "/welcome",
+      "/learn/how-it-works",
+      DISPLAY_ALERTS_PATH,
+    ]);
 
-    const tools = screen.getByRole("region", { name: "Tools" });
-    const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const experts = screen.getByRole("region", { name: "For experts" });
+    const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual([
-      "/status",
-      "/automation",
-      "/positions",
+      "/learn/statistics",
+      FEES_VENUES_PATH,
+      "/learn/onboarding",
+      SHARED_DEFAULTS_PATH,
       "/execution/preflight",
       "/operations",
     ]);
-    expect(screen.queryByRole("region", { name: "For experts" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tools" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Settings" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Full config|^Screener/ })).toBeNull();
     expect(screen.getByRole("link", { name: /^Display & alerts/ }).getAttribute("href")).toBe(
       DISPLAY_ALERTS_PATH
@@ -44,35 +46,27 @@ describe("MorePage", () => {
     expect(screen.getByRole("link", { name: /^Shared defaults/ }).getAttribute("href")).toBe(
       SHARED_DEFAULTS_PATH
     );
-    expect(screen.queryByRole("link", { name: /Deal readiness/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Sizing & capital/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Risk & safety/ })).toBeNull();
-    expect(screen.queryByRole("link", { name: /Strategy tuning/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /^Operations/ }).getAttribute("href")).toBe(
-      "/operations"
+    expect(screen.getByRole("link", { name: /^Fees & venues/ }).getAttribute("href")).toBe(
+      FEES_VENUES_PATH
     );
-    expect(screen.getByRole("link", { name: /^Health/ }).getAttribute("href")).toBe("/status");
+    expect(screen.queryByRole("link", { name: /Deal readiness/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Health/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Backtest/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /My open deals/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Auto/ })).toBeNull();
     for (const label of ["Style", "Notifications", "Hidden deals", "Language"] as const) {
       expect(screen.queryByRole("link", { name: new RegExp(`^${label}$`) })).toBeNull();
     }
-    expect(screen.queryByRole("link", { name: /Results so far|Statistics|^Stats/i })).toBeNull();
-
-    const learn = screen.getByRole("region", { name: "Learn" });
-    const learnHrefs = Array.from(learn.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(learnHrefs).toEqual([
-      "/welcome",
-      "/learn/how-it-works",
-      "/learn/onboarding",
-    ]);
-    expect(screen.queryByRole("link", { name: /About the app|About|^Product/i })).toBeNull();
     expect(screen.getByRole("link", { name: /Getting started/ }).textContent).toMatch(
       /Three short screens/
     );
-    expect(screen.queryByRole("link", { name: /Daily history|Journal/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Daily history|Journal|About the app/i })).toBeNull();
+    const check = screen.getByRole("link", { name: /^Check connection/ });
+    expect(check.getAttribute("href")).toBe("/learn/onboarding");
+    expect(check.textContent).toContain("Confirm this device can reach the app and the exchanges.");
   });
 
-  it("omits Auto from Tools when Auto is on the bottom tab", () => {
+  it("keeps the same More rows when live entry can be armed", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
@@ -98,46 +92,12 @@ describe("MorePage", () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    const settings = screen.getByRole("region", { name: "Settings" });
-    const settingsHrefs = Array.from(settings.querySelectorAll("a")).map((a) =>
-      a.getAttribute("href")
-    );
-    expect(settingsHrefs).toEqual(SETTINGS_GROUP_PATHS);
-    expect(screen.getByRole("link", { name: /^Shared defaults/ }).getAttribute("href")).toBe(
-      SHARED_DEFAULTS_PATH
-    );
-
-    const tools = screen.getByRole("region", { name: "Tools" });
-    const hrefs = Array.from(tools.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const experts = screen.getByRole("region", { name: "For experts" });
+    const hrefs = Array.from(experts.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     expect(hrefs).not.toContain("/automation");
     expect(hrefs).not.toContain("/backtest");
-    expect(hrefs).not.toContain("/learn/statistics");
+    expect(hrefs).toContain("/learn/statistics");
     expect(hrefs).not.toContain("/config");
-    expect(hrefs).toContain("/status");
-  });
-
-  it("links open deals under Tools", () => {
-    render(
-      <MemoryRouter>
-        <MorePage />
-      </MemoryRouter>
-    );
-    expect(screen.getByRole("link", { name: /My open deals/ }).getAttribute("href")).toBe(
-      "/positions"
-    );
-  });
-
-  it("links the connection check under Learn", () => {
-    render(
-      <MemoryRouter>
-        <MorePage />
-      </MemoryRouter>
-    );
-    const learn = screen.getByRole("region", { name: "Learn" });
-    const link = Array.from(learn.querySelectorAll("a")).find((a) =>
-      /^Check connection/.test(a.textContent ?? "")
-    );
-    expect(link?.getAttribute("href")).toBe("/learn/onboarding");
-    expect(link?.textContent).toContain("Confirm this device can reach the app and the exchanges.");
+    expect(hrefs).not.toContain("/status");
   });
 });

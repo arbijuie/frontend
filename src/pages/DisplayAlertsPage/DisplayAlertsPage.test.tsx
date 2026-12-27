@@ -131,6 +131,7 @@ describe("DisplayAlertsPage", () => {
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
 
+    fireEvent.click(screen.getByText("For experts: Discovery style"));
     const discovery = screen.getByRole("radio", { name: /Discovery/ });
     fireEvent.click(discovery);
 
@@ -284,6 +285,7 @@ describe("DisplayAlertsPage", () => {
 
     renderPage();
 
+    fireEvent.click(screen.getByText("For experts: Discovery style"));
     fireEvent.click(screen.getByRole("radio", { name: /Discovery/ }));
     const save = screen.getByRole("button", { name: "Save style" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

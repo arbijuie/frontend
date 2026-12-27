@@ -1,6 +1,6 @@
 import pageStyles from "../../styles/Page.module.scss";
 import { useId, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useBacktestSummary,
@@ -124,6 +124,10 @@ const BacktestPage = () => {
   return (
     <div className={pageStyles.page}>
       <h1 className={pageStyles.title}>Backtest</h1>
+      <p className={pageStyles.hint}>
+        Replay uses captured history from this app unless a result names another source.{" "}
+        <Link to="/learn/journal">Daily history</Link>
+      </p>
       <div className={pageStyles.hint} role="status">
         {lastRefreshedAt ? `Last refreshed ${lastRefreshedAt.toLocaleTimeString()}` : ""}
       </div>
@@ -151,10 +155,15 @@ const BacktestPage = () => {
             {summary && (
               <>
                 <BacktestSummaryCards summary={summary} />
-                {summary.total_snapshots === 0 && (
+                {summary.total_snapshots === 0 ? (
                   <div className={pageStyles.hint}>
-                    No snapshot data captured yet — results will appear once the backend accumulates
-                    enough runtime history.
+                    No captured history is available to replay yet. This screen will not invent an
+                    after-cost result.
+                  </div>
+                ) : (
+                  <div className={pageStyles.hint}>
+                    Captured history is available. Run Replay to see whether a pair would have paid
+                    after costs. An after-cost result appears only when replay returns closed trades.
                   </div>
                 )}
               </>
@@ -164,6 +173,9 @@ const BacktestPage = () => {
 
         {activeTab === "replay" && (
           <>
+            <p className={pageStyles.hint} role="status">
+              Replay data source: captured live history from this app.
+            </p>
             <ReplayForm
               onSubmit={handleRunReplay}
               submitting={runReplay.isPending}

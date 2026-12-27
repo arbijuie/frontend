@@ -112,7 +112,7 @@ describe("ReplayResultPanel", () => {
     expect(screen.getByText("good >=95%")).toBeTruthy();
     expect(screen.getByText("warn 60-94.9%")).toBeTruthy();
     expect(screen.getByText("poor <60%")).toBeTruthy();
-    expect(screen.getByText("vooi_seed_overlay")).toBeTruthy();
+    expect(screen.getByText(/Replay data source: Seed overlay history/)).toBeTruthy();
     expect(screen.getByText("9 / 12")).toBeTruthy();
     expect(screen.getByText("75.0%")).toBeTruthy();
     expect(screen.getByText(/per-symbol coverage/i)).toBeTruthy();

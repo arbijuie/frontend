@@ -39,6 +39,14 @@ const ReplayResultPanel = ({
   const entriesByStrategy = Object.entries(metrics.entries_by_strategy_type ?? {});
   const exitsByStrategy = Object.entries(metrics.exits_by_strategy_type ?? {});
   const source = replaySource ?? replayDiagnostics?.replay_source ?? "runtime_capture";
+  const sourceLabel =
+    source === "vooi_seed_overlay"
+      ? "Seed overlay history"
+      : "Captured live history from this app";
+  const hasAfterCost =
+    metrics.closed_trades > 0 &&
+    Number.isFinite(metrics.total_pnl_bps) &&
+    Number.isFinite(metrics.entry_cost_bps);
   const symbolCoverage = Object.entries(replayDiagnostics?.symbol_coverage ?? {}).sort(
     ([symbolA, statsA], [symbolB, statsB]) => {
       if (statsA.coverage_pct !== statsB.coverage_pct) {
@@ -61,6 +69,18 @@ const ReplayResultPanel = ({
           {usedRequest.start && ` · from ${new Date(usedRequest.start).toLocaleDateString()}`}
           {usedRequest.end && ` · to ${new Date(usedRequest.end).toLocaleDateString()}`}
         </div>
+      )}
+      <p role="status">Replay data source: {sourceLabel}.</p>
+      {hasAfterCost ? (
+        <p role="status">
+          After costs, this replay closed {metrics.closed_trades} trades. Total result:{" "}
+          {metrics.total_pnl_bps.toFixed(1)} bps after entry costs of{" "}
+          {metrics.entry_cost_bps.toFixed(1)} bps.
+        </p>
+      ) : (
+        <p role="status">
+          This replay did not return an after-cost result. Nothing is invented here.
+        </p>
       )}
       <div className={styles.grid}>
         <div>
@@ -180,7 +200,7 @@ const ReplayResultPanel = ({
         </div>
         <div className={styles.row}>
           <span>Source</span>
-          <span>{source}</span>
+          <span>{sourceLabel}</span>
         </div>
         <div className={styles.row}>
           <span className={styles.metricInlineHelp}>

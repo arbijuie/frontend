@@ -58,7 +58,7 @@ describe("dealsSummary", () => {
       ])
     ).toEqual({
       title: "No deals ready yet",
-      description: "2 on watch. Real fee data is missing for this exchange.",
+      description: "2 on watch. Fee data is missing.",
     });
     expect(emptyDealsCopy([]).description).toBe("0 on watch. Nothing is ready to open yet.");
     expect(emptyDealsCopy([]).description).not.toMatch(/configured thresholds/i);

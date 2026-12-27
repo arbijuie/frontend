@@ -3,7 +3,7 @@ import type { OpportunityStatus } from "../../api/types";
 
 const STATUS_LABELS: Record<OpportunityStatus, string> = {
   ready: "Ready",
-  watching: "Watching",
+  watching: "On watch",
   blocked: "Blocked",
 };
 

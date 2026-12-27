@@ -1,6 +1,6 @@
 import styles from "./OpportunitiesPage.module.scss";
-import { useRef, useState, type MouseEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
 import type { OpportunityItem } from "../../api/types";
 import ExecutionSheet from "../../components/ExecutionSheet/ExecutionSheet";
 import { useOpportunities } from "../../hooks/useOpportunities";
@@ -21,22 +21,29 @@ import StatsGrid from "../../components/StatsGrid/StatsGrid";
 import OpportunityCardSkeleton from "../../components/OpportunityCardSkeleton/OpportunityCardSkeleton";
 import EmptyState from "../../components/EmptyState/EmptyState";
 import FloatingRefreshButton from "../../components/FloatingRefreshButton/FloatingRefreshButton";
-import RuntimeKnobsCard from "../../components/RuntimeKnobsCard/RuntimeKnobsCard";
-import PipelineDiagnosticsHint from "../../components/PipelineDiagnosticsHint/PipelineDiagnosticsHint";
 import { useNow } from "../../hooks/useNow";
 import { useTransientFlag } from "../../hooks/useTransientFlag";
 import { POLL_INTERVAL_MS } from "../../api/config";
 import { hasTelegramWebAppContext } from "../../api/telegram-session";
 import WelcomeHint from "../../components/WelcomeHint/WelcomeHint";
-import { emptyDealsCopy, excludeDangerPrices } from "../../lib/dealsSummary";
+import { emptyDealsCopy } from "../../lib/dealsSummary";
 import { filterHiddenDeals } from "../../lib/hiddenDeals";
 import { tradingOpenGate } from "../../lib/tradingOpenGate";
 import { usePageTitle } from "../../hooks/usePageTitle";
-import TransportIndicator from "../../components/TransportIndicator/TransportIndicator";
 import type { StrategyFilter } from "../../lib/opportunitiesUrlState";
+import {
+  blockedCombinedDeals,
+  combineDeals,
+  dangerPriceCombinedDeals,
+  traderCombinedDeals,
+} from "../../lib/combinedDeals";
+import DealsTrustBlock from "../../components/DealsTrustBlock/DealsTrustBlock";
+import DealsHealthExperts from "../../components/DealsHealthExperts/DealsHealthExperts";
+import OpportunityCard from "../../components/OpportunityCard/OpportunityCard";
 
 export default function OpportunitiesPage() {
   usePageTitle("Deals");
+  const location = useLocation();
   const [selectedOpportunity, setSelectedOpportunity] = useState<OpportunityItem | null>(null);
   const {
     sortKey,
@@ -51,6 +58,14 @@ export default function OpportunitiesPage() {
     resetToDefaults,
   } = useOpportunitiesUrlState();
   const [expertsOpen, setExpertsOpen] = useState(false);
+  const [blockedExpertsDismissed, setBlockedExpertsDismissed] = useState(false);
+  const [seenStatusFilter, setSeenStatusFilter] = useState(statusFilter);
+  if (statusFilter !== seenStatusFilter) {
+    setSeenStatusFilter(statusFilter);
+    if (statusFilter !== "blocked") setBlockedExpertsDismissed(false);
+  }
+  const expertsVisible =
+    expertsOpen || (statusFilter === "blocked" && !blockedExpertsDismissed);
   const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const activeSearch = searchDraft ?? search;
 
@@ -73,7 +88,7 @@ export default function OpportunitiesPage() {
     personalized,
   } = useOpportunities({ strategyTypes });
   const usesWsTransport = usesLiveTransport && !personalized;
-  const { data: status, loading: statusLoading } = useStatus();
+  const { data: status, loading: statusLoading, fetchedAt } = useStatus();
   const { data: config } = useConfig({
     staleTime: 0,
     refetchInterval: POLL_INTERVAL_MS,
@@ -91,6 +106,18 @@ export default function OpportunitiesPage() {
   const { flag: justChecked, trigger: showJustChecked } = useTransientFlag();
   const prevUpdatedAt = useRef<string | null>(null);
   const now = useNow();
+
+  const hasStatus = status != null;
+  useEffect(() => {
+    if (location.hash !== "#trust") return;
+    document.getElementById("trust")?.scrollIntoView?.({ block: "start" });
+  }, [location.hash, location.key, hasStatus]);
+
+  const expertsSection = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (statusFilter !== "blocked" || !expertsVisible) return;
+    expertsSection.current?.scrollIntoView?.({ block: "start" });
+  }, [statusFilter, expertsVisible]);
 
   const rawCandidates = status?.screener_raw_candidates ?? null;
   const postCostCandidates = status?.screener_post_cost_candidates ?? null;
@@ -110,19 +137,19 @@ export default function OpportunitiesPage() {
   const showTelegramLaunchHint =
     Boolean(error && error.includes("401")) && !hasTelegramWebAppContext();
   const hiddenDeals = mePreferences.data?.hidden_deals ?? [];
-  const nonDanger = data ? excludeDangerPrices(data.opportunities) : [];
-  const visible = filterHiddenDeals(nonDanger, hiddenDeals);
-  const hiddenFromFeedCount = nonDanger.length - visible.length;
-  const readyCount = visible.filter((item) => item.status === "ready").length;
+  const visibleRows = data ? filterHiddenDeals(data.opportunities, hiddenDeals) : [];
+  const combined = combineDeals(visibleRows);
+  const traderCards = traderCombinedDeals(combined);
+  const blockedCards = blockedCombinedDeals(combined);
+  const dangerPriceCards = dangerPriceCombinedDeals(combined);
+  const traderItems = traderCards.map((deal) => deal.item);
+  const hiddenFromFeedCount = (data?.opportunities.length ?? 0) - visibleRows.length;
+  const readyCount = traderCards.filter((deal) => deal.status === "ready").length;
+  const watchingCount = traderCards.filter((deal) => deal.status === "watching").length;
   const browsingAll =
     statusFilter === "all" && sortKey === "priority" && activeSearch.trim() === "";
-  // Ready-empty callout is a banner only. Never gate OpportunitiesList on readyCount:
-  // that hid On watch / Blocked columns on All deals and made status tiles look like
-  // they did not drive the board (Waiting stayed; Blocked never appeared).
-  // When All deals has zero rows at all, skip the list so its "No deals" empty
-  // state does not sit under the ready-empty banner.
   const showReadyEmptyBanner = Boolean(data) && readyCount === 0 && browsingAll;
-  const showList = Boolean(data) && (visible.length > 0 || !browsingAll);
+  const showList = Boolean(data) && (traderItems.length > 0 || !browsingAll);
   const serverStarting = transportState === "starting" && !data?.updated_at;
   const emptyCopy = serverStarting
     ? {
@@ -130,10 +157,11 @@ export default function OpportunitiesPage() {
         description:
           "It has just restarted and is loading the first prices. This usually takes a few minutes. Deals will appear here by themselves.",
       }
-    : emptyDealsCopy(visible);
+    : emptyDealsCopy(traderItems);
   const canExecuteFromFeed = openGate.allowed && !personalized;
   const canNotifyInTelegram =
     telegramSubscription.available && telegramSubscription.canManage;
+  const showBlockedOnTraderList = statusFilter === "blocked";
 
   const subscribeTelegramAlerts = () => {
     setNotifyError(null);
@@ -146,8 +174,14 @@ export default function OpportunitiesPage() {
 
   const toggleExperts = (event: MouseEvent<HTMLElement>) => {
     event.preventDefault();
-    if (expertsOpen) setSearchDraft(null);
-    setExpertsOpen((open) => !open);
+    if (expertsVisible) {
+      setSearchDraft(null);
+      setExpertsOpen(false);
+      if (statusFilter === "blocked") setBlockedExpertsDismissed(true);
+      return;
+    }
+    setExpertsOpen(true);
+    setBlockedExpertsDismissed(false);
   };
 
   const handleRefresh = async () => {
@@ -169,31 +203,6 @@ export default function OpportunitiesPage() {
               Ready to enter now: {readyCount}
             </p>
           )}
-          <div className={styles.liveRow}>
-            {usesWsTransport ? (
-              <TransportIndicator
-                state={transportState}
-                reconnectAttempt={reconnectAttempt}
-                authRetryAttempt={authRetryAttempt}
-                authStatus={authStatus}
-                authRetryAfterSeconds={authRetryAfterSeconds}
-                authDetail={authDetail}
-                transportDetail={transportDetail}
-                onRetry={retryConnection}
-              />
-            ) : (
-              <div className={styles.hint}>
-                {personalized
-                  ? "HTTP polling (personal profile active)"
-                  : "HTTP polling (strategy filter active)"}
-              </div>
-            )}
-            {data?.updated_at && (
-              <div className={styles.hint}>
-                updated {new Date(data.updated_at).toLocaleTimeString()}
-              </div>
-            )}
-          </div>
           {selectedStrategyInactive && (
             <div className={styles.strategyWarning} role="status">
               Selected strategy is not active in runtime. Switch to an active strategy or restart
@@ -221,20 +230,31 @@ export default function OpportunitiesPage() {
       {data && (
         <div className={styles.statusFilter}>
           <StatsGrid
-            items={visible}
+            items={traderItems}
+            blockedCount={blockedCards.length}
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
           />
         </div>
       )}
 
+      <DealsTrustBlock
+        status={status}
+        execEnabled={config?.exec_enabled ?? null}
+        statusLoading={statusLoading}
+        now={now}
+        deals={visibleRows}
+        readyCount={readyCount}
+        updatedAt={data?.updated_at ?? null}
+      />
+
       {(config || status || data) && (
-        <details className={styles.systemSection} open={expertsOpen}>
+        <details ref={expertsSection} className={styles.systemSection} open={expertsVisible}>
           <summary className={styles.systemSummary} onClick={toggleExperts}>
             <span>For experts: system numbers and controls</span>
-            <span>{expertsOpen ? "▲" : "▼"}</span>
+            <span>{expertsVisible ? "▲" : "▼"}</span>
           </summary>
-          {expertsOpen && (
+          {expertsVisible && (
             <div className={styles.systemContent}>
               <div className={styles.filterRow}>
                 <label htmlFor="opportunities-strategy-filter" className={styles.filterLabel}>
@@ -288,14 +308,61 @@ export default function OpportunitiesPage() {
                 <span className={styles.summaryPill}>raw: {rawCandidates ?? "—"}</span>
                 <span className={styles.summaryPill}>post-cost: {postCostCandidates ?? "—"}</span>
               </div>
-              {config && (
-                <RuntimeKnobsCard
-                  config={config}
-                  mePreferences={mePreferences.data ?? null}
-                  editable
-                />
+              <DealsHealthExperts
+                config={config}
+                status={status}
+                mePreferences={mePreferences.data ?? null}
+                now={now}
+                fetchedAt={fetchedAt}
+                transport={{
+                  usesWs: usesWsTransport,
+                  personalized: Boolean(personalized),
+                  state: transportState,
+                  reconnectAttempt,
+                  authRetryAttempt,
+                  authStatus,
+                  authRetryAfterSeconds,
+                  authDetail,
+                  transportDetail,
+                  onRetry: retryConnection,
+                  updatedAt: data?.updated_at ?? null,
+                }}
+              />
+              {blockedCards.length > 0 && (
+                <section aria-label="Blocked pairs">
+                  <h2 className={styles.sectionTitle}>Blocked pairs</h2>
+                  <p className={styles.hint}>
+                    These pairs are hidden from the trader list because every strategy is Blocked.
+                  </p>
+                  {blockedCards.map((deal) => (
+                    <OpportunityCard
+                      key={deal.key}
+                      item={deal.item}
+                      updatedAt={data?.updated_at ?? null}
+                      now={now}
+                      strategies={deal.strategies}
+                    />
+                  ))}
+                </section>
               )}
-              {status && <PipelineDiagnosticsHint status={status} />}
+              {dangerPriceCards.length > 0 && (
+                <section aria-label="Wrong-token pairs">
+                  <h2 className={styles.sectionTitle}>Wrong-token pairs</h2>
+                  <p className={styles.hint}>
+                    These pairs are hidden from the trader list because the two venue prices look
+                    like different coins. The card still shows Ready, On watch, or Blocked.
+                  </p>
+                  {dangerPriceCards.map((deal) => (
+                    <OpportunityCard
+                      key={deal.key}
+                      item={deal.item}
+                      updatedAt={data?.updated_at ?? null}
+                      now={now}
+                      strategies={deal.strategies}
+                    />
+                  ))}
+                </section>
+              )}
             </div>
           )}
         </details>
@@ -333,8 +400,8 @@ export default function OpportunitiesPage() {
         <EmptyState
           title={emptyCopy.title}
           description={emptyCopy.description}
-          actionHref="/status"
-          actionLabel="Check health"
+          actionHref="#trust"
+          actionLabel="Why so few"
         >
           {notifyError && (
             <div className={styles.errorBox} role="alert">
@@ -361,12 +428,22 @@ export default function OpportunitiesPage() {
                 {updateTelegramSubscription.isPending ? "Turning on…" : "Notify me in Telegram"}
               </button>
             ))}
+          {watchingCount > 0 && (
+            <button
+              type="button"
+              className={styles.resetButton}
+              onClick={() => setStatusFilter("watching")}
+            >
+              Show deals on watch
+            </button>
+          )}
         </EmptyState>
       )}
 
-      {showList && data && (
+      {showList && data && !showBlockedOnTraderList && (
         <OpportunitiesList
-          items={visible}
+          items={traderItems}
+          combined={traderCards}
           updatedAt={data.updated_at ?? null}
           now={now}
           sortKey={sortKey}
@@ -376,8 +453,15 @@ export default function OpportunitiesPage() {
           search={activeSearch}
           onSearchChange={setSearch}
           showControls={false}
-          readyLimit={browsingAll ? 3 : undefined}
+          showBlocked={false}
           onExecute={canExecuteFromFeed ? setSelectedOpportunity : undefined}
+        />
+      )}
+
+      {showBlockedOnTraderList && (
+        <EmptyState
+          title="Blocked pairs stay under For experts"
+          description="A pair whose strategies are all Blocked is not shown on the trader list."
         />
       )}
 

@@ -127,8 +127,13 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
   const [fieldOverrides, setFieldOverrides] = useState<Partial<Draft>>({});
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [expertsOpen, setExpertsOpen] = useState(false);
+  const discoveryMode = availableModes.find((mode) => mode.key === "discovery");
 
   const selectedPreset = presetDraft === undefined ? savedPreset : presetDraft;
+  const traderModes = availableModes.filter(
+    (mode) => mode.key !== "discovery" || selectedPreset === "exploratory"
+  );
 
   const baseValues = useMemo(
     () =>
@@ -309,7 +314,7 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
         role="radiogroup"
         aria-label="Trading style preset"
       >
-        {availableModes.map((mode) => {
+        {traderModes.map((mode) => {
           const selected = selectedPreset === mode.preset;
           return (
             <button
@@ -327,6 +332,33 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
           );
         })}
       </div>
+      {discoveryMode && (
+        <details
+          className={styles.valuesCard}
+          open={expertsOpen}
+          onToggle={(event) => setExpertsOpen((event.target as HTMLDetailsElement).open)}
+        >
+          <summary>For experts: Discovery style</summary>
+          <p className={styles.note}>
+            Discovery uses the loosest filters. It stays off the default style picker.
+          </p>
+          {selectedPreset !== "exploratory" && (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={selectedPreset === discoveryMode.preset}
+            className={`${styles.presetButton} ${
+              selectedPreset === discoveryMode.preset ? styles.presetButtonActive : ""
+            }`}
+            disabled={submitting}
+            onClick={() => selectPreset(discoveryMode.preset)}
+          >
+            <span className={styles.presetLabel}>{discoveryMode.label}</span>
+            <span className={styles.presetSummary}>{discoveryMode.summary}</span>
+          </button>
+          )}
+        </details>
+      )}
 
       <div className={styles.valuesCard}>
         <h3 className={styles.valuesTitle}>Values that will apply</h3>

@@ -75,6 +75,14 @@ vi.mock("../../components/WelcomeHint/WelcomeHint", () => ({
   default: () => null,
 }));
 
+vi.mock("../../components/DealsHealthExperts/DealsHealthExperts", () => ({
+  default: () => <div>Health experts mock</div>,
+}));
+
+vi.mock("../../components/DealsTrustBlock/DealsTrustBlock", () => ({
+  default: () => <div id="trust">Trust mock</div>,
+}));
+
 vi.mock("../../components/TransportIndicator/TransportIndicator", () => ({
   default: () => null,
 }));
@@ -217,15 +225,15 @@ describe("OpportunitiesPage status filter switching", () => {
     renderPage();
 
     expect(screen.getByRole("group", { name: "Filter deals by status" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show watching deals (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show on watch deals (3)" })).toBeTruthy();
   });
 
   it("switches Watching → Ready → Blocked and updates the list", () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show watching deals (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show on watch deals (3)" }));
     expect(
-      screen.getByRole("button", { name: "Show watching deals (3)" }).getAttribute("aria-pressed")
+      screen.getByRole("button", { name: "Show on watch deals (3)" }).getAttribute("aria-pressed")
     ).toBe("true");
     expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
       "WATCH1:watching",
@@ -246,6 +254,8 @@ describe("OpportunitiesPage status filter switching", () => {
     expect(
       screen.getByRole("button", { name: "Show blocked deals (1)" }).getAttribute("aria-pressed")
     ).toBe("true");
+    expect(screen.getByText("Blocked pairs stay under For experts")).toBeTruthy();
+    expect(screen.getByText("Health experts mock")).toBeTruthy();
     expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
       "BLOCK1:blocked",
     ]);
@@ -283,26 +293,69 @@ describe("OpportunitiesPage status filter switching", () => {
 
     expect(screen.getByText("No deals ready yet")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Expand on watch column (3)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Expand blocked column (1)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Expand blocked column (1)" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Show blocked deals (1)" }));
     expect(
       screen.getByRole("button", { name: "Show blocked deals (1)" }).getAttribute("aria-pressed")
     ).toBe("true");
+    expect(screen.getByText("Blocked pairs stay under For experts")).toBeTruthy();
+    expect(screen.getByText("Health experts mock")).toBeTruthy();
     expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
       "BLOCK1:blocked",
     ]);
-    expect(screen.queryByRole("button", { name: /on watch column/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Show watching deals (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show on watch deals (3)" }));
+    expect(screen.queryByText("Health experts mock")).toBeNull();
     expect(screen.getAllByTestId("opportunity-card").map((node) => node.textContent)).toEqual([
       "WATCH1:watching",
       "WATCH2:watching",
       "WATCH3:watching",
     ]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Show all deals (4)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show all deals (3)" }));
     expect(screen.getByRole("button", { name: "Expand on watch column (3)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Expand blocked column (1)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Expand blocked column (1)" })).toBeNull();
+  });
+
+  it("does not count a Ready wrong-token pair on the Blocked tile", () => {
+    const prl = {
+      ...item("PRL", "ready"),
+      legs: [
+        { ...item("PRL", "ready").legs![0], venue: "lighter" },
+        { ...item("PRL", "ready").legs![1], venue: "extended" },
+      ],
+      microstructure_by_exchange: {
+        lighter: { mid: "1.98" },
+        extended: { mid: "0.087" },
+      },
+    };
+    mockUseOpportunities.mockReturnValue({
+      data: {
+        count: 2,
+        ready_count: 2,
+        updated_at: "2026-01-01T00:00:00Z",
+        opportunities: [prl, item("BTC", "ready")],
+      },
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn().mockResolvedValue({ data: null }),
+      transportState: "connected",
+      reconnectAttempt: 0,
+      authRetryAttempt: 0,
+      authStatus: "ok",
+      authRetryAfterSeconds: null,
+      authDetail: null,
+      transportDetail: null,
+      retryConnection: vi.fn(),
+      personalized: false,
+    });
+
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "Show ready deals (1)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show blocked deals (0)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all deals (1)" })).toBeTruthy();
   });
 });

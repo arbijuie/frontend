@@ -31,6 +31,24 @@ export interface DealEstimate {
   after30Days: number;
 }
 
+const HOURS_PER_YEAR = 8760;
+
+/**
+ * Net % / year after one-time entry and exit costs, annualized over the same
+ * hold window the screener used. `funding_diff_apr` itself is gross funding income.
+ */
+export function netAprAfterFees(
+  item: Pick<OpportunityItem, "funding_diff_apr" | "total_cost_bps" | "effective_hold_hours">
+): number | null {
+  const holdHours = item.effective_hold_hours;
+  if (holdHours == null || !Number.isFinite(holdHours) || holdHours <= 0) return null;
+  if (!Number.isFinite(item.funding_diff_apr) || !Number.isFinite(item.total_cost_bps)) {
+    return null;
+  }
+  const costApr = (item.total_cost_bps / 100) * (HOURS_PER_YEAR / holdHours);
+  return item.funding_diff_apr - costApr;
+}
+
 /** What a deal of `sizeUsd` would earn if payout rates stay where they are now. */
 export function estimateDeal(
   sizeUsd: number,

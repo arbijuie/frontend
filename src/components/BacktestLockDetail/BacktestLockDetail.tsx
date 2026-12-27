@@ -17,7 +17,7 @@ const BacktestLockDetail = ({ lockId }: BacktestLockDetailProps) => {
     return (
       <EmptyState
         title="No lock selected"
-        description="Pick a lock from the Locks List tab to see its details here."
+        description="Pick a lock from the Strategy locks tab to see its details here."
       />
     );
   }

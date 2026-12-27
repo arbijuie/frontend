@@ -119,7 +119,7 @@ test.describe("Onboarding wizard", () => {
     );
     await expect(page.getByRole("link", { name: "Trading styles" })).toHaveAttribute(
       "href",
-      "/learn/about"
+      "/learn/how-it-works"
     );
     await expectNoSeriousA11yViolations(page);
 

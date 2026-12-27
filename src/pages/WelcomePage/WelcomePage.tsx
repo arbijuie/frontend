@@ -213,15 +213,15 @@ const WelcomePage = () => {
             onClick={() => void finish(true)}
             disabled={saving}
           >
-            Start
+            Start in test mode
           </button>
         )}
       </div>
 
       {current === LAST && (
         <p className={styles.more}>
-          Want the details? Read <Link to="/learn/how-it-works">How it works</Link> or run the{" "}
-          <Link to="/learn/onboarding">system check</Link>.
+          Want the details? Read <Link to="/learn/how-it-works">How it works</Link> or run{" "}
+          <Link to="/learn/onboarding">Check connection</Link> under For experts.
         </p>
       )}
     </div>

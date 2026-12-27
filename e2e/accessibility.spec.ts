@@ -91,7 +91,7 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
   test("Deals: list with ready, watching and blocked cards", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText("AERO").first()).toBeVisible();
-    await expect(page.getByText("live (WS)")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Can I trust this list?" })).toBeVisible();
     await expectNoSeriousViolations(page);
   });
 
@@ -106,9 +106,9 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Health: full page with diagnostics and live transport", async ({ page }) => {
-    await page.goto("/status");
-    await page.getByText("For experts", { exact: true }).click();
+  test("Deals: former Health experts with diagnostics and live transport", async ({ page }) => {
+    await page.goto("/");
+    await page.getByText("For experts: system numbers and controls").click();
     await expect(page.getByRole("heading", { name: "Live Transport" })).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pipeline Diagnostics", exact: true })
@@ -117,7 +117,7 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Health: latched stop-trading card with the acknowledgment review open", async ({
+  test("Deals: latched stop-trading card with the acknowledgment review open", async ({
     page,
   }) => {
     await page.route("http://127.0.0.1:8000/risk/stop-trading", (route) =>
@@ -127,8 +127,8 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
         body: JSON.stringify(latchedStopTrading),
       })
     );
-    await page.goto("/status");
-    await page.getByText("For experts", { exact: true }).click();
+    await page.goto("/");
+    await page.getByText("For experts: system numbers and controls").click();
     await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
     await page
       .getByLabel("Acknowledgment reason (what you checked or fixed)")
@@ -257,7 +257,7 @@ test.describe("Accessibility baseline (trader screens)", () => {
 test.describe("Accessibility baseline (backend unavailable)", () => {
   const PAGES = [
     { path: "/", name: "Deals" },
-    { path: "/status", name: "Health" },
+    { path: "/status", name: "Former Health address" },
     // Shared defaults surfaces a config fetch alert; Display & alerts degrades to a note.
     { path: "/settings/shared-defaults", name: "Shared defaults" },
     { path: "/backtest", name: "Backtest" },

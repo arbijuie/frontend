@@ -102,11 +102,11 @@ const StatisticsPage = () => {
       toLabel: "Show ready deals",
     },
     {
-      label: "Watching",
+      label: "On watch",
       value: dealCounts.watching,
       tone: "warning",
       to: "/?status=watching",
-      toLabel: "Show watching deals",
+      toLabel: "Show on watch deals",
     },
     {
       label: "Blocked",
@@ -206,9 +206,9 @@ const StatisticsPage = () => {
               {venues.map(({ venue, state }) => (
                 <li key={venue} className={styles.venue}>
                   <Link
-                    to="/status"
+                    to="/#trust"
                     className={`${styles.venueName} ${styles.stretchedLink}`}
-                    aria-label={`${formatVenue(venue)}, ${VENUE_SOURCE_LABEL[state]}. Open Health`}
+                    aria-label={`${formatVenue(venue)}, ${VENUE_SOURCE_LABEL[state]}. Open Deals trust`}
                   >
                     {formatVenue(venue)}
                   </Link>
@@ -350,7 +350,8 @@ const StatisticsPage = () => {
           Liquidity tiers grade 24h volume and open interest; depth grades A to D grade the order
           book against the order size. Venue data sources come from the runtime's own feed health.
           See the <Link to="/learn/journal">Daily history</Link> page and the{" "}
-          <Link to="/learn/about">About</Link> page for the modes that set these thresholds.
+          <Link to="/learn/how-it-works">How it works</Link> page for the modes that set these
+          thresholds.
         </p>
       </div>
 

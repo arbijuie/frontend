@@ -37,7 +37,7 @@ async function goToStyleStep() {
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(await screen.findByRole("heading", { level: 1 })).toHaveProperty(
     "textContent",
-    "Choose how many deals you see"
+    "Careful, Balanced, or Bold"
   );
 }
 
@@ -77,21 +77,21 @@ describe("WelcomePage", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     renderGuide();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Earn from the difference between exchanges"
+      "Earn from funding payments"
     );
     expect(screen.queryByRole("button", { name: /Step 4/ })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Three ways a deal can lose money"
+      "Know the risks"
     );
-    expect(screen.getByText("Fees and slippage")).toBeTruthy();
-    expect(screen.getByText("Payout rates can flip")).toBeTruthy();
-    expect(screen.getByText("An exchange can fail")).toBeTruthy();
+    expect(screen.getByText("Fees eat profit")).toBeTruthy();
+    expect(screen.getByText("Rates change")).toBeTruthy();
+    expect(screen.getByText("Exchanges can fail")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Choose how many deals you see"
+      "Careful, Balanced, or Bold"
     );
     expect(screen.getByRole("radio", { name: "Careful" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Balanced" })).toBeTruthy();
@@ -105,8 +105,11 @@ describe("WelcomePage", () => {
       screen.getByText("A regular mix of deals. This is the usual starting point.")
     ).toBeTruthy();
     expect(screen.getByText("Test mode is on. No real money is used.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Check connection" }).getAttribute("href")).toBe(
+      "/learn/onboarding"
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start in test mode" }));
     expect(await screen.findByText("Deals screen")).toBeTruthy();
     expect(window.localStorage.getItem(WELCOME_HINT_KEY)).toBe("1");
     expect(mutateAsync).toHaveBeenCalledWith({
@@ -127,7 +130,7 @@ describe("WelcomePage", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Careful" }));
     expect(screen.getByText("Fewer deals, and only the strongest ones.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start in test mode" }));
     expect(await screen.findByText("Deals screen")).toBeTruthy();
     expect(mutateAsync).toHaveBeenCalledWith({
       preset: "conservative",
@@ -144,7 +147,7 @@ describe("WelcomePage", () => {
     await goToStyleStep();
     fireEvent.click(screen.getByRole("radio", { name: "Bold" }));
     expect(screen.getByText("More deals, sooner, with looser checks.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start in test mode" }));
     expect(await screen.findByText("Deals screen")).toBeTruthy();
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ preset: "aggressive", runbook_overrides: {} })
@@ -226,7 +229,7 @@ describe("WelcomePage", () => {
 
     expect((screen.getByRole("radio", { name: "Careful" }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText(/saved custom settings stay intact/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start in test mode" }));
     expect(await screen.findByText("Deals screen")).toBeTruthy();
     expect(mutateAsync).toHaveBeenCalledWith({
       tutorial: {

@@ -36,7 +36,7 @@ export const DEFAULT_WELCOME_STYLE: WelcomeStylePreset = "balanced";
 export const WELCOME_STEPS: readonly WelcomeStep[] = [
   {
     eyebrow: "What the app does",
-    title: "Earn from the difference between exchanges",
+    title: "Earn from funding payments",
     intro:
       "Futures exchanges pay or charge a small fee every few hours, called the payout rate. Different exchanges pay different rates for the same coin.",
     points: [
@@ -56,30 +56,30 @@ export const WELCOME_STEPS: readonly WelcomeStep[] = [
     ],
   },
   {
-    eyebrow: "Three risks",
-    title: "Three ways a deal can lose money",
+    eyebrow: "Know the risks",
+    title: "Know the risks",
     intro: "The app checks every deal, and these risks are still yours.",
     points: [
       {
-        term: "Fees and slippage",
+        term: "Fees eat profit",
         text: "Opening and closing both sides costs money. The app subtracts those costs before it calls a deal Ready.",
         tone: "warning",
       },
       {
-        term: "Payout rates can flip",
+        term: "Rates change",
         text: "An exchange can stop paying or start charging. The app marks the deal when the rate changes direction.",
         tone: "danger",
       },
       {
-        term: "An exchange can fail",
+        term: "Exchanges can fail",
         text: "One side can fill and the other can fail, or an exchange can go down. You would hold one side until it is closed.",
         tone: "danger",
       },
     ],
   },
   {
-    eyebrow: "Your style",
-    title: "Choose how many deals you see",
+    eyebrow: "Choose your style",
+    title: "Careful, Balanced, or Bold",
     intro: "This changes which deals show up. You can change it later.",
     points: [],
   },

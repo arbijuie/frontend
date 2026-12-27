@@ -3,16 +3,18 @@
  * Unknown codes fall back to the server message.
  */
 export const PLAIN_REASON_TEXT: Readonly<Record<string, string>> = {
-  venue_fee_source_not_integrated: "Real fee data is missing for this exchange",
-  real_fee_unavailable: "Real fee data is missing for this exchange",
+  venue_fee_source_not_integrated: "Fee data is missing",
+  real_fee_unavailable: "Fee data is missing",
   score_below_min: "Income too small to enter",
   break_even_window: "Takes too long to pay off",
-  funding_flips: "Payout rate keeps changing direction",
+  funding_flips: "Payout rate changed direction today",
   funding_unstable: "Payout rate is jumping around",
   executable_spread_below_entry: "Price gap too small to enter right now",
   depth_quality_below_min: "Not enough buyers and sellers",
   basis_trend_unstable: "Price gap between exchanges is unstable",
   execution_disabled: "Trading is turned off in settings",
+  token_mismatch: "Possible wrong token",
+  unusual_gap: "Unusual price gap",
 };
 
 export interface ReasonLike {

@@ -440,7 +440,7 @@ describe("OnboardingPage", () => {
       "/learn/journal"
     );
     expect(screen.getByRole("link", { name: "Trading styles" }).getAttribute("href")).toBe(
-      "/learn/about"
+      "/learn/how-it-works"
     );
   });
 

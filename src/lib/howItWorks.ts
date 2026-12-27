@@ -33,17 +33,17 @@ export const PIPELINE_STEPS = [
 export const VERDICTS = [
   {
     key: "ready",
-    label: "READY",
+    label: "Ready",
     text: "Passes every check: the edge after costs clears the threshold and the data is fresh.",
   },
   {
     key: "watching",
-    label: "WATCHING",
+    label: "On watch",
     text: "Close, but one or more soft checks fail: the edge is thin, the route is new, or a cooldown is active.",
   },
   {
     key: "blocked",
-    label: "BLOCKED",
+    label: "Blocked",
     text: "A hard check fails: stale data, missing depth or fees, too little volume, or a risk guardrail.",
   },
 ] as const;

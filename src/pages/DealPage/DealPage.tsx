@@ -30,13 +30,18 @@ import { tradingOpenGate } from "../../lib/tradingOpenGate";
 import { formatCountdown, getFundingTargetTime } from "../../lib/format";
 import {
   bpsToPercent,
-  dealVenues,
   estimateDeal,
   formatPayoff,
   formatUsd,
+  netAprAfterFees,
 } from "../../lib/dealFormat";
 import type { OpportunityItem } from "../../api/types";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
+import {
+  missingFeeWarning,
+  payoffTrustworthy,
+  pickDealForPage,
+} from "../../lib/combinedDeals";
 
 const SIZE_PRESETS = [100, 500, 1000, 5000];
 
@@ -156,10 +161,8 @@ const DealPage = () => {
   const now = useNow();
   const [opening, setOpening] = useState<OpportunityItem | null>(null);
 
-  const item = data?.opportunities.find((candidate) => {
-    const venues = dealVenues(candidate);
-    return candidate.symbol === symbol && venues.long === long && venues.short === short;
-  });
+  const combined = data ? pickDealForPage(data.opportunities, symbol, long, short) : null;
+  const item = combined?.item;
 
   const back = (
     <Link to="/" className={styles.back}>
@@ -187,6 +190,9 @@ const DealPage = () => {
     );
   }
 
+  const keepApr = payoffTrustworthy(item) ? netAprAfterFees(item) : null;
+  const showKeep = keepApr != null;
+  const headlineApr = showKeep ? keepApr : item.funding_diff_apr;
   const micro = item.microstructure_by_exchange ?? {};
   const price = checkPrices(
     micro[long]?.mid,
@@ -266,8 +272,11 @@ const DealPage = () => {
           <StatusBadge status={item.status} />
         </div>
         <p className={styles.subtitle}>
-          Buy on <strong>{long}</strong>, sell on <strong>{short}</strong>
+          Buy on <strong>{long}</strong> → Sell on <strong>{short}</strong>
         </p>
+        {combined && (
+          <p className={styles.subtitle}>{combined.strategies.join(" · ")}</p>
+        )}
       </header>
 
       {isHidden && (
@@ -290,21 +299,49 @@ const DealPage = () => {
       )}
 
       <section className={styles.hero} aria-label="Deal summary">
-        <div className={styles.heroLabel}>Expected income</div>
-        <div className={`${styles.heroValue} ${item.funding_diff_apr > 0 ? styles.income : ""}`}>
-          {signed(item.funding_diff_apr)}% / year
+        <div className={styles.heroLabel}>
+          {showKeep ? "What you keep after fees, per year" : "Payout difference, per year"}
+        </div>
+        <div
+          className={`${styles.heroValue} ${
+            item.status === "ready" && headlineApr > 0 ? styles.income : ""
+          }`}
+        >
+          ≈ {signed(headlineApr, 2)}% / year
         </div>
         <dl className={styles.heroFacts}>
           <div>
-            <dt>Costs to enter and exit</dt>
-            <dd>{bpsToPercent(item.total_cost_bps)}</dd>
+            <dt>Income</dt>
+            <dd>{signed(item.funding_diff_apr, 2)}% / year</dd>
+          </div>
+          <div>
+            <dt>Fees and slippage</dt>
+            <dd>{showKeep ? bpsToPercent(item.total_cost_bps) : "Unknown"}</dd>
+          </div>
+          <div>
+            <dt>You keep</dt>
+            <dd>
+              {showKeep
+                ? `${signed(keepApr, 2)}% / year after fees`
+                : "Unknown until fees and payoff are trustworthy"}
+            </dd>
           </div>
           <div>
             <dt>Pays off in</dt>
-            <dd>{formatPayoff(item.hours_to_breakeven)}</dd>
+            <dd>{showKeep ? formatPayoff(item.min_profitable_hours) : "Unknown"}</dd>
           </div>
         </dl>
+        <p className={styles.footnote}>
+          {showKeep
+            ? "How it adds up: income − fees over the hold window = you keep."
+            : "Income is the payout difference before fees."}
+        </p>
       </section>
+      {missingFeeWarning(item) && (
+        <div className={styles.warning} role="status">
+          {missingFeeWarning(item)}
+        </div>
+      )}
 
       {price.level !== "ok" && (
         <div
@@ -321,7 +358,7 @@ const DealPage = () => {
           {reasons.length > 0 && (
             <>
               <h2 className={styles.cardTitle}>
-                {item.status === "blocked" ? "Why it is blocked" : "Why we are waiting"}
+                {item.status === "blocked" ? "Why it is blocked" : "Why you can’t enter yet"}
               </h2>
               <ul className={styles.reasons}>
                 {reasons.map((text) => (
@@ -358,7 +395,12 @@ const DealPage = () => {
         cancelled by the other.
       </p>
 
-      {!wrongCoin && <Estimate item={item} />}
+      {!wrongCoin && payoffTrustworthy(item) && <Estimate item={item} />}
+      {!wrongCoin && !payoffTrustworthy(item) && (
+        <p className={styles.footnote}>
+          The size calculator stays hidden until fees and payoff are trustworthy.
+        </p>
+      )}
 
       {winRate != null && closed != null && closed > 0 && (
         <section className={styles.card} aria-label="Past results">
@@ -394,7 +436,7 @@ const DealPage = () => {
       )}
 
       <details className={styles.expert}>
-        <summary>Numbers for experts</summary>
+        <summary>Details for experts</summary>
         <dl className={styles.expertList}>
           <div>
             <dt>Score</dt>

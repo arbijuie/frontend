@@ -8,6 +8,14 @@ const mockCloseMutateAsync = vi.fn();
 let mockPositionsData: PositionsResponse | undefined = undefined;
 let mockDailyPnlData: DailyPnlResponse | undefined = undefined;
 
+vi.mock("../../hooks/useConfig", () => ({
+  useConfig: () => ({ data: { exec_enabled: false } }),
+}));
+
+vi.mock("../../hooks/useOpportunities", () => ({
+  useOpportunities: () => ({ data: { opportunities: [] } }),
+}));
+
 vi.mock("../../hooks/useOperations", () => ({
   usePositions: () => ({
     data: mockPositionsData,
@@ -86,7 +94,8 @@ describe("PositionsPage", () => {
     renderPage();
 
     expect(screen.getByRole("heading", { name: "My open deals" })).toBeTruthy();
-    expect(screen.getByText("No active positions")).toBeTruthy();
+    expect(screen.getByText("No open deals")).toBeTruthy();
+    expect(screen.getByText(/Trading is turned off in settings/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Explore deals/ })).toBeTruthy();
   });
 

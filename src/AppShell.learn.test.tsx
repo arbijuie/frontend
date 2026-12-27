@@ -25,9 +25,9 @@ function renderAt(path: string) {
 
 describe("AppShell learn routes", () => {
   it.each([
-    ["/learn/about", "About", "More"],
+    ["/learn/about", "How it works", "More"],
     ["/learn/how-it-works", "How it works", "More"],
-    ["/learn/statistics", "Statistics", "Stats"],
+    ["/learn/statistics", "Statistics", "More"],
     ["/learn/journal", "Daily history", "More"],
     ["/learn/onboarding", "Check connection", "More"],
   ])("renders %s with the bottom menu", (path, heading, activeNav) => {
@@ -45,7 +45,7 @@ describe("AppShell learn routes", () => {
   });
 
   it.each([
-    ["/product", "About"],
+    ["/product", "How it works"],
     ["/how-it-works", "How it works"],
     ["/statistics", "Statistics"],
     ["/journal", "Daily history"],
@@ -60,7 +60,7 @@ describe("AppShell learn routes", () => {
   it("sets the document title for a learn page", () => {
     renderAt("/learn/about");
 
-    expect(document.title).toBe("About · Arbijuie");
+    expect(document.title).toBe("How it works · Arbijuie");
   });
 
   it("returns to Deals when opened on a learn deep link with no history", () => {

@@ -20,6 +20,12 @@ async function mockOpportunitiesRest(page: import("@playwright/test").Page) {
   });
 }
 
+async function openDealsExperts(page: import("@playwright/test").Page) {
+  const summary = page.getByText("For experts: system numbers and controls");
+  await expect(summary).toBeVisible();
+  await summary.click();
+}
+
 test.describe("Opportunities WS transport", () => {
   test("shows live (WS) once the socket connects and pushes a frame", async ({ page }) => {
     await mockOpportunitiesRest(page);
@@ -29,6 +35,7 @@ test.describe("Opportunities WS transport", () => {
     });
 
     await page.goto("/");
+    await openDealsExperts(page);
 
     await expect(page.getByText("live (WS)")).toBeVisible();
   });
@@ -48,8 +55,9 @@ test.describe("Opportunities WS transport", () => {
 
     await page.goto("/");
 
-    await expect(page.getByText("server is starting...")).toBeVisible();
     await expect(page.getByText("Server is starting", { exact: true })).toBeVisible();
+    await openDealsExperts(page);
+    await expect(page.getByText("server is starting...")).toBeVisible();
     // The dev server mounts twice (StrictMode), so compare instead of expecting one socket.
     const socketsWhileStarting = sockets;
 
@@ -69,8 +77,9 @@ test.describe("Opportunities WS transport", () => {
     });
 
     await page.goto("/");
+    await openDealsExperts(page);
 
-    await expect(page.getByText(/reconnecting/i)).toBeVisible();
+    await expect(page.getByText(/reconnecting transport/i)).toBeVisible();
   });
 
   test("manual refresh still works while WS is connected", async ({ page }) => {
@@ -81,6 +90,7 @@ test.describe("Opportunities WS transport", () => {
     });
 
     await page.goto("/");
+    await openDealsExperts(page);
 
     await expect(page.getByText("live (WS)")).toBeVisible();
 
@@ -99,8 +109,9 @@ test.describe("Opportunities WS transport", () => {
     });
 
     await page.goto("/");
+    await openDealsExperts(page);
 
-    await expect(page.getByText(/polling fallback/i)).toBeVisible({
+    await expect(page.getByText("polling fallback", { exact: true })).toBeVisible({
       timeout: 40_000,
     });
   });
@@ -123,6 +134,7 @@ test.describe("Opportunities WS transport", () => {
     });
 
     await page.goto("/");
+    await openDealsExperts(page);
 
     await expect(page.getByText("live (WS)")).toBeVisible();
 
