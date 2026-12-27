@@ -118,6 +118,11 @@
   @include v.section-title;
 }
 
+.sectionHint {
+  @include v.hint;
+  margin-bottom: v.space(2);
+}
+
 .resetButton {
   @include v.button-small(secondary);
 }

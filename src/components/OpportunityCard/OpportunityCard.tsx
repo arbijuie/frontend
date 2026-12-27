@@ -9,7 +9,7 @@ import HelpTooltip from "../HelpTooltip/HelpTooltip";
 import { plainReasons } from "../../lib/plainReasons";
 import { checkPrices } from "../../lib/priceCheck";
 import { bpsToPercent, dealPath, formatPayoff } from "../../lib/dealFormat";
-import { missingFeeWarning, strategyName } from "../../lib/combinedDeals";
+import { missingFeeWarning, payoffTrustworthy, strategyName } from "../../lib/combinedDeals";
 import { Link, useInRouterContext } from "react-router-dom";
 import VisuallyHidden from "../VisuallyHidden/VisuallyHidden";
 import CoinLogo from "../CoinLogo/CoinLogo";
@@ -268,11 +268,15 @@ const OpportunityCard = ({
           <div className={styles.metrics}>
             <div>
               <div className={styles.metricLabel}>Costs to enter and exit</div>
-              <div className={styles.metricValue}>{bpsToPercent(item.total_cost_bps)}</div>
+              <div className={styles.metricValue}>
+                {missingFeeWarning(item) ? "Unknown" : bpsToPercent(item.total_cost_bps)}
+              </div>
             </div>
             <div>
               <div className={styles.metricLabel}>Pays off in</div>
-              <div className={styles.metricValue}>{formatPayoff(item.min_profitable_hours)}</div>
+              <div className={styles.metricValue}>
+                {payoffTrustworthy(item) ? formatPayoff(item.min_profitable_hours) : "Unknown"}
+              </div>
             </div>
           </div>
           {item.reasons?.length ? (

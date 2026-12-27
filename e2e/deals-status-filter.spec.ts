@@ -29,6 +29,9 @@ test.describe("Deals status filter", () => {
     await expect(blocked).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/\?status=blocked/);
     await expect(ready).toHaveAttribute("aria-pressed", "false");
+    const blockedPairs = page.getByRole("region", { name: "Blocked pairs" });
+    await expect(blockedPairs.getByRole("heading", { name: "Blocked pairs" })).toBeInViewport();
+    await expect(blockedPairs.getByRole("article").first()).toBeInViewport();
     await expect(page.getByText("Blocked pairs stay under For experts")).toBeVisible();
     await expect(page.getByRole("button", { name: /on watch column/i })).toHaveCount(0);
 
