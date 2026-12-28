@@ -1,4 +1,4 @@
-# Arbijuie Frontend guide
+# ARBBIT Frontend guide
 
 Section links: [Docs home](index.md)
 
@@ -14,7 +14,7 @@ Section links: [Docs home](index.md)
 
 ## Scope
 
-Web UI for the arbitrage screener platform (Telegram Mini App).
+Web UI for the ARBBIT funding-arbitrage screener (Telegram Mini App).
 
 - This repository contains frontend code and frontend docs only.
 - Backend strategy, execution, and operator runbooks live in [arbijuie/backend](https://github.com/arbijuie/backend).

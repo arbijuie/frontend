@@ -1,5 +1,5 @@
 name: CI
-# Frontend-only gate after the arbijuie/arbitrage split. Backend CI lives in arbijuie/backend.
+# ARBBIT frontend-only gate after the arbijuie/arbitrage split. Backend CI lives in arbijuie/backend.
 #
 # E2E layout (ARB-259):
 # - PR: desktop smoke (six compat/layout files), --workers=100%.
