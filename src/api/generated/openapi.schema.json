@@ -5623,6 +5623,7 @@
         "type": "object"
       },
       "PositionAccountItem": {
+        "description": "`reason_code`: `unfunded` (no funded or linked account), `query_error`, or `null`.",
         "properties": {
           "available": {
             "anyOf": [
@@ -5667,6 +5668,21 @@
               }
             ],
             "title": "Free Margin Pct"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unfunded",
+                  "query_error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
           }
         },
         "title": "PositionAccountItem",
@@ -6852,6 +6868,13 @@
             "title": "Account Sources",
             "type": "array"
           },
+          "accounts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusGuardrailAccountItem"
+            },
+            "title": "Accounts",
+            "type": "object"
+          },
           "blocking_guardrails": {
             "items": {
               "enum": [
@@ -7987,7 +8010,7 @@
       },
       "StatusExecutionLatency": {
         "additionalProperties": false,
-        "description": "Hot-path latency per stage; `bottleneck` is the leaf stage with the highest p95.",
+        "description": "Hot-path latency per stage; `bottleneck` is the leaf stage with the highest p95.\n\n`routes` splits the fill timing by venue and order route.",
         "properties": {
           "bottleneck": {
             "anyOf": [
@@ -8006,6 +8029,13 @@
             },
             "title": "Budgets Ms",
             "type": "object"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/StatusExecutionRouteLatency"
+            },
+            "title": "Routes",
+            "type": "array"
           },
           "stages": {
             "additionalProperties": {
@@ -8188,6 +8218,38 @@
         "title": "StatusExecutionRecovery",
         "type": "object"
       },
+      "StatusExecutionRouteLatency": {
+        "additionalProperties": false,
+        "description": "Fill timing of one venue on one order route, from the first order of each leg.\n\nStages: `submit` (send -> acknowledgement), `fill_detect` (acknowledgement -> terminal\nstatus, the fill-detection delay), `fill` (send -> terminal status) and `leg_gap`\n(first-leg send -> second-leg send, booked on the first leg's venue).",
+        "properties": {
+          "exchange": {
+            "title": "Exchange",
+            "type": "string"
+          },
+          "route": {
+            "enum": [
+              "native",
+              "vooi",
+              "dry_run"
+            ],
+            "title": "Route",
+            "type": "string"
+          },
+          "stages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusLatencyStage"
+            },
+            "title": "Stages",
+            "type": "object"
+          }
+        },
+        "required": [
+          "exchange",
+          "route"
+        ],
+        "title": "StatusExecutionRouteLatency",
+        "type": "object"
+      },
       "StatusExecutionVenueHealth": {
         "additionalProperties": false,
         "description": "Entry gating for one venue (issue #294): hedge-failure breaker and degradation.\n\n`order_route` is the venue's order route (issue #473); `vooi_route` is the VOOI route's\nreachability for a venue on the `vooi` route (None until VOOI answered once, and for\nnative-route venues).",
@@ -8305,6 +8367,45 @@
           }
         },
         "title": "StatusExecutionVenueHealth",
+        "type": "object"
+      },
+      "StatusGuardrailAccountItem": {
+        "additionalProperties": false,
+        "description": "One venue account as the last continuous guardrail pass read it (issue #73).\n\n`reason_code` is `unfunded` when the venue answered that the account holds no inventory\n(not funded or not linked) and `query_error` when the read failed; `null` when readable.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "readable": {
+            "default": false,
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unfunded",
+                  "query_error"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          }
+        },
+        "title": "StatusGuardrailAccountItem",
         "type": "object"
       },
       "StatusLatencyStage": {
@@ -8993,6 +9094,79 @@
           }
         },
         "title": "StatusOrderBookDiagnostics",
+        "type": "object"
+      },
+      "StatusPositionChecks": {
+        "additionalProperties": false,
+        "description": "Guardrail and exit checks of open pairs between two full passes (issue #71).\n\nWhile the loop waits for its next tick, a check runs when a price or funding rate of an\nopen pair changed, at most once per `interval_s` (`ARB_EXEC_POSITION_CHECK_INTERVAL_S`,\n0 = off). `checks_idle_total` counts the waits that found no change. `stages` holds\n`update_to_decision` (oldest change not evaluated yet -> end of the check) and `total`\n(the check itself). `pairs_waiting_for_full_pass` are pairs a check tried to close and\ncould not; the next full pass retries them.",
+        "properties": {
+          "check_errors_total": {
+            "default": 0,
+            "title": "Check Errors Total",
+            "type": "integer"
+          },
+          "checks_idle_total": {
+            "default": 0,
+            "title": "Checks Idle Total",
+            "type": "integer"
+          },
+          "checks_total": {
+            "default": 0,
+            "title": "Checks Total",
+            "type": "integer"
+          },
+          "closes_total": {
+            "default": 0,
+            "title": "Closes Total",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "full_pass_interval_s": {
+            "default": 0.0,
+            "title": "Full Pass Interval S",
+            "type": "number"
+          },
+          "interval_s": {
+            "default": 0.0,
+            "title": "Interval S",
+            "type": "number"
+          },
+          "last_check_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check At"
+          },
+          "last_check_pairs": {
+            "default": 0,
+            "title": "Last Check Pairs",
+            "type": "integer"
+          },
+          "pairs_waiting_for_full_pass": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pairs Waiting For Full Pass",
+            "type": "array"
+          },
+          "stages": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusLatencyStage"
+            },
+            "title": "Stages",
+            "type": "object"
+          }
+        },
+        "title": "StatusPositionChecks",
         "type": "object"
       },
       "StatusPositionMonitorDiagnostics": {
@@ -9717,6 +9891,9 @@
             "title": "Poll Count Total",
             "type": "integer"
           },
+          "position_checks": {
+            "$ref": "#/components/schemas/StatusPositionChecks"
+          },
           "position_monitor": {
             "$ref": "#/components/schemas/StatusPositionMonitorDiagnostics"
           },
@@ -9756,6 +9933,9 @@
           },
           "screener_latency": {
             "$ref": "#/components/schemas/StatusScreenerLatency"
+          },
+          "screener_pass_health": {
+            "$ref": "#/components/schemas/StatusScreenerPassHealth"
           },
           "screener_post_cost_candidates": {
             "title": "Screener Post Cost Candidates",
@@ -9839,7 +10019,7 @@
       },
       "StatusRiskGuardrailsDiagnostics": {
         "additionalProperties": false,
-        "description": "Guardrail outcomes (issue #189).\n\n`decisions` and `entries_blocked` describe the last continuous pass. Entry-block counters\nrun since process start; close counters cover the bounded recent close history.",
+        "description": "Guardrail outcomes (issue #189).\n\n`decisions` and `entries_blocked` describe the last continuous pass. Entry-block counters\nrun since process start; close counters cover the bounded recent close history. `accounts`\nholds only the venues that pass read (`account_sources` lists every configured one).",
         "properties": {
           "account_sources": {
             "items": {
@@ -9847,6 +10027,13 @@
             },
             "title": "Account Sources",
             "type": "array"
+          },
+          "accounts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusGuardrailAccountItem"
+            },
+            "title": "Accounts",
+            "type": "object"
           },
           "blocking_guardrails": {
             "items": {
@@ -10033,6 +10220,119 @@
           }
         },
         "title": "StatusScreenerLatency",
+        "type": "object"
+      },
+      "StatusScreenerPassHealth": {
+        "additionalProperties": false,
+        "description": "What holds over the last `window` full screener passes.\n\nOne pass says little (the first pass after a restart judges stale data), so the medians\ncover the `passes` kept: `duration_p50_ms` of the whole pass and `stale_share_p50`, the\nshare of routes with a `stale_data` reason. `exchanges` lists the venues the screener pairs.\nThe runtime guard reads this section (`--max-screener-pass-p50-ms`,\n`--max-stale-route-share-p50`, `--max-passes-without-routes`).",
+        "properties": {
+          "duration_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration P50 Ms"
+          },
+          "exchanges": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StatusScreenerPassHealthExchange"
+            },
+            "title": "Exchanges",
+            "type": "object"
+          },
+          "last_duration_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Duration Ms"
+          },
+          "last_pass_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Pass At"
+          },
+          "last_routes": {
+            "default": 0,
+            "title": "Last Routes",
+            "type": "integer"
+          },
+          "last_stale_routes": {
+            "default": 0,
+            "title": "Last Stale Routes",
+            "type": "integer"
+          },
+          "passes": {
+            "default": 0,
+            "title": "Passes",
+            "type": "integer"
+          },
+          "stale_share_p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Share P50"
+          },
+          "window": {
+            "default": 0,
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "title": "StatusScreenerPassHealth",
+        "type": "object"
+      },
+      "StatusScreenerPassHealthExchange": {
+        "additionalProperties": false,
+        "description": "One exchange over the last full passes.\n\n`routes` and `stale_routes` are the last pass. `stale_routes` counts the routes whose\n`stale_data` reason names this exchange. `stale_share_p50` is the median of that share over\nthe passes in which the exchange had routes (null before the first one).\n`passes_without_routes` is how many full passes in a row had no route on this exchange.",
+        "properties": {
+          "passes_without_routes": {
+            "default": 0,
+            "title": "Passes Without Routes",
+            "type": "integer"
+          },
+          "routes": {
+            "default": 0,
+            "title": "Routes",
+            "type": "integer"
+          },
+          "stale_routes": {
+            "default": 0,
+            "title": "Stale Routes",
+            "type": "integer"
+          },
+          "stale_share_p50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Share P50"
+          }
+        },
+        "title": "StatusScreenerPassHealthExchange",
         "type": "object"
       },
       "StatusScreenerPassLatency": {
@@ -13075,7 +13375,7 @@
     }
   },
   "info": {
-    "title": "Arbitrage Screener API",
+    "title": "ARBBIT Screener API",
     "version": "0.3.0"
   },
   "openapi": "3.1.0",
