@@ -4,7 +4,7 @@ Section links: [Docs home](../index.md) | [Public Projection API](https://github
 
 ## Purpose
 
-The public product layer (issue #300) adds learn pages (product, statistics, journal and
+The ARBBIT public product layer (issue #300) adds learn pages (product, statistics, journal and
 onboarding) next to the operator dashboard, without changing what operators see or can do.
 Since issue #711 every page, including the learn pages, lives under the operator layout, so the
 bottom menu is on every screen. This page describes how the pages fit together. Issue #309

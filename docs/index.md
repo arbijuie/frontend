@@ -1,6 +1,6 @@
 # Frontend documentation
 
-All product and design docs for [arbijuie/frontend](https://github.com/arbijuie/frontend) live in this folder. Runtime, API, Mini App go-live, and public-channel ops stay in [arbijuie/backend](https://github.com/arbijuie/backend).
+All ARBBIT product and design docs for [arbijuie/frontend](https://github.com/arbijuie/frontend) live in this folder. Runtime, API, Mini App go-live, and public-channel ops stay in [arbijuie/backend](https://github.com/arbijuie/backend).
 
 ## Contents
 
@@ -10,7 +10,7 @@ All product and design docs for [arbijuie/frontend](https://github.com/arbijuie/
 | [architecture/public-product-layer.md](architecture/public-product-layer.md) | Learn pages vs operator shell, auth, `/public/*` allowlist |
 | [ux-redesign/README.md](ux-redesign/README.md) | UX redesign notes (19 Oct 2026 backlog; not live product source of truth) |
 | [ux-redesign/UX-PLAN.md](ux-redesign/UX-PLAN.md) | Implementation plan against the mockups |
-| [ux-redesign/Arbijuie-UX-redesign.pdf](ux-redesign/Arbijuie-UX-redesign.pdf) | Design PDF |
+| [ux-redesign/ARBBIT-UX-redesign.pdf](ux-redesign/ARBBIT-UX-redesign.pdf) | Design PDF |
 | [ux-redesign/mockups/](ux-redesign/mockups/) | Screens 01–12 |
 
 ## Backend docs this repo does not copy
