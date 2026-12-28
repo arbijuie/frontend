@@ -105,4 +105,4 @@ React Query does not retry `401`, `403`, `404` or `429` automatically.
 | Journal says "History collection is off" | `ARB_BACKTEST_CAPTURE_ENABLED=false` | Enable capture; days appear after the next screener passes |
 | Statistics shows venues on REST fallback | WS feed degraded for that venue | `GET /status` `ws_feed_diagnostics` and the operator Status page |
 | A learn page shows operator data or a new field | DTO allowlist was widened | `scripts/run_in_collector.sh public_projection_smoke` and the redaction matrix in [Public Projection API](https://github.com/arbijuie/backend/blob/main/docs/architecture/public-projection-api.md) |
-| `contract-types` fails on a backend-only PR | A shared model changed the OpenAPI schema | `pnpm run types:generate`, then commit the two generated files |
+| `contract-types` fails on a backend-only PR | A shared model changed the OpenAPI schema | `ARB_BACKEND_DIR=<backend checkout> pnpm run types:generate` (defaults to a sibling `../backend`; uses its `.venv` Python when present), then commit the two generated files |
