@@ -1,8 +1,8 @@
-# Arbijuie — UX/UI plan (v4)
+# ARBBIT — UX/UI plan (v4)
 
 Status: v4 UX feature branches (#883–#888) merged to `main` (2026-12-07) with review and e2e fixes.
 Base: `main`. Sources: `docs/ux-redesign/mockups/01`–`12`, `docs/ux-redesign/README.md`,
-`docs/ux-redesign/Arbijuie-UX-redesign.pdf`.
+`docs/ux-redesign/ARBBIT-UX-redesign.pdf`.
 Out of scope: the Settings plain-label dictionary and the Basic / For experts field split.
 That work stays a separate change. This plan only says where Settings sits in the app.
 
@@ -12,7 +12,7 @@ violet actions `#7c4dec`, green income `#22c55e`, yellow caution `#facc15`, red 
 
 ## 1. Who the app is for
 
-A new trader opens Arbijuie inside Telegram on a phone. Every screen answers one of three
+A new trader opens ARBBIT inside Telegram on a phone. Every screen answers one of three
 questions: can I make money right now, what do I tap, is everything OK. Real money is a
 later, explicit choice. Test mode is the default.
 
