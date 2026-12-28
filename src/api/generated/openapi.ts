@@ -2972,7 +2972,10 @@ export interface components {
             /** Items */
             items?: components["schemas"]["PersistenceForecastItem"][];
         };
-        /** PositionAccountItem */
+        /**
+         * PositionAccountItem
+         * @description `reason_code`: `unfunded` (no funded or linked account), `query_error`, or `null`.
+         */
         PositionAccountItem: {
             /** Available */
             available?: string | null;
@@ -2982,6 +2985,8 @@ export interface components {
             error?: string | null;
             /** Free Margin Pct */
             free_margin_pct?: number | null;
+            /** Reason Code */
+            reason_code?: ("unfunded" | "query_error") | null;
         };
         /** PositionSnapshotItem */
         PositionSnapshotItem: {
@@ -3504,6 +3509,10 @@ export interface components {
         RiskGuardrailsResponse: {
             /** Account Sources */
             account_sources?: string[];
+            /** Accounts */
+            accounts?: {
+                [key: string]: components["schemas"]["StatusGuardrailAccountItem"];
+            };
             /** Blocking Guardrails */
             blocking_guardrails?: ("margin" | "adl" | "funding_flip" | "spread_expansion" | "max_open_positions" | "max_pair_exposure" | "max_memecoin_exposure")[];
             capital?: components["schemas"]["RiskCapitalAllocationItem"];
@@ -4086,6 +4095,8 @@ export interface components {
         /**
          * StatusExecutionLatency
          * @description Hot-path latency per stage; `bottleneck` is the leaf stage with the highest p95.
+         *
+         *     `routes` splits the fill timing by venue and order route.
          */
         StatusExecutionLatency: {
             /** Bottleneck */
@@ -4094,6 +4105,8 @@ export interface components {
             budgets_ms?: {
                 [key: string]: number;
             };
+            /** Routes */
+            routes?: components["schemas"]["StatusExecutionRouteLatency"][];
             /** Stages */
             stages?: {
                 [key: string]: components["schemas"]["StatusLatencyStage"];
@@ -4189,6 +4202,27 @@ export interface components {
             unhedged_attempts?: components["schemas"]["StatusUnhedgedAttemptItem"][];
         };
         /**
+         * StatusExecutionRouteLatency
+         * @description Fill timing of one venue on one order route, from the first order of each leg.
+         *
+         *     Stages: `submit` (send -> acknowledgement), `fill_detect` (acknowledgement -> terminal
+         *     status, the fill-detection delay), `fill` (send -> terminal status) and `leg_gap`
+         *     (first-leg send -> second-leg send, booked on the first leg's venue).
+         */
+        StatusExecutionRouteLatency: {
+            /** Exchange */
+            exchange: string;
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "native" | "vooi" | "dry_run";
+            /** Stages */
+            stages?: {
+                [key: string]: components["schemas"]["StatusLatencyStage"];
+            };
+        };
+        /**
          * StatusExecutionVenueHealth
          * @description Entry gating for one venue (issue #294): hedge-failure breaker and degradation.
          *
@@ -4242,6 +4276,24 @@ export interface components {
             /** Reconcile Status */
             reconcile_status?: string | null;
             vooi_route?: components["schemas"]["StatusVooiRouteHealth"] | null;
+        };
+        /**
+         * StatusGuardrailAccountItem
+         * @description One venue account as the last continuous guardrail pass read it (issue #73).
+         *
+         *     `reason_code` is `unfunded` when the venue answered that the account holds no inventory
+         *     (not funded or not linked) and `query_error` when the read failed; `null` when readable.
+         */
+        StatusGuardrailAccountItem: {
+            /** Error */
+            error?: string | null;
+            /**
+             * Readable
+             * @default false
+             */
+            readable: boolean;
+            /** Reason Code */
+            reason_code?: ("unfunded" | "query_error") | null;
         };
         /**
          * StatusLatencyStage
@@ -4624,6 +4676,67 @@ export interface components {
              * @default 0
              */
             subscriptions: number;
+        };
+        /**
+         * StatusPositionChecks
+         * @description Guardrail and exit checks of open pairs between two full passes (issue #71).
+         *
+         *     While the loop waits for its next tick, a check runs when a price or funding rate of an
+         *     open pair changed, at most once per `interval_s` (`ARB_EXEC_POSITION_CHECK_INTERVAL_S`,
+         *     0 = off). `checks_idle_total` counts the waits that found no change. `stages` holds
+         *     `update_to_decision` (oldest change not evaluated yet -> end of the check) and `total`
+         *     (the check itself). `pairs_waiting_for_full_pass` are pairs a check tried to close and
+         *     could not; the next full pass retries them.
+         */
+        StatusPositionChecks: {
+            /**
+             * Check Errors Total
+             * @default 0
+             */
+            check_errors_total: number;
+            /**
+             * Checks Idle Total
+             * @default 0
+             */
+            checks_idle_total: number;
+            /**
+             * Checks Total
+             * @default 0
+             */
+            checks_total: number;
+            /**
+             * Closes Total
+             * @default 0
+             */
+            closes_total: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Full Pass Interval S
+             * @default 0
+             */
+            full_pass_interval_s: number;
+            /**
+             * Interval S
+             * @default 0
+             */
+            interval_s: number;
+            /** Last Check At */
+            last_check_at?: string | null;
+            /**
+             * Last Check Pairs
+             * @default 0
+             */
+            last_check_pairs: number;
+            /** Pairs Waiting For Full Pass */
+            pairs_waiting_for_full_pass?: string[];
+            /** Stages */
+            stages?: {
+                [key: string]: components["schemas"]["StatusLatencyStage"];
+            };
         };
         /**
          * StatusPositionMonitorDiagnostics
@@ -5012,6 +5125,7 @@ export interface components {
             poll_count_success: number;
             /** Poll Count Total */
             poll_count_total: number;
+            position_checks?: components["schemas"]["StatusPositionChecks"];
             position_monitor?: components["schemas"]["StatusPositionMonitorDiagnostics"];
             /** Rate Limits */
             rate_limits?: {
@@ -5028,6 +5142,7 @@ export interface components {
                 [key: string]: components["schemas"]["StatusDropCounters"];
             };
             screener_latency?: components["schemas"]["StatusScreenerLatency"];
+            screener_pass_health?: components["schemas"]["StatusScreenerPassHealth"];
             /** Screener Post Cost Candidates */
             screener_post_cost_candidates: number;
             /** Screener Raw Candidates */
@@ -5064,11 +5179,16 @@ export interface components {
          * @description Guardrail outcomes (issue #189).
          *
          *     `decisions` and `entries_blocked` describe the last continuous pass. Entry-block counters
-         *     run since process start; close counters cover the bounded recent close history.
+         *     run since process start; close counters cover the bounded recent close history. `accounts`
+         *     holds only the venues that pass read (`account_sources` lists every configured one).
          */
         StatusRiskGuardrailsDiagnostics: {
             /** Account Sources */
             account_sources?: string[];
+            /** Accounts */
+            accounts?: {
+                [key: string]: components["schemas"]["StatusGuardrailAccountItem"];
+            };
             /** Blocking Guardrails */
             blocking_guardrails?: ("margin" | "adl" | "funding_flip" | "spread_expansion" | "max_open_positions" | "max_pair_exposure" | "max_memecoin_exposure")[];
             /**
@@ -5170,6 +5290,78 @@ export interface components {
              * @default 0
              */
             last_fast_pass_symbols: number;
+        };
+        /**
+         * StatusScreenerPassHealth
+         * @description What holds over the last `window` full screener passes.
+         *
+         *     One pass says little (the first pass after a restart judges stale data), so the medians
+         *     cover the `passes` kept: `duration_p50_ms` of the whole pass and `stale_share_p50`, the
+         *     share of routes with a `stale_data` reason. `exchanges` lists the venues the screener pairs.
+         *     The runtime guard reads this section (`--max-screener-pass-p50-ms`,
+         *     `--max-stale-route-share-p50`, `--max-passes-without-routes`).
+         */
+        StatusScreenerPassHealth: {
+            /** Duration P50 Ms */
+            duration_p50_ms?: number | null;
+            /** Exchanges */
+            exchanges?: {
+                [key: string]: components["schemas"]["StatusScreenerPassHealthExchange"];
+            };
+            /** Last Duration Ms */
+            last_duration_ms?: number | null;
+            /** Last Pass At */
+            last_pass_at?: string | null;
+            /**
+             * Last Routes
+             * @default 0
+             */
+            last_routes: number;
+            /**
+             * Last Stale Routes
+             * @default 0
+             */
+            last_stale_routes: number;
+            /**
+             * Passes
+             * @default 0
+             */
+            passes: number;
+            /** Stale Share P50 */
+            stale_share_p50?: number | null;
+            /**
+             * Window
+             * @default 0
+             */
+            window: number;
+        };
+        /**
+         * StatusScreenerPassHealthExchange
+         * @description One exchange over the last full passes.
+         *
+         *     `routes` and `stale_routes` are the last pass. `stale_routes` counts the routes whose
+         *     `stale_data` reason names this exchange. `stale_share_p50` is the median of that share over
+         *     the passes in which the exchange had routes (null before the first one).
+         *     `passes_without_routes` is how many full passes in a row had no route on this exchange.
+         */
+        StatusScreenerPassHealthExchange: {
+            /**
+             * Passes Without Routes
+             * @default 0
+             */
+            passes_without_routes: number;
+            /**
+             * Routes
+             * @default 0
+             */
+            routes: number;
+            /**
+             * Stale Routes
+             * @default 0
+             */
+            stale_routes: number;
+            /** Stale Share P50 */
+            stale_share_p50?: number | null;
         };
         /** StatusScreenerPassLatency */
         StatusScreenerPassLatency: {
