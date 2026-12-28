@@ -1,0 +1,22 @@
+# Code owners for arbijuie/frontend.
+# Only build, deploy and CI configuration is owned; application code under src/ and
+# tests under e2e/ have no code owner. Owner review is only enforced when branch
+# protection on `main` enables "Require review from Code Owners".
+
+# CI, CodeQL, deploy and rollback workflows, Dependabot and this file.
+/.github/ @MarchenkoRuslan
+
+# Package manager, dependencies and lockfile.
+/package.json @MarchenkoRuslan
+/pnpm-lock.yaml @MarchenkoRuslan
+/pnpm-workspace.yaml @MarchenkoRuslan
+
+# Build, lint, unit-test and E2E configuration.
+/config/ @MarchenkoRuslan
+/tsconfig.json @MarchenkoRuslan
+/playwright.config.ts @MarchenkoRuslan
+/index.html @MarchenkoRuslan
+
+# Environment templates for local and production builds.
+/.env.local.example @MarchenkoRuslan
+/.env.production.example @MarchenkoRuslan
