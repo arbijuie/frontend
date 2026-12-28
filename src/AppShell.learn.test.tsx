@@ -60,7 +60,7 @@ describe("AppShell learn routes", () => {
   it("sets the document title for a learn page", () => {
     renderAt("/learn/about");
 
-    expect(document.title).toBe("How it works · Arbijuie");
+    expect(document.title).toBe("How it works · ARBBIT");
   });
 
   it("returns to Deals when opened on a learn deep link with no history", () => {

@@ -14,7 +14,7 @@ function renderWithLink() {
 describe("RouteAnnouncer", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    document.title = "Opportunities · Arbijuie";
+    document.title = "Opportunities · ARBBIT";
   });
 
   afterEach(() => {
@@ -35,11 +35,11 @@ describe("RouteAnnouncer", () => {
     renderWithLink();
 
     fireEvent.click(screen.getByRole("link", { name: "Go to status" }));
-    document.title = "Status · Arbijuie";
+    document.title = "Status · ARBBIT";
     act(() => {
       vi.advanceTimersByTime(150);
     });
 
-    expect(screen.getByTestId("route-announcer").textContent).toBe("Status · Arbijuie");
+    expect(screen.getByTestId("route-announcer").textContent).toBe("Status · ARBBIT");
   });
 });

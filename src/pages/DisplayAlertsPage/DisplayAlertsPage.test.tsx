@@ -127,7 +127,7 @@ describe("DisplayAlertsPage", () => {
     renderPage();
 
     expect(screen.getByRole("heading", { level: 1, name: "Display & alerts" })).toBeTruthy();
-    expect(document.title).toBe("Display & alerts · Arbijuie");
+    expect(document.title).toBe("Display & alerts · ARBBIT");
     expect(screen.queryByRole("article")).toBeNull();
     expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
 

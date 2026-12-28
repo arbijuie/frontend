@@ -7,10 +7,10 @@ describe("usePageTitle", () => {
     const { rerender, unmount } = renderHook(({ section }) => usePageTitle(section), {
       initialProps: { section: "Backtest" },
     });
-    expect(document.title).toBe("Backtest · Arbijuie");
+    expect(document.title).toBe("Backtest · ARBBIT");
 
     rerender({ section: "Execution" });
-    expect(document.title).toBe("Execution · Arbijuie");
+    expect(document.title).toBe("Execution · ARBBIT");
 
     unmount();
     expect(document.title).toBe("Before");

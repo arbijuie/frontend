@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { setTelegramSessionToken } from "../../api/config";
 import { useMePreferences } from "../../hooks/useMePreferences";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
-import WelcomeHint, { WELCOME_HINT_KEY } from "./WelcomeHint";
+import WelcomeHint, { LEGACY_WELCOME_HINT_KEY, WELCOME_HINT_KEY } from "./WelcomeHint";
 
 vi.mock("../../hooks/useMePreferences", () => ({
   useMePreferences: vi.fn(),
@@ -72,6 +72,16 @@ describe("WelcomeHint", () => {
       expect.any(Object)
     );
     unmount();
+    renderHint();
+    expect(screen.queryByRole("region", { name: "Welcome" })).toBeNull();
+  });
+
+  it("writes the ARBBIT storage key", () => {
+    expect(WELCOME_HINT_KEY).toBe("arbbit.welcomeHintDismissed");
+  });
+
+  it("stays hidden for a dismissal stored under the legacy key", () => {
+    window.localStorage.setItem(LEGACY_WELCOME_HINT_KEY, "1");
     renderHint();
     expect(screen.queryByRole("region", { name: "Welcome" })).toBeNull();
   });

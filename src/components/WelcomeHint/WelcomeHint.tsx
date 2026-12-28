@@ -5,11 +5,16 @@ import { useMePreferences } from "../../hooks/useMePreferences";
 import { useUpdateMePreferences } from "../../hooks/useUpdateMePreferences";
 import styles from "./WelcomeHint.module.scss";
 
-export const WELCOME_HINT_KEY = "arbijuie.welcomeHintDismissed";
+export const WELCOME_HINT_KEY = "arbbit.welcomeHintDismissed";
+/** Key used before the ARBBIT rename; read only, so traders who dismissed the hint keep it hidden. */
+export const LEGACY_WELCOME_HINT_KEY = "arbijuie.welcomeHintDismissed";
 
 function readDismissed(): boolean {
   try {
-    return window.localStorage.getItem(WELCOME_HINT_KEY) === "1";
+    return (
+      window.localStorage.getItem(WELCOME_HINT_KEY) === "1" ||
+      window.localStorage.getItem(LEGACY_WELCOME_HINT_KEY) === "1"
+    );
   } catch {
     return false;
   }

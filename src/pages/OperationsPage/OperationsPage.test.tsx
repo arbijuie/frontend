@@ -28,7 +28,7 @@ describe("OperationsPage", () => {
     expect(screen.getByText("Actions panel")).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Operations sections" })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(OPERATIONS_TABS.length);
-    expect(document.title).toBe("Operations · Arbijuie");
+    expect(document.title).toBe("Operations · ARBBIT");
   });
 
   it("opens the tab named in the URL and ignores unknown tabs", () => {

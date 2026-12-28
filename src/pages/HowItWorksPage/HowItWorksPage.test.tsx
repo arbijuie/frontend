@@ -35,7 +35,7 @@ describe("HowItWorksPage", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText(/will appear here/)).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(document.title).toBe("How it works · Arbijuie");
+    expect(document.title).toBe("How it works · ARBBIT");
   });
 
   it("links each verdict to Deals with that status and keeps the pipeline static", () => {

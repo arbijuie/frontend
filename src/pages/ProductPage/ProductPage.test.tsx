@@ -23,7 +23,7 @@ describe("ProductPage", () => {
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(document.title).toBe("About · Arbijuie");
+    expect(document.title).toBe("About · ARBBIT");
   });
 
   it("sends every mode card to Settings, where the mode is a personal choice", () => {
