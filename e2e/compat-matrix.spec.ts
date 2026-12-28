@@ -51,7 +51,7 @@ test.describe("Compatibility matrix: bottom menu pages", () => {
         .getByRole("navigation", { name: "Primary" })
         .getByRole("link", { name: label, exact: true });
       await expect(link).toHaveAttribute("aria-current", "page");
-      await expect(page).toHaveTitle(new RegExp(`· Arbijuie$`));
+      await expect(page).toHaveTitle(new RegExp(`· ARBBIT$`));
 
       await page.waitForLoadState("networkidle");
       // Primary tabs stay off /public/*.

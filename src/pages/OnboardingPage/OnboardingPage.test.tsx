@@ -150,7 +150,7 @@ describe("OnboardingPage", () => {
       renderPage();
 
       expect(screen.getByRole("heading", { level: 1, name: "Check connection" })).toBeTruthy();
-      expect(document.title).toBe("Check connection · Arbijuie");
+      expect(document.title).toBe("Check connection · ARBBIT");
       expect(stepHeading("Prerequisites")).toBeTruthy();
       expect(screen.getByText(API)).toBeTruthy();
 

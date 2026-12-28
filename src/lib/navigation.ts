@@ -163,7 +163,7 @@ export function getMoreSections(canArmLiveEntry?: boolean): readonly MoreSection
 /** Operator garage / Mini App home (Deals). */
 export const OPERATOR_HOME_PATH = "/";
 
-export const APP_NAME = "Arbijuie";
+export const APP_NAME = "ARBBIT";
 
 /** Deep-link target for former Health addresses. */
 export const DEALS_TRUST_PATH = "/#trust";

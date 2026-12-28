@@ -198,7 +198,7 @@ describe("BacktestPage", () => {
 
   it("sets the document title", () => {
     renderBacktestPage();
-    expect(document.title).toBe("Backtest · Arbijuie");
+    expect(document.title).toBe("Backtest · ARBBIT");
   });
 
   it("shows a hint when there are no snapshots yet", () => {

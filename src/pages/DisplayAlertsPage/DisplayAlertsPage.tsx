@@ -160,7 +160,7 @@ const DisplayAlertsPage = () => {
           </>
         ) : telegramSubscription.available ? (
           <p className={styles.note}>
-            Open Arbijuie inside Telegram to turn on alerts here, or send /subscribe to the bot.
+            Open ARBBIT inside Telegram to turn on alerts here, or send /subscribe to the bot.
           </p>
         ) : (
           <p className={styles.note}>Telegram alerts are turned off on this server.</p>

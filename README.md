@@ -1,6 +1,6 @@
-# Arbijuie Frontend
+# ARBBIT Frontend
 
-Telegram Mini App UI for the arbitrage screener.
+Telegram Mini App UI for the ARBBIT funding-arbitrage screener.
 
 Documentation lives in **[docs/](docs/index.md)** (table of contents). This repository is frontend-only; runtime and API docs stay in [arbijuie/backend](https://github.com/arbijuie/backend).
 
