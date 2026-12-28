@@ -4,19 +4,19 @@
 # protection on `main` enables "Require review from Code Owners".
 
 # CI, CodeQL, deploy and rollback workflows, Dependabot and this file.
-/.github/ @MarchenkoRuslan
+/.github/ @MarchenkoRuslan @agneja00
 
 # Package manager, dependencies and lockfile.
-/package.json @MarchenkoRuslan
-/pnpm-lock.yaml @MarchenkoRuslan
-/pnpm-workspace.yaml @MarchenkoRuslan
+/package.json @MarchenkoRuslan @agneja00
+/pnpm-lock.yaml @MarchenkoRuslan @agneja00
+/pnpm-workspace.yaml @MarchenkoRuslan @agneja00
 
 # Build, lint, unit-test and E2E configuration.
-/config/ @MarchenkoRuslan
-/tsconfig.json @MarchenkoRuslan
-/playwright.config.ts @MarchenkoRuslan
-/index.html @MarchenkoRuslan
+/config/ @MarchenkoRuslan @agneja00
+/tsconfig.json @MarchenkoRuslan @agneja00
+/playwright.config.ts @MarchenkoRuslan @agneja00
+/index.html @MarchenkoRuslan @agneja00
 
 # Environment templates for local and production builds.
-/.env.local.example @MarchenkoRuslan
-/.env.production.example @MarchenkoRuslan
+/.env.local.example @MarchenkoRuslan @agneja00
+/.env.production.example @MarchenkoRuslan @agneja00
