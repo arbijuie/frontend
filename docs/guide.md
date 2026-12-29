@@ -91,7 +91,7 @@ Routes are in [src/App.tsx](../src/App.tsx):
 - `/positions` My open deals (menu): open pairs with Net PnL, funding income, notional and Net APR, the 7 day realized PnL, and "Close position" (see "Closing a position"). Empty book names trading off, no Ready deal, or nothing opened yet. The Positions tab in `/operations` stays the operator view.
 - `/welcome` Getting started (More → Getting started): three short screens (Earn from funding payments, Know the risks, Careful / Balanced / Bold) with Skip and Start in test mode. Signed-in profiles that have not finished or skipped Welcome are redirected here from `/` and `/deals/*`. An unsigned browser visit is optional. Check connection stays linked, pointing at For experts. An authenticated save failure stays on Welcome with an error alert rather than falling back to localStorage. Existing custom Config overrides are preserved unless the user selects a new style. Real money stays out of first-run.
 - `/status` redirects to `/#trust` on Deals. The page scrolls to the trust block when that link is followed and when status first arrives, then leaves the scroll position alone on later status refreshes. Trust copy (System OK / Running with limits, freshness, silent venues, why nothing is Ready, current problems, full venue list) lives on Deals. Former Health expert panels — Runtime Knobs, Pipeline Diagnostics, Live Transport, Stop-Trading Latch — live under Deals → For experts. The Stop-Trading Latch card reads `GET /risk/stop-trading`. When a critical stop needs a manual acknowledgment, expand **For experts**, enter a reason, review the confirmation step, and submit `POST /risk/stop-trading/ack`.
-- `/settings/display-alerts` Display & alerts (More → Getting started): Style is the personal preset entry (Careful / Balanced / Bold). Discovery stays under For experts. Choosing a style loads remaining Style-owned numbers into meaning-grouped editable inputs. Score, hold, order, slip, and max diff APR stay editable on Deals → For experts and are hidden here. Save still writes the full personal field set through `PATCH /me/preferences` (`preset` + `runbook_overrides`) via `src/lib/runbookPreferences.ts` so hidden Deals overrides persist. Notifications and Hidden deals follow. Legacy `/settings#style|notifications|hidden-deals` redirects here.
+- `/settings/display-alerts` Display & alerts (More → Getting started): Notifications (`#notifications`) and Hidden deals (`#hidden-deals`) come first, then Style (`#style`). Style is the personal preset entry: a compact Careful / Balanced / Bold picker with the selected style's description below it. The collapsed **Customize** section holds Discovery and the Style-owned fields. Score, hold, order, slip, and max diff APR stay editable on Deals → For experts and are hidden here. `anti_churn_cooldown_s`, `anti_churn_score_multiplier`, `basis_exit_bps` and `basis_max_hold_multiplier` do not affect the personal Deals feed, so Style hides them; they stay on Shared defaults and any stored personal values are still saved. Save writes the full personal field set through `PATCH /me/preferences` (`preset` + `runbook_overrides`) via `src/lib/runbookPreferences.ts` so hidden Deals overrides persist. Changing the style preset, here, on Deals → For experts or in Welcome, keeps those stored values. **Use live defaults** followed by **Save style** clears the whole personal style. Legacy `/settings#style|notifications|hidden-deals` redirects here.
 - `/settings/deal-readiness`, `/settings/sizing-capital`, `/settings/risk-safety`,
   `/settings/strategy-tuning` redirect to `/settings/display-alerts#style` (Style-owned fields live under Style; the five Deals knobs live on Deals).
 - `/settings/fees-venues` Fees & venues (More → For experts): last-pass live taker fees from `GET /status`
@@ -99,8 +99,19 @@ Routes are in [src/App.tsx](../src/App.tsx):
   book-fetch knobs (`ConfigAccordion` mode `fees-venues`). The fee warning stays on Deals.
 - `/settings/shared-defaults` Shared defaults (More → For experts): everyone-affecting runbook editor (`PATCH /config`
   with persist / preview; no preset revert buttons) plus a read-only operator runtime snapshot
-  without fees/venues. This is the only Settings screen that shows the full shared number set at
-  once. Runtime-based personal profiles inherit the latest shared defaults after shared saves.
+  without fees/venues. The snapshot lists only the 26 runtime values the editor does not cover.
+  This is the only Settings screen that shows the full shared number set at once. Runtime-based
+  personal profiles inherit the latest shared defaults after shared saves. Style and Shared
+  defaults share one field component (`src/components/SettingsFields`) and one grouping from
+  `src/lib/settingsModel.ts`: Deal readiness, Sizing & capital, Risk & safety, Price gap and
+  Cash & carry. Field help opens from the `?` tooltip, a short inline note stays only where 0
+  switches a limit off, and units sit inside the inputs. `max_position_pct`,
+  `max_volume_fraction`, `correlation_threshold` and `hold_window_instability_scale` are edited
+  as percentages and stored as 0–1 fractions; an untouched value is kept exactly. Max
+  auto-deleverage risk is a 0–5 selector, booleans and the Auto switch use the shared `Switch`,
+  and an invalid or out-of-range number shows its error next to the field. The ranges in
+  `src/lib/settingsValidation.ts` mirror the backend `Settings` validators. Save and Reset appear only after a change. Save
+  payloads keep the raw stored values. The Deals knobs use the same units and help tooltips.
 - `/settings` redirects: `#style|notifications|hidden-deals` → Display & alerts; otherwise →
   Shared defaults at page top (legacy hashes like `#shared-screener` are dropped).
 - `/config` redirects to `/settings/shared-defaults` (legacy SPA address).

@@ -238,4 +238,31 @@ describe("WelcomePage", () => {
       },
     });
   });
+
+  it("keeps hidden stored values when the user picks another style", async () => {
+    mockedUseMePreferences.mockReturnValue({
+      data: {
+        selected_preset: "conservative",
+        runbook_overrides: { min_score_bps: 25, basis_exit_bps: 1 },
+        tutorial: {
+          welcome_hint_dismissed: false,
+          welcome_completed: false,
+          onboarding_completed: false,
+        },
+      },
+      loading: false,
+      error: null,
+      fetching: false,
+      refetch: vi.fn(),
+    } as never);
+    renderGuide();
+    await goToStyleStep();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start in test mode" }));
+    expect(await screen.findByText("Deals screen")).toBeTruthy();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ preset: "aggressive", runbook_overrides: { basis_exit_bps: 1 } })
+    );
+  });
 });

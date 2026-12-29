@@ -191,7 +191,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    const input = screen.getByLabelText("Minimum expected profit (bps)");
+    const input = screen.getByLabelText("Minimum expected profit");
     fireEvent.change(input, { target: { value: "9" } });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
@@ -257,7 +257,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit")[0], {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
@@ -321,7 +321,7 @@ describe("SettingsScreenerPanel", () => {
     renderPanel();
 
     // Match live runtime (5); override drops out of the PATCH payload.
-    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit")[0], {
       target: { value: "5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
@@ -367,7 +367,7 @@ describe("SettingsScreenerPanel", () => {
 
     const { rerender } = renderPanel();
     expect(
-      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
+      (screen.getAllByLabelText("Minimum expected profit")[0] as HTMLInputElement).value
     ).toBe("5");
 
     mockedUseConfig.mockReturnValue({
@@ -391,7 +391,7 @@ describe("SettingsScreenerPanel", () => {
     );
 
     expect(
-      (screen.getAllByLabelText("Minimum expected profit (bps)")[0] as HTMLInputElement).value
+      (screen.getAllByLabelText("Minimum expected profit")[0] as HTMLInputElement).value
     ).toBe("7");
   });
 
@@ -446,7 +446,7 @@ describe("SettingsScreenerPanel", () => {
     renderPanel();
 
     expect(screen.queryByText(/Load from preset/i)).toBeNull();
-    fireEvent.change(screen.getAllByLabelText("Minimum expected profit (bps)")[0], {
+    fireEvent.change(screen.getAllByLabelText("Minimum expected profit")[0], {
       target: { value: "11" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save screener" }));
@@ -562,7 +562,7 @@ describe("SettingsScreenerPanel", () => {
     });
   });
 
-  it("disables the preview button until a field actually changes", () => {
+  it("shows Reset and Preview only after a field changes", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -574,9 +574,10 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    expect(screen.getByRole("button", { name: /preview changes \(0\)/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /preview changes/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
 
@@ -595,14 +596,14 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
     expect(screen.getByRole("dialog", { name: /preview config changes/i })).toBeTruthy();
-    expect(screen.getByText("5")).toBeTruthy();
-    expect(screen.getByText("9")).toBeTruthy();
+    expect(screen.getByText("5 bps")).toBeTruthy();
+    expect(screen.getByText("9 bps")).toBeTruthy();
     expect(screen.getByText(/save mode:/i).textContent).toContain("On — save permanently");
   });
 
@@ -620,7 +621,7 @@ describe("SettingsScreenerPanel", () => {
     renderPanel();
 
     fireEvent.click(screen.getByLabelText(/save permanently to \.env/i));
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
@@ -662,7 +663,7 @@ describe("SettingsScreenerPanel", () => {
 
     const { rerender } = renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
 
@@ -696,7 +697,7 @@ describe("SettingsScreenerPanel", () => {
 
     const { rerender } = renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     mockedUseConfig.mockReturnValue({
@@ -716,11 +717,11 @@ describe("SettingsScreenerPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));
 
     expect(screen.queryByRole("alert")).toBeNull();
-    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit") as HTMLInputElement;
     expect(scoreInput.value).toBe("7");
   });
 
-  it("renders a checkbox for a boolean runbook field with On/Off copy and submits its toggled value", async () => {
+  it("renders a switch for a boolean runbook field and submits its toggled value", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(makeConfig());
     mockedUseConfig.mockReturnValue({
       data: makeConfig({
@@ -735,15 +736,15 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    const marginCheckbox = screen.getByLabelText(/use isolated margin only/i) as HTMLInputElement;
-    expect(marginCheckbox.type).toBe("checkbox");
+    const marginCheckbox = screen.getByLabelText("Use isolated margin only") as HTMLInputElement;
+    expect(marginCheckbox.getAttribute("role")).toBe("switch");
     expect(marginCheckbox.checked).toBe(true);
 
     fireEvent.click(marginCheckbox);
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
     expect(screen.getByText("On")).toBeTruthy();
-    expect(screen.getAllByText("Off").length).toBeGreaterThan(0);
+    expect(screen.getByText("Off")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
 
@@ -767,18 +768,19 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "not-a-number" },
     });
+    expect(screen.getByText("Enter a valid number.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
 
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
     expect(
-      screen.getByText(/invalid value for: minimum expected profit \(bps\)/i)
+      screen.getByText(/invalid value for: minimum expected profit/i)
     ).toBeTruthy();
   });
 
-  it("shows a hint instead of opening the preview when there are no changes to save", () => {
+  it("blocks the preview and shows a range error next to the field", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig(),
       error: null,
@@ -788,12 +790,46 @@ describe("SettingsScreenerPanel", () => {
     });
     mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
 
-    renderPanel();
+    render(<SettingsScreenerPanel hidePersonal snapshotMode="without-fees-venues" />);
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
+      target: { value: "2000" },
+    });
 
+    expect(screen.getByText("Enter at least 0 and at most 1000.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
-
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
-    expect(screen.getByText(/no changes to save/i)).toBeTruthy();
+  });
+
+  it("saves an edited percentage as a fraction and leaves untouched fractions alone", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue(makeConfig());
+    mockedUseConfig.mockReturnValue({
+      data: makeConfig({
+        runbook_config_fields: ["max_position_pct", "max_volume_fraction", "max_entry_adl_level"],
+        max_position_pct: 0.2,
+        max_volume_fraction: 0.0123456789,
+        max_entry_adl_level: 3,
+      }),
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch,
+    });
+    mockedUseUpdateConfig.mockReturnValue({ mutateAsync, isPending: false } as never);
+
+    render(<SettingsScreenerPanel hidePersonal snapshotMode="without-fees-venues" />);
+
+    fireEvent.change(screen.getByLabelText("Max share per deal"), { target: { value: "25" } });
+    fireEvent.change(screen.getByLabelText("Max auto-deleverage risk"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirm & save/i }));
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({
+        persist: true,
+        max_position_pct: 0.25,
+        max_entry_adl_level: 4,
+      });
+    });
   });
 
   it("closes the preview and keeps the draft unsaved when Cancel is clicked", () => {
@@ -809,7 +845,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
@@ -817,7 +853,7 @@ describe("SettingsScreenerPanel", () => {
 
     expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
     expect(mutateAsync).not.toHaveBeenCalled();
-    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit") as HTMLInputElement;
     expect(scoreInput.value).toBe("9");
   });
 
@@ -834,7 +870,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
@@ -843,7 +879,7 @@ describe("SettingsScreenerPanel", () => {
     await waitFor(() => {
       expect(screen.getByText(/network error/i)).toBeTruthy();
     });
-    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)") as HTMLInputElement;
+    const scoreInput = screen.getByLabelText("Minimum expected profit") as HTMLInputElement;
     expect(scoreInput.value).toBe("9");
     expect(screen.getByRole("alert").textContent).toContain("Network error");
   });
@@ -860,13 +896,13 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
     expect(screen.getByRole("dialog", { name: /preview config changes/i })).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "11" },
     });
 
@@ -902,7 +938,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
@@ -911,7 +947,7 @@ describe("SettingsScreenerPanel", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /preview changes/i }));
   });
 
-  it("splits deal-filter fields from More filters and shows technical keys only under expert labels", () => {
+  it("uses the shared settings groups and keeps technical keys in the help tooltip", () => {
     mockedUseConfig.mockReturnValue({
       data: makeConfig({
         runbook_config_fields: ["min_score_bps", "allow_unknown_margin_mode"],
@@ -926,18 +962,41 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    // Everyday field has plain label and one-line help, no technical key clutter.
-    const scoreInput = screen.getByLabelText("Minimum expected profit (bps)");
+    expect(screen.queryByText(/more filters/i)).toBeNull();
+    const readiness = screen.getByText("Deal readiness (1)").closest("details") as HTMLDetailsElement;
+    const risk = screen.getByText("Risk & safety (1)").closest("details") as HTMLDetailsElement;
+    expect(readiness.open).toBe(true);
+    expect(risk.open).toBe(false);
+
+    const scoreInput = screen.getByLabelText("Minimum expected profit");
     expect(scoreInput.getAttribute("aria-describedby")).toBeTruthy();
     expect(screen.queryByText("min_score_bps")).toBeNull();
 
-    // Expert field is tucked under More filters and shows technical key beneath plain label.
-    const expertSummary = screen.getByText(/more filters \(1\)/i);
-    fireEvent.click(expertSummary);
-    const checkbox = screen.getByRole("checkbox", { name: "Allow unknown margin mode" });
-    expect(checkbox).toBeTruthy();
+    fireEvent.click(screen.getByText("Risk & safety (1)"));
+    const checkbox = screen.getByRole("switch", { name: "Allow unknown margin mode" });
     expect(checkbox.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.getByText("allow_unknown_margin_mode")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Help: Allow unknown margin mode" }));
+    expect(screen.getByRole("tooltip").textContent).toContain("Key: allow_unknown_margin_mode");
+  });
+
+  it("keeps the personal-feed-ignored fields on Shared defaults", () => {
+    mockedUseConfig.mockReturnValue({
+      data: makeConfig({
+        runbook_config_fields: ["anti_churn_cooldown_s", "basis_exit_bps"],
+        anti_churn_cooldown_s: 3600,
+        basis_exit_bps: 3,
+      }),
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch,
+    });
+    mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+
+    render(<SettingsScreenerPanel hidePersonal snapshotMode="without-fees-venues" />);
+
+    expect(screen.getByLabelText("Re-entry wait time")).toBeTruthy();
+    expect(screen.getByLabelText("Price gap exit target")).toBeTruthy();
   });
 
   it("announces the reset confirmation politely via role=status", () => {
@@ -952,7 +1011,7 @@ describe("SettingsScreenerPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText("Minimum expected profit (bps)"), {
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
       target: { value: "9" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^reset$/i }));

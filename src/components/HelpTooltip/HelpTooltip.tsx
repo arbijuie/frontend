@@ -4,9 +4,14 @@ import styles from "./HelpTooltip.module.scss";
 interface HelpTooltipProps {
   label: string;
   text: string;
+  /**
+   * `field` opens the bubble below, spanning the nearest positioned ancestor, so it
+   * stays inside a settings field on narrow screens.
+   */
+  placement?: "above" | "field";
 }
 
-const HelpTooltip = ({ label, text }: HelpTooltipProps) => {
+const HelpTooltip = ({ label, text, placement = "above" }: HelpTooltipProps) => {
   const [open, setOpen] = useState(false);
   const tooltipId = useId();
   const containerRef = useRef<HTMLSpanElement>(null);
@@ -34,7 +39,10 @@ const HelpTooltip = ({ label, text }: HelpTooltipProps) => {
   }, [open]);
 
   return (
-    <span className={styles.wrapper} ref={containerRef}>
+    <span
+      className={placement === "field" ? styles.fieldWrapper : styles.wrapper}
+      ref={containerRef}
+    >
       <button
         type="button"
         className={styles.helpDot}
@@ -49,7 +57,13 @@ const HelpTooltip = ({ label, text }: HelpTooltipProps) => {
         ?
       </button>
       {open && (
-        <span role="tooltip" id={tooltipId} className={styles.bubble}>
+        <span
+          role="tooltip"
+          id={tooltipId}
+          className={
+            placement === "field" ? `${styles.bubble} ${styles.fieldBubble}` : styles.bubble
+          }
+        >
           {text}
         </span>
       )}

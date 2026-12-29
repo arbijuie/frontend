@@ -129,13 +129,17 @@ describe("DisplayAlertsPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Display & alerts" })).toBeTruthy();
     expect(document.title).toBe("Display & alerts · ARBBIT");
     expect(screen.queryByRole("article")).toBeNull();
-    expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
+    expect(screen.queryByLabelText("Minimum expected profit")).toBeNull();
 
-    fireEvent.click(screen.getByText("For experts: Discovery style"));
-    const discovery = screen.getByRole("radio", { name: /Discovery/ });
-    fireEvent.click(discovery);
+    const customize = screen.getByText("Customize").closest("details") as HTMLDetailsElement;
+    expect(customize.open).toBe(false);
+    fireEvent.click(screen.getByText("Customize"));
+    fireEvent.click(screen.getByRole("button", { name: "Use Discovery style" }));
+    expect(screen.getByRole("radio", { name: "Discovery" }).getAttribute("aria-checked")).toBe(
+      "true"
+    );
 
-    const volume = screen.getByLabelText("Minimum 24h market volume ($)") as HTMLInputElement;
+    const volume = screen.getByLabelText("Minimum 24h market volume") as HTMLInputElement;
     expect(volume.value).toBe("0");
 
     fireEvent.change(volume, { target: { value: "1000" } });
@@ -163,8 +167,8 @@ describe("DisplayAlertsPage", () => {
 
     renderPage();
 
-    expect(screen.queryByLabelText("Minimum expected profit (bps)")).toBeNull();
-    const volume = screen.getByLabelText("Minimum 24h market volume ($)") as HTMLInputElement;
+    expect(screen.queryByLabelText("Minimum expected profit")).toBeNull();
+    const volume = screen.getByLabelText("Minimum 24h market volume") as HTMLInputElement;
     expect(volume.value).toBe("100000");
 
     fireEvent.change(volume, { target: { value: "50000" } });
@@ -175,6 +179,118 @@ describe("DisplayAlertsPage", () => {
         preset: "balanced",
         runbook_overrides: { min_score_bps: 11, min_volume_24h: 50000 },
       });
+    });
+  });
+
+  it("puts Notifications and Hidden deals above Style and keeps their anchors", () => {
+    renderPage();
+
+    const ids = Array.from(document.querySelectorAll("section[id]")).map((node) => node.id);
+    expect(ids).toEqual(["notifications", "hidden-deals", "style"]);
+  });
+
+  it("hides the fields the personal feed ignores and still saves their stored values", async () => {
+    const ignored = {
+      anti_churn_cooldown_s: 3600,
+      anti_churn_score_multiplier: 1.5,
+      basis_exit_bps: 3,
+      basis_max_hold_multiplier: 1.5,
+    };
+    const stored = {
+      anti_churn_cooldown_s: 1800,
+      anti_churn_score_multiplier: 2,
+      basis_exit_bps: 4,
+      basis_max_hold_multiplier: 2,
+    };
+    const base = { min_volume_24h: 100000, ...ignored };
+    const fields = Object.keys(base);
+    const presets = { balanced: base, aggressive: { ...base, min_volume_24h: 50000 } };
+    mockedUseConfig.mockReturnValue({
+      data: { ...makeConfig(), ...base, runbook_config_fields: fields } as ConfigResponse,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+    mockedUseMePreferences.mockReturnValue({
+      data: makePreferences({
+        runbook_overrides: stored,
+        effective_runbook_values: { ...base, ...stored },
+        runbook_config_fields: fields,
+        runbook_presets: presets,
+      }) as never,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+    fireEvent.click(screen.getByText("Customize"));
+
+    for (const label of [
+      "Re-entry wait time",
+      "Switch-deal profit multiplier",
+      "Price gap exit target",
+      "Price gap hold time multiplier",
+    ]) {
+      expect(screen.queryByLabelText(label)).toBeNull();
+    }
+
+    fireEvent.change(screen.getByLabelText("Minimum 24h market volume"), {
+      target: { value: "50000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({
+        preset: "balanced",
+        runbook_overrides: { min_volume_24h: 50000, ...stored },
+      });
+    });
+
+    mutateAsync.mockClear();
+    fireEvent.click(screen.getByRole("radio", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: "aggressive", runbook_overrides: stored });
+    });
+
+    mutateAsync.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: null, runbook_overrides: {} });
+    });
+  });
+
+  it("offers one style reset that clears the style on save", async () => {
+    renderPage();
+
+    expect(screen.queryByRole("button", { name: "Disable style" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: null, runbook_overrides: {} });
+    });
+  });
+
+  it("can clear an invalid stored style with the same reset", async () => {
+    mockedUseMePreferences.mockReturnValue({
+      data: makePreferences({ selected_preset: null, invalid_profile: true }) as never,
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch: vi.fn(),
+    });
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: null, runbook_overrides: {} });
     });
   });
 
@@ -277,16 +393,35 @@ describe("DisplayAlertsPage", () => {
     ).toBeTruthy();
   });
 
+  it("shows Save and Reset only after a change", () => {
+    renderPage();
+
+    expect(screen.queryByRole("button", { name: "Save style" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reset draft" })).toBeNull();
+
+    const volume = screen.getByLabelText("Minimum 24h market volume");
+    fireEvent.change(volume, { target: { value: "50000" } });
+    expect(screen.getByRole("button", { name: "Save style" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reset draft" })).toBeTruthy();
+
+    fireEvent.change(volume, { target: { value: "100000" } });
+    expect(screen.queryByRole("button", { name: "Save style" })).toBeNull();
+  });
+
   it("disables style Save while any preference write is pending", () => {
+    const { rerender } = renderPage();
+    fireEvent.click(screen.getByRole("radio", { name: "Careful" }));
+
     mockedUseUpdateMePreferences.mockReturnValue({
       mutateAsync,
       isPending: true,
     } as never);
+    rerender(
+      <MemoryRouter initialEntries={["/settings/display-alerts"]}>
+        <DisplayAlertsPage />
+      </MemoryRouter>
+    );
 
-    renderPage();
-
-    fireEvent.click(screen.getByText("For experts: Discovery style"));
-    fireEvent.click(screen.getByRole("radio", { name: /Discovery/ }));
     const save = screen.getByRole("button", { name: "Save style" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
   });

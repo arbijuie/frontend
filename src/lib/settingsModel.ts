@@ -4,7 +4,7 @@
  * Layer 1 — Deals expert knobs (`DEALS_LAYER1_FIELDS`): score / hold / order /
  *   slip / max diff APR, plus the same style presets.
  * Layer 2 — Style meaning groups (`SETTINGS_MEANING_GROUPS` minus layer 1).
- * Layer 3 — Shared defaults: full operator set via `PATCH /config`.
+ * Layer 3 — Shared defaults: full operator set in the same groups via `PATCH /config`.
  *
  * Personal preference draft + PATCH helpers live in `./runbookPreferences`
  * (`PATCH /me/preferences` only). Shared defaults (operator) stays on
@@ -16,16 +16,15 @@ import {
   DEAL_READINESS_FIELDS,
   RISK_SAFETY_FIELDS,
   SIZING_CAPITAL_FIELDS,
-  STRATEGY_TUNING_FIELDS,
+  PRICE_GAP_FIELDS,
+  CASH_AND_CARRY_FIELDS,
   SPLIT_PERSONAL_FIELDS,
-  BASIC_FIELDS,
-  EXPERT_FIELD_GROUPS,
   FIELD_LABELS,
   FIELD_HELP,
   fieldLabel,
   fieldHelp,
   formatSettingValue,
-  splitBasicAndExpertFields,
+  isPersonalFeedIgnoredField,
 } from "./settingsLabels";
 import { PRODUCT_MODES, modeForPreset, type ProductMode } from "./productModes";
 import { buildPresets, findMatchingPreset, type Preset } from "./presets";
@@ -50,9 +49,9 @@ import {
   withoutDealsLayer1Fields,
 } from "./runbookPreferences";
 
-/** Meaning-based middle layer. Style UI drops Deals layer-1 knobs. */
+/** Meaning-based groups for Style and Shared defaults. Style UI drops Deals layer-1 knobs. */
 export interface SettingsMeaningGroup {
-  id: "deal-readiness" | "sizing-capital" | "risk-safety" | "strategy-tuning";
+  id: "deal-readiness" | "sizing-capital" | "risk-safety" | "price-gap" | "cash-and-carry";
   title: string;
   fields: readonly string[];
 }
@@ -61,7 +60,8 @@ export const SETTINGS_MEANING_GROUPS: readonly SettingsMeaningGroup[] = [
   { id: "deal-readiness", title: "Deal readiness", fields: DEAL_READINESS_FIELDS },
   { id: "sizing-capital", title: "Sizing & capital", fields: SIZING_CAPITAL_FIELDS },
   { id: "risk-safety", title: "Risk & safety", fields: RISK_SAFETY_FIELDS },
-  { id: "strategy-tuning", title: "Strategy tuning", fields: STRATEGY_TUNING_FIELDS },
+  { id: "price-gap", title: "Price gap", fields: PRICE_GAP_FIELDS },
+  { id: "cash-and-carry", title: "Cash & carry", fields: CASH_AND_CARRY_FIELDS },
 ];
 
 export type SettingsPresetName = ConfigPresetName;
@@ -79,11 +79,13 @@ export function meaningGroupsForFields(
   })).filter((group) => group.fields.length > 0);
 }
 
-/** Style middle layer: meaning groups without Deals layer-1 knobs. */
+/** Style middle layer: without Deals layer-1 knobs and fields the personal feed ignores. */
 export function meaningGroupsForStyleFields(
   editableFields: readonly string[]
 ): SettingsMeaningGroup[] {
-  return meaningGroupsForFields(withoutDealsLayer1Fields(editableFields));
+  return meaningGroupsForFields(
+    withoutDealsLayer1Fields(editableFields).filter((field) => !isPersonalFeedIgnoredField(field))
+  );
 }
 
 /** Fields in the editable set that are not in any meaning group. */
@@ -107,16 +109,14 @@ export {
   DEAL_READINESS_FIELDS,
   RISK_SAFETY_FIELDS,
   SIZING_CAPITAL_FIELDS,
-  STRATEGY_TUNING_FIELDS,
+  PRICE_GAP_FIELDS,
+  CASH_AND_CARRY_FIELDS,
   SPLIT_PERSONAL_FIELDS,
-  BASIC_FIELDS,
-  EXPERT_FIELD_GROUPS,
   FIELD_LABELS,
   FIELD_HELP,
   fieldLabel,
   fieldHelp,
   formatSettingValue,
-  splitBasicAndExpertFields,
   // Personal prefs — prefer importing these from `./runbookPreferences` in Deals.
   buildDraftFromRunbookValues,
   buildPreferencesPatchFromDraft,
