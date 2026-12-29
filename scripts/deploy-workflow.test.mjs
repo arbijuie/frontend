@@ -192,12 +192,19 @@ test("settings accept the CI commit and default the API to HTTPS on the edge", (
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.output, /^frontend_api_url=https:\/\/edge\.example$/m);
   assert.equal(configure({ VAR_FRONTEND_API_URL: "https://api.example:8443/base" }).status, 0);
+  assert.match(
+    configure({ VAR_FRONTEND_API_URL: "https://api.example/base//" }).output,
+    /^frontend_api_url=https:\/\/api\.example\/base$/m
+  );
 });
 
 test("settings refuse plain HTTP, malformed hosts and a mismatched commit", () => {
   assert.notEqual(configure({ VAR_FRONTEND_API_URL: "http://edge.example" }).status, 0);
   assert.notEqual(configure({ VAR_EDGE_HOST: "http://edge.example" }).status, 0);
   assert.notEqual(configure({ VAR_EDGE_HOST: "edge.example/path" }).status, 0);
+  assert.notEqual(configure({ VAR_EDGE_HOST: "edge.example:65536" }).status, 0);
+  assert.notEqual(configure({ VAR_FRONTEND_API_URL: "https://api.example:0/base" }).status, 0);
+  assert.notEqual(configure({ VAR_FRONTEND_API_URL: "https://api.example:99999" }).status, 0);
   assert.notEqual(configure({ WORKFLOW_RUN_SHA: "0".repeat(40) }).status, 0);
   assert.notEqual(configure({ EVENT_NAME: "schedule" }).status, 0);
 });

@@ -158,6 +158,20 @@ jobs:
             echo "frontend_api_url must be an https:// URL" >&2
             exit 1
           fi
+          api_host="${frontend_api_url#https://}"
+          for authority in "$edge_host" "${api_host%%/*}"; do
+            if [[ "$authority" == *:* ]]; then
+              port=$((10#${authority##*:}))
+              if (( port < 1 || port > 65535 )); then
+                echo "Port must be between 1 and 65535: $authority" >&2
+                exit 1
+              fi
+            fi
+          done
+          # The app appends "/path" to this URL, and the probe uses the same value.
+          while [[ "$frontend_api_url" == */ ]]; do
+            frontend_api_url="${frontend_api_url%/}"
+          done
 
           {
             echo "host=$host"
@@ -247,9 +261,8 @@ jobs:
           fi
 
           # A protected API path must refuse an anonymous caller with the API's JSON 401.
-          api_base="${FRONTEND_API_URL%/}"
           for path in /status /opportunities; do
-            result="$(probe "$api_base$path" application/json)"
+            result="$(probe "$FRONTEND_API_URL$path" application/json)"
             code="${result%% *}"
             content_type="${result#* }"
             echo "smoke: anonymous $path=$code"
