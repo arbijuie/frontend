@@ -14,9 +14,11 @@ import {
 } from "../../hooks/useTelegramSubscription";
 import { parseDealKey, removeHiddenDeal } from "../../lib/hiddenDeals";
 import CoinLogo from "../../components/CoinLogo/CoinLogo";
+import Switch from "../../components/Switch/Switch";
+import HelpTooltip from "../../components/HelpTooltip/HelpTooltip";
 
 /**
- * Display & alerts (More → Settings group 1): Style, Notifications, Hidden deals.
+ * Display & alerts (More → Settings group 1): Notifications, Hidden deals, then Style.
  * Style picks the same presets as Deals and edits remaining personal fields.
  * Score, hold, order, slip, and max diff APR are edited on Deals → For experts.
  */
@@ -110,24 +112,8 @@ const DisplayAlertsPage = () => {
     <div className={pageStyles.page}>
       <PageHeader
         title="Display & alerts"
-        subtitle="Style, notifications, and hidden deals for your account."
+        subtitle="Notifications, hidden deals, and style for your account."
       />
-
-      <section id="style" aria-labelledby="settings-style">
-        <h2 id="settings-style" className={pageStyles.sectionTitle}>
-          Style
-        </h2>
-        {config.loading || mePreferences.loading ? (
-          <p className={styles.note}>Loading your style…</p>
-        ) : !stylesReady ? (
-          <p className={styles.note}>
-            Styles cannot be changed until your profile and the runtime settings load.
-          </p>
-        ) : (
-          config.data &&
-          preferences && <StylePresetEditor config={config.data} preferences={preferences} />
-        )}
-      </section>
 
       <section id="notifications" aria-labelledby="settings-notifications">
         <h2 id="settings-notifications" className={pageStyles.sectionTitle}>
@@ -141,23 +127,25 @@ const DisplayAlertsPage = () => {
         {telegramSubscription.loading ? (
           <p className={styles.note}>Checking Telegram alerts…</p>
         ) : telegramSubscription.available && telegramSubscription.canManage ? (
-          <>
-            <label className={styles.switchRow}>
-              <input
-                type="checkbox"
-                role="switch"
+          <div className={styles.switchRow}>
+            <label className={styles.switchLabel}>
+              <Switch
                 checked={telegramSubscription.subscribed}
                 disabled={updateTelegramSubscription.isPending}
                 onChange={(event) => toggleNotifications(event.target.checked)}
               />
               Tell me when a deal is ready
             </label>
-            <p className={styles.note}>
-              {telegramSubscription.subscribed
-                ? "We will message you in Telegram when a deal becomes ready."
-                : "Turn this on to get a Telegram message when a deal becomes ready."}
-            </p>
-          </>
+            <HelpTooltip
+              label="Tell me when a deal is ready"
+              text={
+                telegramSubscription.subscribed
+                  ? "We will message you in Telegram when a deal becomes ready."
+                  : "Turn this on to get a Telegram message when a deal becomes ready."
+              }
+              placement="field"
+            />
+          </div>
         ) : telegramSubscription.available ? (
           <p className={styles.note}>
             Open ARBBIT inside Telegram to turn on alerts here, or send /subscribe to the bot.
@@ -228,6 +216,22 @@ const DisplayAlertsPage = () => {
               </button>
             )}
           </>
+        )}
+      </section>
+
+      <section id="style" aria-labelledby="settings-style">
+        <h2 id="settings-style" className={pageStyles.sectionTitle}>
+          Style
+        </h2>
+        {config.loading || mePreferences.loading ? (
+          <p className={styles.note}>Loading your style…</p>
+        ) : !stylesReady ? (
+          <p className={styles.note}>
+            Styles cannot be changed until your profile and the runtime settings load.
+          </p>
+        ) : (
+          config.data &&
+          preferences && <StylePresetEditor config={config.data} preferences={preferences} />
         )}
       </section>
     </div>

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import ConfigAccordion from "./ConfigAccordion";
+import { FIELD_LABELS } from "../../lib/settingsLabels";
 import {
   type ConfigResponse,
   TEST_HYPERLIQUID_TAKER_FEE,
@@ -120,13 +121,23 @@ function makeConfig(): ConfigResponse {
 }
 
 describe("ConfigAccordion", () => {
-  it("shows plain labels for correlation cap fields", () => {
-    render(<ConfigAccordion config={makeConfig()} />);
+  it("shows only the 26 read-only runtime values on Shared defaults", () => {
+    render(<ConfigAccordion config={makeConfig()} mode="without-fees-venues" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /scoring & risk limits/i }));
+    fireEvent.click(screen.getByRole("button", { name: /order sizing & refresh/i }));
+    fireEvent.click(screen.getByRole("button", { name: /trading safety limits/i }));
 
-    expect(screen.getByText("Coin correlation limit (0–1)")).toBeTruthy();
-    expect(screen.getByText("Max similar open deals")).toBeTruthy();
+    const regions = screen.getAllByRole("region");
+    expect(regions.map((region) => region.getAttribute("aria-label"))).toEqual([
+      "Scoring & Risk Limits",
+      "Order Sizing & Refresh",
+      "Trading Safety Limits",
+    ]);
+    expect(regions.reduce((sum, region) => sum + region.childElementCount, 0)).toBe(26);
+    expect(screen.getByText("Correlation lookback window")).toBeTruthy();
+    for (const label of Object.values(FIELD_LABELS)) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
   });
 
   it("shows canonical fee fields and hides legacy alias labels", () => {

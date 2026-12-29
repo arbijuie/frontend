@@ -1,3 +1,4 @@
+import { preservedHiddenOverrides } from "../../lib/runbookPreferences";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import pageStyles from "../../styles/Page.module.scss";
@@ -86,7 +87,11 @@ const WelcomePage = () => {
       const shouldWriteStyle = writeStyle && (!hasExistingOverrides || pickedStyle !== null);
       try {
         await updateMePreferences.mutateAsync(
-          shouldWriteStyle ? { preset: style, runbook_overrides: {}, tutorial } : { tutorial }
+          shouldWriteStyle ? {
+              preset: style,
+              runbook_overrides: preservedHiddenOverrides(preferences),
+              tutorial,
+            } : { tutorial }
         );
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : "Could not save your choice");

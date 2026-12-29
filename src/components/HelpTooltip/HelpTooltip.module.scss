@@ -45,3 +45,23 @@
   line-height: v.line-height(snug);
   box-shadow: v.shadow(md);
 }
+
+.fieldWrapper {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.fieldBubble {
+  top: 100%;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  transform: none;
+  width: auto;
+  max-width: none;
+  margin-top: v.space(1);
+  font-size: v.font-size(xs);
+  font-weight: v.font-weight(regular);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

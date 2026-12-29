@@ -57,11 +57,11 @@ const ConfigDiffPreview = ({
         <div key={row.field} className={styles.row}>
           <span>{fieldLabels[row.field] ?? fieldLabel(row.field)}</span>
           <span className={styles.values}>
-            <span className={styles.oldValue}>{formatSettingValue(row.oldValue)}</span>
+            <span className={styles.oldValue}>{formatSettingValue(row.oldValue, row.field)}</span>
             <span className={styles.arrow} aria-hidden="true">
               →
             </span>
-            <span className={styles.newValue}>{formatSettingValue(row.newValue)}</span>
+            <span className={styles.newValue}>{formatSettingValue(row.newValue, row.field)}</span>
           </span>
         </div>
       ))}

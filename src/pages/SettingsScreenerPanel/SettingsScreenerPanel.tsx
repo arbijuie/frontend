@@ -16,7 +16,6 @@ import {
   buildDiffRows,
   buildPatchPayload,
   detectConflicts,
-  hasInvalidDraftValues,
 } from "../../lib/configDraft";
 import type { ConfigResponse } from "../../api/types";
 import type { RunbookPreferenceValue } from "../../api/me-preferences";
@@ -30,10 +29,15 @@ import {
 import {
   FIELD_LABELS,
   SPLIT_PERSONAL_FIELDS,
-  fieldHelp,
-  fieldLabel,
-  splitBasicAndExpertFields,
+  isPersonalFeedIgnoredField,
 } from "../../lib/settingsLabels";
+import { draftErrors } from "../../lib/settingsValidation";
+import Switch from "../../components/Switch/Switch";
+import { meaningGroupsForFields, ungroupedEditableFields } from "../../lib/settingsModel";
+import {
+  SettingsFieldGrid,
+  SettingsFieldGroups,
+} from "../../components/SettingsFields/SettingsFields";
 
 export interface SettingsScreenerPanelProps {
   /**
@@ -59,85 +63,6 @@ export interface SettingsScreenerPanelProps {
   hidePersonal?: boolean;
 }
 
-interface FieldListProps {
-  fields: readonly string[];
-  draft: Draft;
-  idPrefix: string;
-  showTechnicalName: boolean;
-  onChange: (field: string, value: string | boolean) => void;
-}
-
-const ConfigFieldGrid = ({
-  fields,
-  draft,
-  idPrefix,
-  showTechnicalName,
-  onChange,
-}: FieldListProps) => (
-  <div className={pageStyles.grid}>
-    {fields.map((field) => {
-      const value = draft[field];
-      const isBoolean = typeof value === "boolean";
-      const inputId = `${idPrefix}-${field}`;
-      const help = fieldHelp(field);
-      const helpId = help ? `${inputId}-help` : undefined;
-      const labelText = fieldLabel(field);
-
-      if (isBoolean) {
-        const checked = value as boolean;
-        return (
-          <div key={`${idPrefix}-${field}`} className={pageStyles.booleanField}>
-            <div className={pageStyles.booleanRow}>
-              <input
-                id={inputId}
-                type="checkbox"
-                checked={checked}
-                aria-describedby={helpId}
-                onChange={(e) => onChange(field, e.target.checked)}
-              />
-              <div className={pageStyles.label}>
-                <div className={pageStyles.labelRow}>
-                  <label htmlFor={inputId}>{labelText}</label>
-                  <span className={pageStyles.stateBadge}>{checked ? "On" : "Off"}</span>
-                </div>
-                {showTechnicalName && <code className={pageStyles.techName}>{field}</code>}
-              </div>
-            </div>
-            {help && (
-              <p id={helpId} className={pageStyles.fieldHelp}>
-                {help}
-              </p>
-            )}
-          </div>
-        );
-      }
-
-      return (
-        <div key={`${idPrefix}-${field}`} className={pageStyles.field}>
-          <div className={pageStyles.label}>
-            <label htmlFor={inputId}>{labelText}</label>
-            {showTechnicalName && <code className={pageStyles.techName}>{field}</code>}
-          </div>
-          <input
-            id={inputId}
-            className={pageStyles.input}
-            type="number"
-            step="any"
-            value={value as string}
-            aria-describedby={helpId}
-            onChange={(e) => onChange(field, e.target.value)}
-          />
-          {help && (
-            <p id={helpId} className={pageStyles.fieldHelp}>
-              {help}
-            </p>
-          )}
-        </div>
-      );
-    })}
-  </div>
-);
-
 interface SplitFieldEditorProps {
   editableFields: readonly string[];
   draft: Draft;
@@ -150,6 +75,8 @@ interface SplitFieldEditorProps {
   visibleFields?: readonly string[];
   /** Optional flat-list group label when `visibleFields` is set. */
   visibleGroupLabel?: string;
+  personal?: boolean;
+  errors: Record<string, string>;
 }
 
 const SplitFieldEditor = ({
@@ -159,28 +86,37 @@ const SplitFieldEditor = ({
   onChange,
   visibleFields,
   visibleGroupLabel,
+  personal = false,
+  errors,
 }: SplitFieldEditorProps) => {
   const flatVisible = useMemo(() => {
     if (!visibleFields) return null;
     const editableSet = new Set(editableFields);
-    return visibleFields.filter((field) => editableSet.has(field));
-  }, [editableFields, visibleFields]);
+    return visibleFields.filter(
+      (field) => editableSet.has(field) && !(personal && isPersonalFeedIgnoredField(field))
+    );
+  }, [editableFields, personal, visibleFields]);
 
-  const { basicFields, expertGroups } = useMemo(
-    () => splitBasicAndExpertFields(editableFields),
-    [editableFields]
+  const groups = useMemo(
+    () =>
+      meaningGroupsForFields(
+        personal
+          ? editableFields.filter((field) => !isPersonalFeedIgnoredField(field))
+          : editableFields
+      ),
+    [editableFields, personal]
   );
-  const expertCount = expertGroups.reduce((sum, group) => sum + group.fields.length, 0);
+  const otherFields = useMemo(() => ungroupedEditableFields(editableFields), [editableFields]);
 
   if (flatVisible) {
     return (
       <div className={pageStyles.fieldGroup}>
         {visibleGroupLabel && <div className={pageStyles.groupLabel}>{visibleGroupLabel}</div>}
-        <ConfigFieldGrid
+        <SettingsFieldGrid
           fields={flatVisible}
           draft={draft}
+          errors={errors}
           idPrefix={idPrefix}
-          showTechnicalName={false}
           onChange={onChange}
         />
       </div>
@@ -188,42 +124,15 @@ const SplitFieldEditor = ({
   }
 
   return (
-    <>
-      {basicFields.length > 0 && (
-        <div className={pageStyles.fieldGroup}>
-          <div className={pageStyles.groupLabel}>Deal filters & sizing</div>
-          <ConfigFieldGrid
-            fields={basicFields}
-            draft={draft}
-            idPrefix={idPrefix}
-            showTechnicalName={false}
-            onChange={onChange}
-          />
-        </div>
-      )}
-
-      {expertGroups.length > 0 && (
-        <details className={pageStyles.expertDetails}>
-          <summary className={pageStyles.expertSummary}>
-            More filters ({expertCount})
-          </summary>
-          <div className={pageStyles.expertContent}>
-            {expertGroups.map((group) => (
-              <div key={`${idPrefix}-${group.title}`} className={pageStyles.fieldGroup}>
-                <div className={pageStyles.groupLabel}>{group.title}</div>
-                <ConfigFieldGrid
-                  fields={group.fields}
-                  draft={draft}
-                  idPrefix={idPrefix}
-                  showTechnicalName={true}
-                  onChange={onChange}
-                />
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
-    </>
+    <SettingsFieldGroups
+      groups={groups}
+      otherFields={otherFields}
+      draft={draft}
+      errors={errors}
+      idPrefix={idPrefix}
+      onChange={onChange}
+      showTechnicalName={!personal}
+    />
   );
 };
 
@@ -249,6 +158,7 @@ export const SettingsScreenerPanel = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const previewButtonRef = useRef<HTMLButtonElement>(null);
+  const refreshButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(false);
 
   const hasDraft = Object.keys(draftOverrides).length > 0;
@@ -274,7 +184,7 @@ export const SettingsScreenerPanel = ({
   useEffect(() => {
     if (!previewOpen && restoreFocusRef.current && !updateConfig.isPending) {
       restoreFocusRef.current = false;
-      previewButtonRef.current?.focus();
+      (previewButtonRef.current ?? refreshButtonRef.current)?.focus();
     }
   }, [previewOpen, updateConfig.isPending]);
 
@@ -344,13 +254,20 @@ export const SettingsScreenerPanel = ({
     : null;
 
   const diffRows = data && draft ? buildDiffRows(draft, data, editableFields) : [];
-  const invalidFields = draft ? hasInvalidDraftValues(draft, editableFields) : [];
-  const profileInvalidFields = profileDraft
-    ? hasInvalidDraftValues(profileDraft, profileEditableFields)
-    : [];
+  const fieldErrors = draft ? draftErrors(draft, editableFields) : {};
+  const invalidFields = Object.keys(fieldErrors);
+  const profileFieldErrors = profileDraft
+    ? draftErrors(profileDraft, profileEditableFields, { exitHidden: true })
+    : {};
+  const profileInvalidFields = Object.keys(profileFieldErrors);
   const conflicts =
     data && baselineConfig ? detectConflicts(baselineConfig, data, editableFields) : [];
+  const sharedChanged = diffRows.length > 0 || invalidFields.length > 0;
   const profileHasDraft = Object.keys(profileDraftOverrides).length > 0;
+  const profileSavedDisplay = buildDraftFromRunbookValues(profileBaseValues, profileEditableFields);
+  const profileChanged = Object.entries(profileDraftOverrides).some(
+    ([field, value]) => value !== profileSavedDisplay[field]
+  );
 
   const startEditingIfNeeded = () => {
     if (!baselineConfig && data) {
@@ -579,27 +496,33 @@ export const SettingsScreenerPanel = ({
                     visibleFields={personalVisibleFields}
                     visibleGroupLabel={personalGroupLabel}
                     draft={profileDraft}
+                    errors={profileFieldErrors}
                     idPrefix={`${baseId}-profile`}
                     onChange={setProfileFieldOverride}
+                    personal
                   />
 
                   <div className={pageStyles.actions}>
-                    <button
-                      type="button"
-                      className={pageStyles.buttonSecondary}
-                      onClick={onResetProfileDraft}
-                      disabled={profileSubmitting}
-                    >
-                      Reset draft
-                    </button>
-                    <button
-                      type="button"
-                      className={pageStyles.buttonPrimary}
-                      onClick={() => void onSaveProfile()}
-                      disabled={profileSubmitting || !profileHasDraft}
-                    >
-                      Save screener
-                    </button>
+                    {profileChanged && (
+                      <>
+                        <button
+                          type="button"
+                          className={pageStyles.buttonSecondary}
+                          onClick={onResetProfileDraft}
+                          disabled={profileSubmitting}
+                        >
+                          Reset draft
+                        </button>
+                        <button
+                          type="button"
+                          className={pageStyles.buttonPrimary}
+                          onClick={() => void onSaveProfile()}
+                          disabled={profileSubmitting}
+                        >
+                          Save screener
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       className={pageStyles.buttonSecondary}
@@ -631,14 +554,14 @@ export const SettingsScreenerPanel = ({
                         <SplitFieldEditor
                           editableFields={editableFields}
                           draft={draft}
+                          errors={fieldErrors}
                           idPrefix={baseId}
                           onChange={setFieldOverride}
                         />
 
                         <div className={pageStyles.persistToggle}>
                           <label>
-                            <input
-                              type="checkbox"
+                            <Switch
                               checked={persist}
                               onChange={(e) => setPersist(e.target.checked)}
                             />{" "}
@@ -647,24 +570,29 @@ export const SettingsScreenerPanel = ({
                         </div>
 
                         <div className={pageStyles.actions}>
+                          {sharedChanged && (
+                            <>
+                              <button
+                                type="button"
+                                className={pageStyles.buttonSecondary}
+                                onClick={onResetDraft}
+                                disabled={updateConfig.isPending}
+                              >
+                                Reset
+                              </button>
+                              <button
+                                ref={previewButtonRef}
+                                type="button"
+                                className={pageStyles.buttonPrimary}
+                                onClick={onOpenPreview}
+                                disabled={updateConfig.isPending}
+                              >
+                                Preview changes ({diffRows.length})
+                              </button>
+                            </>
+                          )}
                           <button
-                            type="button"
-                            className={pageStyles.buttonSecondary}
-                            onClick={onResetDraft}
-                            disabled={updateConfig.isPending}
-                          >
-                            Reset
-                          </button>
-                          <button
-                            ref={previewButtonRef}
-                            type="button"
-                            className={pageStyles.buttonPrimary}
-                            onClick={onOpenPreview}
-                            disabled={updateConfig.isPending}
-                          >
-                            Preview changes ({diffRows.length})
-                          </button>
-                          <button
+                            ref={refreshButtonRef}
                             type="button"
                             className={pageStyles.buttonSecondary}
                             onClick={() => void refetch()}

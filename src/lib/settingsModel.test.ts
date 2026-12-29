@@ -16,6 +16,16 @@ describe("settingsModel", () => {
     expect(new Set(fromGroups).size).toBe(fromGroups.length);
   });
 
+  it("uses the five shared settings groups in order", () => {
+    expect(SETTINGS_MEANING_GROUPS.map((group) => group.title)).toEqual([
+      "Deal readiness",
+      "Sizing & capital",
+      "Risk & safety",
+      "Price gap",
+      "Cash & carry",
+    ]);
+  });
+
   it("exposes the four product presets in strictness order", () => {
     expect(PRODUCT_MODES.map((mode) => mode.preset)).toEqual([
       "conservative",
@@ -44,5 +54,13 @@ describe("settingsModel", () => {
     expect(groups.map((group) => group.id)).toEqual(["deal-readiness"]);
     expect(groups[0]?.fields).toEqual(["min_volume_24h"]);
     expect(ungroupedStyleFields(editable)).toEqual(["some_future_field"]);
+  });
+
+  it("hides the fields the personal feed ignores from Style only", () => {
+    const editable = ["max_entry_adl_level", "anti_churn_cooldown_s", "basis_exit_bps"];
+    expect(meaningGroupsForStyleFields(editable).flatMap((group) => group.fields)).toEqual([
+      "max_entry_adl_level",
+    ]);
+    expect(meaningGroupsForFields(editable).flatMap((group) => group.fields)).toEqual(editable);
   });
 });

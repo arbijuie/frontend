@@ -24,6 +24,7 @@ import type {
 } from "../api/me-preferences";
 import type { Draft } from "./configDraft";
 import { hasInvalidDraftValues } from "./configDraft";
+import { PERSONAL_FEED_IGNORED_FIELDS } from "./settingsLabels";
 
 export type { RunbookPreferenceValue, Draft };
 export type RunbookPresetName = ConfigPresetName;
@@ -152,6 +153,23 @@ export function buildPreferencesPatchFromDraft(
     patch: { preset: selectedPreset, runbook_overrides: overrides },
     invalidFields,
   };
+}
+
+/**
+ * Stored overrides of the fields hidden from Style. Changing the style preset keeps these;
+ * only an explicit reset clears them.
+ */
+export function preservedHiddenOverrides(
+  preferences: Pick<MePreferencesResponse, "runbook_overrides"> | null | undefined
+): Record<string, RunbookPreferenceValue> {
+  const preserved: Record<string, RunbookPreferenceValue> = {};
+  for (const field of PERSONAL_FEED_IGNORED_FIELDS) {
+    const value = preferences?.runbook_overrides?.[field];
+    if (isRunbookPreferenceValue(value)) {
+      preserved[field] = value;
+    }
+  }
+  return preserved;
 }
 
 /**

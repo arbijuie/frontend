@@ -1,3 +1,4 @@
+import Switch from "../../components/Switch/Switch";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import pageStyles from "../../pages/OpportunitiesPage/OpportunitiesPage.module.scss";
@@ -159,9 +160,7 @@ const AutomationPage = () => {
           <AutoSummaryCard summary={autoSummary(data)} />
 
           <label className={styles.switchRow}>
-            <input
-              type="checkbox"
-              role="switch"
+            <Switch
               checked={anyRunning}
               disabled={control.isPending || (!anyRunning && !canArm)}
               onChange={handleSwitch}

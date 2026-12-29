@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { ConfigResponse } from "../../api/types";
-import { fieldLabel } from "../../lib/settingsLabels";
 import ConfigSection from "../ConfigSection/ConfigSection";
 import ConfigRow from "../ConfigRow/ConfigRow";
 
@@ -17,7 +16,7 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
   const showFeesVenues = mode === "full" || mode === "fees-venues";
   const showSettingsFeeSeeds = mode === "full";
   const showOther = mode === "full" || mode === "without-fees-venues";
-  const defaultOpen = mode === "fees-venues" ? "Active Exchanges" : "Deal Filters";
+  const defaultOpen = mode === "fees-venues" ? "Active Exchanges" : "Scoring & Risk Limits";
   const [openSections, setOpenSections] = useState<Set<string>>(new Set([defaultOpen]));
 
   const toggleSection = (name: string) => {
@@ -34,46 +33,6 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
 
   return (
     <div>
-      {showOther && (
-        <>
-          <ConfigSection
-            title="Deal Filters"
-            isOpen={openSections.has("Deal Filters")}
-            onToggle={() => toggleSection("Deal Filters")}
-          >
-            <ConfigRow label={fieldLabel("min_score_bps")} value={config.min_score_bps} unit="bps" />
-            <ConfigRow label={fieldLabel("min_volume_24h")} value={config.min_volume_24h} prefix="$" />
-            <ConfigRow
-              label={fieldLabel("min_open_interest")}
-              value={config.min_open_interest}
-              prefix="$"
-            />
-            <ConfigRow
-              label={fieldLabel("min_persistence_hours")}
-              value={config.min_persistence_hours}
-              unit="h"
-            />
-          </ConfigSection>
-
-          <ConfigSection
-            title="Switch Cooldown (Anti-Churn)"
-            isOpen={openSections.has("Switch Cooldown (Anti-Churn)")}
-            onToggle={() => toggleSection("Switch Cooldown (Anti-Churn)")}
-          >
-            <ConfigRow
-              label={fieldLabel("anti_churn_cooldown_s")}
-              value={config.anti_churn_cooldown_s}
-              unit="s"
-            />
-            <ConfigRow
-              label={fieldLabel("anti_churn_score_multiplier")}
-              value={config.anti_churn_score_multiplier}
-              unit="×"
-            />
-          </ConfigSection>
-        </>
-      )}
-
       {showFeesVenues && (
         <>
           {showSettingsFeeSeeds && (
@@ -137,36 +96,6 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
             isOpen={openSections.has("Scoring & Risk Limits")}
             onToggle={() => toggleSection("Scoring & Risk Limits")}
           >
-            <ConfigRow
-              label={fieldLabel("expected_hold_hours")}
-              value={config.expected_hold_hours}
-              unit="h"
-            />
-            <ConfigRow label={fieldLabel("basis_weight")} value={config.basis_weight} />
-            <ConfigRow
-              label={fieldLabel("basis_bonus_cap_bps")}
-              value={config.basis_bonus_cap_bps}
-              unit="bps"
-            />
-            <ConfigRow
-              label={fieldLabel("basis_divergence_threshold_bps")}
-              value={config.basis_divergence_threshold_bps}
-              unit="bps"
-            />
-            <ConfigRow
-              label={fieldLabel("max_basis_divergence_hours")}
-              value={config.max_basis_divergence_hours}
-              unit="h"
-            />
-            <ConfigRow
-              label={fieldLabel("basis_expansion_penalty_bps_per_hour")}
-              value={config.basis_expansion_penalty_bps_per_hour}
-              unit="bps/h"
-            />
-            <ConfigRow
-              label={fieldLabel("hold_window_instability_scale")}
-              value={config.hold_window_instability_scale}
-            />
             <ConfigRow label="Liquidity weight" value={config.liquidity_weight} />
             <ConfigRow
               label="Timing penalty"
@@ -185,32 +114,6 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
               unit="bps/tick"
             />
             <ConfigRow
-              label={fieldLabel("max_reasonable_apr")}
-              value={config.max_reasonable_apr}
-              unit="%"
-            />
-            <ConfigRow
-              label={fieldLabel("max_entry_adl_level")}
-              value={config.max_entry_adl_level}
-              unit="/5"
-            />
-            <ConfigRow
-              label={fieldLabel("require_isolated_margin")}
-              value={config.require_isolated_margin}
-            />
-            <ConfigRow
-              label={fieldLabel("allow_unknown_margin_mode")}
-              value={config.allow_unknown_margin_mode}
-            />
-            <ConfigRow
-              label={fieldLabel("correlation_threshold")}
-              value={config.correlation_threshold}
-            />
-            <ConfigRow
-              label={fieldLabel("max_correlated_positions")}
-              value={config.max_correlated_positions}
-            />
-            <ConfigRow
               label="Correlation lookback window"
               value={config.correlation_window_hours}
               unit="h"
@@ -224,22 +127,8 @@ const ConfigAccordion = ({ config, mode = "full" }: ConfigAccordionProps) => {
             isOpen={openSections.has("Order Sizing & Refresh")}
             onToggle={() => toggleSection("Order Sizing & Refresh")}
           >
-            <ConfigRow
-              label={fieldLabel("default_order_size_usd")}
-              value={config.default_order_size_usd}
-              prefix="$"
-            />
-            <ConfigRow
-              label={fieldLabel("max_entry_slippage_bps")}
-              value={config.max_entry_slippage_bps}
-              unit="bps"
-            />
             <ConfigRow label="Minimum order book depth tier" value={config.min_depth_quality} />
-            <ConfigRow label={fieldLabel("portfolio_usd")} value={config.portfolio_usd} prefix="$" />
-            <ConfigRow label={fieldLabel("max_position_pct")} value={config.max_position_pct} />
-            <ConfigRow label={fieldLabel("max_volume_fraction")} value={config.max_volume_fraction} />
             <ConfigRow label="Scan interval" value={config.loop_interval_s} unit="s" />
-            <ConfigRow label={fieldLabel("stale_data_s")} value={config.stale_data_s} unit="s" />
           </ConfigSection>
 
           <ConfigSection

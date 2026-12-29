@@ -57,37 +57,56 @@
 
 .knob {
   @include v.pill;
+  position: relative;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: v.space(1);
+  gap: v.space("1-5");
   max-width: 100%;
-  cursor: text;
 }
 
 .knobLabel {
   font-weight: 600;
+  cursor: text;
+}
+
+.inputBox {
+  display: inline-flex;
+  align-items: center;
+  gap: v.space(1);
+  min-width: 0;
+  padding: v.space("0-5") v.space("1-5");
+  border: 0.0625rem solid v.color(border-strong);
+  border-radius: v.radius(sm);
+  background: v.color(surface-sunken);
+  color: v.color(text);
+
+  &:focus-within {
+    @include v.focus-ring(0);
+  }
 }
 
 .affix {
-  color: var(--color-text);
+  flex-shrink: 0;
+  color: v.color(text-secondary);
+}
+
+.srOnly {
+  @include v.visually-hidden;
 }
 
 .knobInput {
-  width: 5.5rem;
+  width: 4.5rem;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid currentColor;
-  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: right;
 
   &:focus {
-    outline: 2px solid var(--color-focus, Highlight);
-    outline-offset: 2px;
+    outline: none;
   }
 
   &:disabled {
@@ -118,4 +137,14 @@
   margin-top: v.space(2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.invalid {
+  border-color: v.color(danger-text);
+}
+
+.fieldError {
+  flex-basis: 100%;
+  white-space: normal;
+  color: v.color(danger-text);
 }
