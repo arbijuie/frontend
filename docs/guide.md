@@ -260,6 +260,17 @@ pnpm test:e2e
 pnpm test:e2e:local
 ```
 
+## Production Deploy
+
+[deploy-production.yml](../.github/workflows/deploy-production.yml) deploys automatically only
+after a successful CI run for a push to this repository's own `main`. Pull request runs, forks,
+the nightly CI run and manual CI runs never deploy, so a rollback stays in place until the next
+push to `main` or a manual deploy.
+
+The API URL must use `https://`. The post-deploy probe uses verified HTTPS only: the SPA root
+must answer `200`, and anonymous `GET /status` and `GET /opportunities` must answer a JSON `401`.
+`node --test scripts/deploy-workflow.test.mjs` checks these rules.
+
 ## Accessibility and E2E
 
 Primary suites:
