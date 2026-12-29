@@ -138,17 +138,39 @@ test.describe("Accessibility baseline (pages with realistic data)", () => {
     await expectNoSeriousViolations(page);
   });
 
-  test("Settings: shared defaults editor with More filters expanded", async ({ page }) => {
+  test("Settings: shared defaults editor with every group expanded and a help tooltip open", async ({
+    page,
+  }) => {
     await page.goto("/settings/shared-defaults");
     await expect(page.getByRole("heading", { level: 1, name: "Shared defaults" })).toBeVisible();
-    await page.getByText(/More filters/i).first().click();
+    await expect(page.getByLabel("Minimum expected profit", { exact: true })).toBeVisible();
+    for (const group of ["Sizing & capital", "Risk & safety", "Price gap", "Cash & carry"]) {
+      await page.getByText(new RegExp(`^${group} \\(`)).click();
+    }
+    await expect(page.getByLabel("Spot borrow cost", { exact: true })).toBeVisible();
+
+    const help = page.getByRole("button", { name: "Help: Minimum expected profit" });
+    await help.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("tooltip")).toBeVisible();
+    await expectNoSeriousViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toBeHidden();
+  });
+
+  test("Settings: display and alerts with Customize expanded", async ({ page }) => {
+    await page.goto("/settings/display-alerts");
+    await page.getByText("Customize", { exact: true }).click();
+    await page.getByText(/^Risk & safety \(/).click();
+    await expect(page.getByLabel("Max auto-deleverage risk", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Re-entry wait time", { exact: true })).toHaveCount(0);
     await expectNoSeriousViolations(page);
   });
 
   test("Settings: shared defaults diff preview dialog is open", async ({ page }) => {
     await page.goto("/settings/shared-defaults");
     await expect(page.getByRole("heading", { level: 1, name: "Shared defaults" })).toBeVisible();
-    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).first().fill("9");
+    await page.getByLabel("Minimum expected profit", { exact: true }).first().fill("9");
     await page.getByRole("button", { name: /preview changes/i }).click();
     await expect(page.getByRole("dialog", { name: /preview config changes/i })).toBeVisible();
     await expectNoSeriousViolations(page);

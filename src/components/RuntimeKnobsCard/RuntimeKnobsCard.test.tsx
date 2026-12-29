@@ -90,10 +90,12 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    expect((screen.getByLabelText(/Minimum expected profit/i) as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText("Minimum expected profit") as HTMLInputElement).value).toBe(
       "8"
     );
     expect(screen.getByText(/depth:\s*B/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Help: Minimum expected profit" }));
+    expect(screen.getByRole("tooltip").textContent).toContain("Lowest expected profit");
     expect(screen.getByRole("button", { name: "Balanced" }).getAttribute("aria-pressed")).toBe(
       "true"
     );
@@ -103,7 +105,7 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    const score = screen.getByLabelText(/Minimum expected profit/i);
+    const score = screen.getByLabelText("Minimum expected profit");
     fireEvent.change(score, { target: { value: "11" } });
     fireEvent.blur(score);
 
@@ -129,7 +131,7 @@ describe("RuntimeKnobsCard", () => {
       },
     });
     render(<RuntimeKnobsCard config={makeConfig()} mePreferences={preferences} editable />);
-    const score = screen.getByLabelText(/Minimum expected profit/i);
+    const score = screen.getByLabelText("Minimum expected profit");
     fireEvent.change(score, { target: { value: "11" } });
     fireEvent.blur(score);
 
@@ -168,7 +170,7 @@ describe("RuntimeKnobsCard", () => {
       },
     });
     render(<RuntimeKnobsCard config={makeConfig()} mePreferences={preferences} editable />);
-    expect((screen.getByLabelText(/Default deal size/i) as HTMLInputElement).value).toBe("1000");
+    expect((screen.getByLabelText("Default deal size") as HTMLInputElement).value).toBe("1000");
   });
 
   it("keeps grouped order size on read-only pills", () => {
@@ -182,7 +184,7 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    const score = screen.getByLabelText(/Minimum expected profit/i) as HTMLInputElement;
+    const score = screen.getByLabelText("Minimum expected profit") as HTMLInputElement;
     fireEvent.change(score, { target: { value: "" } });
     fireEvent.blur(score);
 
@@ -195,7 +197,7 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    const score = screen.getByLabelText(/Minimum expected profit/i);
+    const score = screen.getByLabelText("Minimum expected profit");
     fireEvent.change(score, { target: { value: "0" } });
     fireEvent.blur(score);
 
@@ -212,7 +214,7 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    const score = screen.getByLabelText(/Minimum expected profit/i) as HTMLInputElement;
+    const score = screen.getByLabelText("Minimum expected profit") as HTMLInputElement;
     score.focus();
     fireEvent.change(score, { target: { value: "11" } });
     fireEvent.keyDown(score, { key: "Escape" });
@@ -226,7 +228,7 @@ describe("RuntimeKnobsCard", () => {
     render(
       <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
     );
-    const score = screen.getByLabelText(/Minimum expected profit/i);
+    const score = screen.getByLabelText("Minimum expected profit");
     score.focus();
     fireEvent.change(score, { target: { value: "11" } });
     fireEvent.keyDown(score, { key: "Enter" });

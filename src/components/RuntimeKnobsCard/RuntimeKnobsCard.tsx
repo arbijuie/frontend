@@ -18,7 +18,8 @@ import {
   RUNTIME_KNOB_FIELDS,
   type RuntimeKnobField,
 } from "../../lib/runbookPreferences";
-import { FIELD_LABELS } from "../../lib/settingsLabels";
+import { FIELD_LABELS, fieldHelp } from "../../lib/settingsLabels";
+import HelpTooltip from "../HelpTooltip/HelpTooltip";
 import styles from "./RuntimeKnobsCard.module.scss";
 
 interface RuntimeKnobsCardProps {
@@ -61,6 +62,7 @@ const RuntimeKnobsCard = ({
     {}
   );
   const [error, setError] = useState<string | null>(null);
+  const [invalidField, setInvalidField] = useState<RuntimeKnobField | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [savingField, setSavingField] = useState<RuntimeKnobField | "preset" | null>(null);
 
@@ -94,6 +96,7 @@ const RuntimeKnobsCard = ({
 
     const parsed = parseDraftPreferenceValue(trimmed);
     if (parsed === null || typeof parsed !== "number") {
+      setInvalidField(field);
       setError(`Invalid value for ${label}`);
       return;
     }
@@ -121,11 +124,13 @@ const RuntimeKnobsCard = ({
     );
 
     if (invalidFields.length > 0) {
+      setInvalidField(field);
       setError(`Invalid value for ${label}`);
       return;
     }
 
     setError(null);
+    setInvalidField(null);
     setHint(null);
     setSavingField(field);
     try {
@@ -151,6 +156,7 @@ const RuntimeKnobsCard = ({
       return;
     }
     setError(null);
+    setInvalidField(null);
     setHint(null);
     setSavingField("preset");
     try {
@@ -203,6 +209,7 @@ const RuntimeKnobsCard = ({
         return next;
       });
       setError(null);
+    setInvalidField(null);
       event.currentTarget.blur();
     }
   };
@@ -244,6 +251,7 @@ const RuntimeKnobsCard = ({
           const display = draft ?? formatKnobInput(value);
           const inputId = `${baseId}-${knob.field}`;
           const label = FIELD_LABELS[knob.field] ?? knob.shortLabel;
+          const fieldError = error && invalidField === knob.field ? error : null;
 
           if (!canEdit) {
             return (
@@ -256,33 +264,65 @@ const RuntimeKnobsCard = ({
           }
 
           return (
-            <label key={knob.field} className={styles.knob} htmlFor={inputId} title={label}>
-              <span className={styles.knobLabel}>{knob.shortLabel}</span>
-              {knob.prefix ? <span className={styles.affix}>{knob.prefix}</span> : null}
-              <input
-                id={inputId}
-                className={styles.knobInput}
-                type="number"
-                inputMode="decimal"
-                step="any"
-                value={display}
-                aria-label={label}
-                disabled={updateMePreferences.isPending}
-                onChange={(event: FormEvent<HTMLInputElement>) => {
-                  const next = event.currentTarget.value;
-                  setDraftByField((prev) => ({ ...prev, [knob.field]: next }));
-                  setError(null);
-                }}
-                onBlur={(event) => onKnobBlur(knob.field, event.currentTarget.value)}
-                onKeyDown={(event) => onKnobKeyDown(event, knob.field)}
+            <div key={knob.field} className={styles.knob} title={label}>
+              <label className={styles.knobLabel} htmlFor={inputId}>
+                {knob.shortLabel}
+              </label>
+              <span
+                className={fieldError ? `${styles.inputBox} ${styles.invalid}` : styles.inputBox}
+              >
+                {knob.prefix ? (
+                  <span className={styles.affix} aria-hidden="true">
+                    {knob.prefix}
+                  </span>
+                ) : null}
+                <input
+                  id={inputId}
+                  className={styles.knobInput}
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  value={display}
+                  aria-label={label}
+                  aria-describedby={
+                    fieldError ? `${inputId}-error ${inputId}-help` : `${inputId}-help`
+                  }
+                  aria-invalid={fieldError ? true : undefined}
+                  disabled={updateMePreferences.isPending}
+                  onChange={(event: FormEvent<HTMLInputElement>) => {
+                    const next = event.currentTarget.value;
+                    setDraftByField((prev) => ({ ...prev, [knob.field]: next }));
+                    setError(null);
+                    setInvalidField(null);
+                  }}
+                  onBlur={(event) => onKnobBlur(knob.field, event.currentTarget.value)}
+                  onKeyDown={(event) => onKnobKeyDown(event, knob.field)}
+                />
+                {knob.suffix ? (
+                  <span className={styles.affix} aria-hidden="true">
+                    {knob.suffix}
+                  </span>
+                ) : null}
+              </span>
+              <span id={`${inputId}-help`} className={styles.srOnly}>
+                Unit: {knob.prefix ?? knob.suffix}. {fieldHelp(knob.field)}
+              </span>
+              <HelpTooltip
+                label={label}
+                text={`${label}: ${fieldHelp(knob.field) ?? ""}`}
+                placement="field"
               />
-              {knob.suffix ? <span className={styles.affix}>{knob.suffix}</span> : null}
               {savingField === knob.field ? (
                 <span className={styles.saving} aria-hidden>
                   …
                 </span>
               ) : null}
-            </label>
+              {fieldError ? (
+                <span id={`${inputId}-error`} className={styles.fieldError} role="alert">
+                  {fieldError}
+                </span>
+              ) : null}
+            </div>
           );
         })}
         <span className={styles.pill} title="Not a personal runbook field — runtime only">
@@ -290,7 +330,7 @@ const RuntimeKnobsCard = ({
         </span>
       </div>
 
-      {canEdit && error && (
+      {canEdit && error && !invalidField && (
         <div className={styles.error} role="alert">
           {error}
         </div>

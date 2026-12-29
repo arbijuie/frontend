@@ -191,7 +191,7 @@ test.describe("Keyboard-only navigation", () => {
   }) => {
     await page.goto("/settings/shared-defaults");
 
-    await page.getByLabel("Minimum expected profit (bps)", { exact: true }).first().fill("9");
+    await page.getByLabel("Minimum expected profit", { exact: true }).first().fill("9");
     const previewButton = page.getByRole("button", { name: /preview changes/i });
     await previewButton.focus();
     await page.keyboard.press("Enter");

@@ -7,16 +7,16 @@ describe("ConfigDiffPreview", () => {
       <ConfigDiffPreview
         rows={[{ field: "min_score_bps", oldValue: 5, newValue: 9 }]}
         persist={true}
-        fieldLabels={{ min_score_bps: "Min Score (bps)" }}
+        fieldLabels={{ min_score_bps: "Minimum expected profit" }}
         onConfirm={vi.fn()}
         onCancel={vi.fn()}
         submitting={false}
       />
     );
 
-    expect(screen.getByText("Min Score (bps)")).toBeTruthy();
-    expect(screen.getByText("5")).toBeTruthy();
-    expect(screen.getByText("9")).toBeTruthy();
+    expect(screen.getByText("Minimum expected profit")).toBeTruthy();
+    expect(screen.getByText("5 bps")).toBeTruthy();
+    expect(screen.getByText("9 bps")).toBeTruthy();
   });
 
   it("formats boolean values as On/Off text", () => {

@@ -1,0 +1,46 @@
+.switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 0.0625rem solid v.color(border-strong);
+  border-radius: v.radius(pill);
+  background: v.color(surface-sunken);
+  cursor: pointer;
+  transition: background-color v.duration(base) v.easing(standard);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0.1875rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: v.color(text-secondary);
+    transform: translateY(-50%);
+    transition: transform v.duration(base) v.easing(standard);
+  }
+
+  &:checked {
+    border-color: v.color(accent-fill);
+    background: v.color(accent-fill);
+
+    &::before {
+      background: v.color(text-on-fill);
+      transform: translate(1rem, -50%);
+    }
+  }
+
+  &:focus-visible {
+    @include v.focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
