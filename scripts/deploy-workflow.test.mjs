@@ -367,3 +367,65 @@ test("lock and hold steps wrap the host changes and survive the sync", () => {
     assert.ok(script.includes("--exclude '/.deploy.lock'"));
   }
 });
+
+test("rollback validates its URLs and keeps the configured session header", () => {
+  const settings = (env = {}) =>
+    runStep(
+      "Resolve rollback settings",
+      { VAR_HOST: "host.example", VAR_USER: "deploy", VAR_EDGE_HOST: "edge.example", ...env },
+      rollback
+    );
+  const ok = settings({ VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: "X-Custom-Session" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.output, /^frontend_api_url=https:\/\/edge\.example$/m);
+  assert.match(ok.output, /^frontend_telegram_session_header_name=X-Custom-Session$/m);
+  assert.notEqual(settings({ INPUT_FRONTEND_API_URL: "https://edge.example/'" }).status, 0);
+  assert.notEqual(settings({ INPUT_EDGE_HOST: "edge.example'" }).status, 0);
+  assert.notEqual(settings({ INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: "X'" }).status, 0);
+  assert.notEqual(settings({ INPUT_FRONTEND_API_URL: "https://api..example" }).status, 0);
+});
+
+test("deploy refuses malformed hostnames and header names", () => {
+  for (const host of [
+    "api..example",
+    "api.-example.com",
+    "api-.example.com",
+    `${"a".repeat(64)}.example`,
+  ]) {
+    assert.notEqual(configure({ VAR_FRONTEND_API_URL: `https://${host}` }).status, 0, host);
+  }
+  assert.equal(configure({ VAR_EDGE_HOST: "141-148-244-93.sslip.io" }).status, 0);
+  assert.notEqual(configure({ VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: "X'" }).status, 0);
+});
+
+test("build commands quote the frontend environment for the remote shell", () => {
+  const bin = mkdtempSync(path.join(dir, "bin-"));
+  const capture = path.join(bin, "command");
+  writeFileSync(
+    path.join(bin, "ssh"),
+    `#!/usr/bin/env bash\nprintf '%s' "\${!#}" > "${capture}"\n`,
+    {
+      mode: 0o755,
+    }
+  );
+  for (const source of [workflow, rollback]) {
+    const result = runStep(
+      "Build and deploy frontend assets",
+      {
+        PATH: `${bin}:${process.env.PATH}`,
+        PROD_HOST: "host",
+        PROD_USER: "deploy",
+        PROD_REPO_DIR: "/srv/frontend",
+        EDGE_HOST: "edge.example",
+        FRONTEND_API_URL: "https://edge.example",
+        FRONTEND_TELEGRAM_SESSION_HEADER_NAME: "X-Custom-Session",
+      },
+      source
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      readFileSync(capture, "utf8"),
+      /VITE_ARB_API_URL=https:\/\/edge\.example VITE_ARB_TELEGRAM_SESSION_HEADER_NAME=X-Custom-Session pnpm build/
+    );
+  }
+});

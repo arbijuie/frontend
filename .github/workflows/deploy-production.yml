@@ -165,7 +165,8 @@ jobs:
           fi
 
           # Production is HTTPS only: refuse anything else before touching the host.
-          host_pattern='[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?'
+          label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+          host_pattern="${label}(\\.${label})*(:[0-9]{1,5})?"
           if [[ ! "$edge_host" =~ ^${host_pattern}$ ]]; then
             echo "edge_host must be a hostname, optionally with a port" >&2
             exit 1
@@ -177,6 +178,11 @@ jobs:
           fi
           api_host="${frontend_api_url#https://}"
           for authority in "$edge_host" "${api_host%%/*}"; do
+            hostname="${authority%%:*}"
+            if (( ${#hostname} > 253 )); then
+              echo "Hostname is too long: $authority" >&2
+              exit 1
+            fi
             if [[ "$authority" == *:* ]]; then
               port=$((10#${authority##*:}))
               if (( port < 1 || port > 65535 )); then
@@ -185,6 +191,11 @@ jobs:
               fi
             fi
           done
+          if [[ -n "$frontend_telegram_session_header_name" &&
+            ! "$frontend_telegram_session_header_name" =~ ^[A-Za-z0-9-]+$ ]]; then
+            echo "frontend_telegram_session_header_name must be a plain header name" >&2
+            exit 1
+          fi
           # The app appends "/path" to this URL, and the probe uses the same value.
           while [[ "$frontend_api_url" == */ ]]; do
             frontend_api_url="${frontend_api_url%/}"
@@ -318,9 +329,9 @@ jobs:
           if [[ -z "$API_URL" ]]; then
             API_URL="https://$EDGE_HOST"
           fi
-          BUILD_ENV="VITE_ARB_API_URL='$API_URL'"
+          BUILD_ENV="VITE_ARB_API_URL=$(printf '%q' "$API_URL")"
           if [[ -n "$FRONTEND_TELEGRAM_SESSION_HEADER_NAME" ]]; then
-            BUILD_ENV="$BUILD_ENV VITE_ARB_TELEGRAM_SESSION_HEADER_NAME='$FRONTEND_TELEGRAM_SESSION_HEADER_NAME'"
+            BUILD_ENV="$BUILD_ENV VITE_ARB_TELEGRAM_SESSION_HEADER_NAME=$(printf '%q' "$FRONTEND_TELEGRAM_SESSION_HEADER_NAME")"
           fi
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && $BUILD_ENV pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"
 
