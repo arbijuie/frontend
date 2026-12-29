@@ -2,7 +2,7 @@
 // Run with `node --test scripts/deploy-workflow.test.mjs`. Needs bash and git; no network.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const workflow = readFileSync(path.join(root, ".github/workflows/deploy-production.yml"), "utf8");
+const rollback = readFileSync(path.join(root, ".github/workflows/rollback-production.yml"), "utf8");
 
 function block(text, header, indent) {
   const start = text.indexOf(header);
@@ -25,13 +26,17 @@ function block(text, header, indent) {
   return lines.join("\n");
 }
 
-function step(name) {
-  const start = workflow.indexOf(`      - name: ${name}\n`);
+function step(name, source = workflow) {
+  const start = source.indexOf(`      - name: ${name}\n`);
   assert.notEqual(start, -1, `missing step ${name}`);
-  const end = workflow.indexOf("\n      - name: ", start + 1);
-  const body = workflow.slice(start, end === -1 ? undefined : end);
+  const end = source.indexOf("\n      - name: ", start + 1);
+  const body = source.slice(start, end === -1 ? undefined : end);
   const envNames = [...body.matchAll(/^ {10}([A-Z_]+): /gm)].map((match) => match[1]);
-  return { envNames, script: block(body, "        run: |", 10) };
+  return { body, envNames, script: block(body, "        run: |", 10) };
+}
+
+function stepNames(source) {
+  return [...source.matchAll(/^ {6}- name: (.+)$/gm)].map((match) => match[1]);
 }
 
 // Evaluates the subset of GitHub expressions used by the deploy job condition.
@@ -151,12 +156,17 @@ printf '%s' "$response"
 `
   );
   chmodSync(stub, 0o755);
+  // Runs the remote command locally, so the host-side scripts act on a temporary directory.
+  writeFileSync(path.join(dir, "ssh"), '#!/usr/bin/env bash\nexec bash -c "${!#}"\n', {
+    mode: 0o755,
+  });
+  writeFileSync(path.join(dir, "sleep"), "#!/usr/bin/env bash\nexit 0\n", { mode: 0o755 });
 });
 
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-function runStep(name, env) {
-  const { envNames, script } = step(name);
+function runStep(name, env, source = workflow) {
+  const { envNames, script } = step(name, source);
   const log = path.join(dir, "curl.log");
   const output = path.join(dir, "output");
   writeFileSync(log, "");
@@ -167,6 +177,9 @@ function runStep(name, env) {
     env: {
       PATH: `${dir}:${process.env.PATH}`,
       GITHUB_OUTPUT: output,
+      GITHUB_STEP_SUMMARY: path.join(dir, "summary"),
+      GITHUB_RUN_ID: "100",
+      GITHUB_RUN_ATTEMPT: "1",
       STUB_LOG: log,
       ...Object.fromEntries(envNames.map((key) => [key, ""])),
       ...env,
@@ -259,4 +272,98 @@ test("probe never falls back to plain HTTP", () => {
   const insecure = probe({ FRONTEND_API_URL: "http://edge.example" });
   assert.notEqual(insecure.status, 0);
   assert.equal(insecure.calls.length, 0);
+});
+
+function hostDir() {
+  return path.join(mkdtempSync(path.join(dir, "host-")), "frontend");
+}
+
+function onHost(name, repoDir, env = {}, source = workflow) {
+  return runStep(
+    name,
+    { PROD_HOST: "host", PROD_USER: "deploy", PROD_REPO_DIR: repoDir, ...env },
+    source
+  );
+}
+
+test("deploy and rollback share one host lock", () => {
+  const repoDir = hostDir();
+  const lock = path.join(repoDir, ".deploy.lock");
+  const other = { GITHUB_RUN_ID: "200" };
+  assert.equal(onHost("Acquire host deploy lock", repoDir, {}, rollback).status, 0);
+  assert.match(readFileSync(lock, "utf8"), /source=rollback/);
+  assert.notEqual(onHost("Acquire host deploy lock", repoDir, other).status, 0);
+  onHost("Release host deploy lock", repoDir, other);
+  assert.ok(existsSync(lock), "another run must not release the lock");
+  assert.equal(onHost("Release host deploy lock", repoDir, {}, rollback).status, 0);
+  assert.ok(!existsSync(lock));
+  assert.equal(onHost("Acquire host deploy lock", repoDir, other).status, 0);
+  assert.equal(onHost("Release host deploy lock", repoDir, other).status, 0);
+  assert.ok(!existsSync(lock));
+});
+
+test("a rollback hold blocks deploys until a releasing deploy clears it", () => {
+  const repoDir = hostDir();
+  const hold = path.join(repoDir, ".rollback.hold");
+  const check = (release) =>
+    onHost("Refuse deploy while a rollback hold is active", repoDir, {
+      RELEASE_ROLLBACK_HOLD: release,
+    });
+  assert.equal(onHost("Acquire host deploy lock", repoDir, {}, rollback).status, 0);
+  assert.equal(check("false").status, 0);
+  assert.equal(onHost("Set rollback hold", repoDir, {}, rollback).status, 0);
+  assert.match(readFileSync(hold, "utf8"), new RegExp(`target_sha=${head}`));
+  const refused = check("false");
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /release_rollback_hold=true/);
+  assert.equal(check("true").status, 0);
+  assert.ok(existsSync(hold), "the check must keep the hold");
+  assert.equal(onHost("Release rollback hold", repoDir).status, 0);
+  assert.ok(!existsSync(hold));
+});
+
+test("only a manual, non-dry-run deploy can release the hold", () => {
+  const manual = {
+    EVENT_NAME: "workflow_dispatch",
+    INPUT_HOST: "host.example",
+    INPUT_USER: "deploy",
+    INPUT_EDGE_HOST: "edge.example",
+    INPUT_RELEASE_ROLLBACK_HOLD: "true",
+  };
+  assert.notEqual(configure({ ...manual, INPUT_DRY_RUN: "true" }).status, 0);
+  assert.match(
+    configure({ ...manual, INPUT_DRY_RUN: "false" }).output,
+    /^release_rollback_hold=true$/m
+  );
+  assert.match(
+    configure({ INPUT_RELEASE_ROLLBACK_HOLD: "true" }).output,
+    /^release_rollback_hold=false$/m
+  );
+});
+
+test("lock and hold steps wrap the host changes and survive the sync", () => {
+  const deploySteps = stepNames(workflow);
+  const rollbackSteps = stepNames(rollback);
+  const sync = "Sync repository to target ref";
+  const before = (steps, first, second) => assert.ok(steps.indexOf(first) < steps.indexOf(second));
+  before(deploySteps, "Acquire host deploy lock", "Refuse deploy while a rollback hold is active");
+  before(deploySteps, "Refuse deploy while a rollback hold is active", sync);
+  before(deploySteps, "Post-deploy SPA and API auth probe", "Release rollback hold");
+  before(rollbackSteps, "Acquire host deploy lock", "Set rollback hold");
+  before(rollbackSteps, "Set rollback hold", sync);
+  assert.match(
+    step("Release rollback hold").body,
+    /if: \$\{\{ steps\.cfg\.outputs\.dry_run == 'false' && steps\.cfg\.outputs\.release_rollback_hold == 'true' \}\}/
+  );
+  for (const source of [workflow, rollback]) {
+    assert.equal(stepNames(source).at(-1), "Release host deploy lock");
+    assert.match(
+      step("Release host deploy lock", source).body,
+      /always\(\) && steps\.lock\.outcome == 'success'/
+    );
+    assert.doesNotMatch(step("Acquire host deploy lock", source).body, /^ {8}if:/m);
+    const script = step(sync, source).script;
+    assert.ok(script.includes("--exclude '/.rollback.hold'"));
+    assert.ok(script.includes("--exclude '/.deploy.lock'"));
+  }
 });

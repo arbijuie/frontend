@@ -92,6 +92,70 @@ jobs:
             echo "frontend_api_url=$frontend_api_url"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Acquire host deploy lock
+        # Shared by deploy and rollback, and taken before any change to the host tree.
+        id: lock
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT' rollback" <<'REMOTE'
+          set -euo pipefail
+          mkdir -p "$1"
+          cd "$1"
+          owner="$2"
+          source="$3"
+          tmp="$(mktemp .deploy.lock.tmp.XXXXXX)"
+          trap 'rm -f "$tmp"' EXIT
+          printf 'owner=%s\nsource=%s\nstarted_at=%s\n' "$owner" "$source" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+          # link(2) fails when the lock exists, so only one run can create it.
+          for attempt in $(seq 1 150); do
+            if ln "$tmp" .deploy.lock 2>/dev/null; then
+              echo "Acquired frontend deploy lock in $PWD"
+              exit 0
+            fi
+            if [[ ! -e .deploy.lock && ! -L .deploy.lock ]]; then
+              ln "$tmp" .deploy.lock 2>/dev/null && exit 0
+              [[ -e .deploy.lock || -L .deploy.lock ]] || { echo "Cannot create .deploy.lock in $PWD" >&2; exit 1; }
+            fi
+            if grep -qx "owner=$owner" .deploy.lock 2>/dev/null; then
+              exit 0
+            fi
+            if (( attempt == 1 )); then
+              echo "Waiting for frontend deploy lock: $(tr '\n' ' ' < .deploy.lock || true)"
+            fi
+            sleep 2
+          done
+          echo "::error::Frontend deploy lock in $PWD is still held: $(tr '\n' ' ' < .deploy.lock || true)" >&2
+          exit 1
+          REMOTE
+
+      - name: Set rollback hold
+        # Before the sync, so even a partial rollback keeps later deploys off the host.
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          target_sha="$(git rev-parse HEAD)"
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID' '$target_sha'" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          tmp="$(mktemp .rollback.hold.tmp.XXXXXX)"
+          trap 'rm -f "$tmp"' EXIT
+          printf 'run_id=%s\ntarget_sha=%s\nheld_at=%s\n' "$2" "$3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+          mv -fT "$tmp" .rollback.hold
+          echo "Rollback hold set in $PWD"
+          REMOTE
+          echo "Rollback hold set. Deploys stay blocked until a manual Deploy Production run with dry_run=false and release_rollback_hold=true succeeds." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Sync repository to target ref
         shell: bash
         env:
@@ -105,6 +169,8 @@ jobs:
             --exclude 'node_modules/' \
             --exclude 'dist/' \
             --exclude '.env.local' \
+            --exclude '/.deploy.lock' \
+            --exclude '/.rollback.hold' \
             ./ "$PROD_USER@$PROD_HOST:$PROD_REPO_DIR/"
 
       - name: Build and deploy frontend assets
@@ -121,3 +187,24 @@ jobs:
             API_URL="https://$EDGE_HOST"
           fi
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && VITE_ARB_API_URL='$API_URL' pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"
+
+      - name: Release host deploy lock
+        if: ${{ always() && steps.lock.outcome == 'success' }}
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          if grep -qx "owner=$2" .deploy.lock 2>/dev/null; then
+            rm -f .deploy.lock
+            echo "Released frontend deploy lock"
+          else
+            echo "::warning::Frontend deploy lock is not held by this run; leaving it alone"
+          fi
+          REMOTE
