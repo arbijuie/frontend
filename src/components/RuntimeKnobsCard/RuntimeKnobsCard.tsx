@@ -13,12 +13,14 @@ import {
   editableRunbookFields,
   isRunbookPreferenceValue,
   parseDraftPreferenceValue,
+  preservedHiddenOverrides,
   presetValuesForSelection,
   resolveRuntimeKnobValues,
   RUNTIME_KNOB_FIELDS,
   type RuntimeKnobField,
 } from "../../lib/runbookPreferences";
 import { FIELD_LABELS, fieldHelp } from "../../lib/settingsLabels";
+import { rangeError } from "../../lib/settingsValidation";
 import HelpTooltip from "../HelpTooltip/HelpTooltip";
 import styles from "./RuntimeKnobsCard.module.scss";
 
@@ -101,6 +103,13 @@ const RuntimeKnobsCard = ({
       return;
     }
 
+    const outOfRange = rangeError(field, parsed);
+    if (outOfRange) {
+      setInvalidField(field);
+      setError(outOfRange);
+      return;
+    }
+
     // Full personal field set so PATCH (replace) keeps overrides outside these knobs.
     const profileFields = editableRunbookFields(mePreferences);
     const presetValues = presetValuesForSelection(mePreferences, selectedPreset);
@@ -152,7 +161,11 @@ const RuntimeKnobsCard = ({
     if (!mePreferences || updateMePreferences.isPending) {
       return;
     }
-    if (preset === selectedPreset && Object.keys(mePreferences.runbook_overrides).length === 0) {
+    const hiddenOverrides = preservedHiddenOverrides(mePreferences);
+    if (
+      preset === selectedPreset &&
+      Object.keys(mePreferences.runbook_overrides).length === Object.keys(hiddenOverrides).length
+    ) {
       return;
     }
     setError(null);
@@ -162,7 +175,7 @@ const RuntimeKnobsCard = ({
     try {
       await updateMePreferences.mutateAsync({
         preset,
-        runbook_overrides: {},
+        runbook_overrides: hiddenOverrides,
       });
       setDraftByField({});
       const label = modeForPreset(preset)?.label ?? preset;

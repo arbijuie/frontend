@@ -9,7 +9,7 @@ import {
   buildPreferencesPatchFromDraft,
   buildRunbookBaseValues,
   editableRunbookFields,
-  hasInvalidDraftValues,
+  preservedHiddenOverrides,
   presetValuesForSelection,
 } from "../../lib/runbookPreferences";
 import {
@@ -23,6 +23,7 @@ import {
   SettingsDisclosure,
   SettingsFieldGroups,
 } from "../SettingsFields/SettingsFields";
+import { draftErrors } from "../../lib/settingsValidation";
 import pageStyles from "../../styles/Page.module.scss";
 import styles from "./StylePresetEditor.module.scss";
 
@@ -64,16 +65,24 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
     (mode) => mode.key !== "discovery" || selectedPreset === "exploratory"
   );
 
+  // Only the explicit "Use live defaults" reset drops the hidden stored values.
+  const hiddenOverrides = useMemo(
+    () => (presetDraft === null ? {} : preservedHiddenOverrides(preferences)),
+    [preferences, presetDraft]
+  );
+
   const baseValues = useMemo(
-    () =>
-      buildEffectiveDisplayValues(
+    () => ({
+      ...buildEffectiveDisplayValues(
         config,
         preferences,
         editableFields,
         selectedPreset,
         presetDraft === undefined
       ),
-    [config, editableFields, preferences, presetDraft, selectedPreset]
+      ...hiddenOverrides,
+    }),
+    [config, editableFields, hiddenOverrides, preferences, presetDraft, selectedPreset]
   );
 
   const draft: Draft = useMemo(
@@ -112,7 +121,8 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
     presetChanged ||
     overridesClearedToRuntime ||
     invalidProfileCleared;
-  const invalidFields = hasInvalidDraftValues(draft, editableFields);
+  const fieldErrors = draftErrors(draft, editableFields, { exitHidden: true });
+  const invalidFields = Object.keys(fieldErrors);
   const submitting = updateMePreferences.isPending;
   const savedHasOverrides = Object.keys(preferences.runbook_overrides).length > 0;
   const selectedMode = selectedPreset !== null ? modeForPreset(selectedPreset) : null;
@@ -189,9 +199,9 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
       return;
     }
 
-    const overrides = patch.runbook_overrides ?? {};
+    const overrides = { ...patch.runbook_overrides, ...hiddenOverrides };
     try {
-      await updateMePreferences.mutateAsync(patch);
+      await updateMePreferences.mutateAsync({ ...patch, runbook_overrides: overrides });
       setPresetDraft(undefined);
       setFieldOverrides({});
       setError(null);
@@ -276,6 +286,7 @@ const StylePresetEditor = ({ config, preferences }: StylePresetEditorProps) => {
           groups={meaningGroups}
           otherFields={otherFields}
           draft={draft}
+          errors={fieldErrors}
           idPrefix={baseId}
           onChange={setField}
         />

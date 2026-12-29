@@ -780,6 +780,26 @@ describe("SettingsScreenerPanel", () => {
     ).toBeTruthy();
   });
 
+  it("blocks the preview and shows a range error next to the field", () => {
+    mockedUseConfig.mockReturnValue({
+      data: makeConfig(),
+      error: null,
+      loading: false,
+      fetching: false,
+      refetch,
+    });
+    mockedUseUpdateConfig.mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+
+    render(<SettingsScreenerPanel hidePersonal snapshotMode="without-fees-venues" />);
+    fireEvent.change(screen.getByLabelText("Minimum expected profit"), {
+      target: { value: "2000" },
+    });
+
+    expect(screen.getByText("Enter at least 0 and at most 1000.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /preview changes/i }));
+    expect(screen.queryByRole("dialog", { name: /preview config changes/i })).toBeNull();
+  });
+
   it("saves an edited percentage as a fraction and leaves untouched fractions alone", async () => {
     const mutateAsync = vi.fn().mockResolvedValue(makeConfig());
     mockedUseConfig.mockReturnValue({

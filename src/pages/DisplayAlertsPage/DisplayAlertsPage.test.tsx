@@ -204,7 +204,7 @@ describe("DisplayAlertsPage", () => {
     };
     const base = { min_volume_24h: 100000, ...ignored };
     const fields = Object.keys(base);
-    const presets = { balanced: base };
+    const presets = { balanced: base, aggressive: { ...base, min_volume_24h: 50000 } };
     mockedUseConfig.mockReturnValue({
       data: { ...makeConfig(), ...base, runbook_config_fields: fields } as ConfigResponse,
       error: null,
@@ -247,6 +247,20 @@ describe("DisplayAlertsPage", () => {
         preset: "balanced",
         runbook_overrides: { min_volume_24h: 50000, ...stored },
       });
+    });
+
+    mutateAsync.mockClear();
+    fireEvent.click(screen.getByRole("radio", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: "aggressive", runbook_overrides: stored });
+    });
+
+    mutateAsync.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Use live defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save style" }));
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledWith({ preset: null, runbook_overrides: {} });
     });
   });
 

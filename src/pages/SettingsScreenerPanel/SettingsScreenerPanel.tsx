@@ -16,7 +16,6 @@ import {
   buildDiffRows,
   buildPatchPayload,
   detectConflicts,
-  hasInvalidDraftValues,
 } from "../../lib/configDraft";
 import type { ConfigResponse } from "../../api/types";
 import type { RunbookPreferenceValue } from "../../api/me-preferences";
@@ -32,6 +31,7 @@ import {
   SPLIT_PERSONAL_FIELDS,
   isPersonalFeedIgnoredField,
 } from "../../lib/settingsLabels";
+import { draftErrors } from "../../lib/settingsValidation";
 import Switch from "../../components/Switch/Switch";
 import { meaningGroupsForFields, ungroupedEditableFields } from "../../lib/settingsModel";
 import {
@@ -76,6 +76,7 @@ interface SplitFieldEditorProps {
   /** Optional flat-list group label when `visibleFields` is set. */
   visibleGroupLabel?: string;
   personal?: boolean;
+  errors: Record<string, string>;
 }
 
 const SplitFieldEditor = ({
@@ -86,6 +87,7 @@ const SplitFieldEditor = ({
   visibleFields,
   visibleGroupLabel,
   personal = false,
+  errors,
 }: SplitFieldEditorProps) => {
   const flatVisible = useMemo(() => {
     if (!visibleFields) return null;
@@ -113,6 +115,7 @@ const SplitFieldEditor = ({
         <SettingsFieldGrid
           fields={flatVisible}
           draft={draft}
+          errors={errors}
           idPrefix={idPrefix}
           onChange={onChange}
         />
@@ -125,6 +128,7 @@ const SplitFieldEditor = ({
       groups={groups}
       otherFields={otherFields}
       draft={draft}
+      errors={errors}
       idPrefix={idPrefix}
       onChange={onChange}
       showTechnicalName={!personal}
@@ -250,10 +254,12 @@ export const SettingsScreenerPanel = ({
     : null;
 
   const diffRows = data && draft ? buildDiffRows(draft, data, editableFields) : [];
-  const invalidFields = draft ? hasInvalidDraftValues(draft, editableFields) : [];
-  const profileInvalidFields = profileDraft
-    ? hasInvalidDraftValues(profileDraft, profileEditableFields)
-    : [];
+  const fieldErrors = draft ? draftErrors(draft, editableFields) : {};
+  const invalidFields = Object.keys(fieldErrors);
+  const profileFieldErrors = profileDraft
+    ? draftErrors(profileDraft, profileEditableFields, { exitHidden: true })
+    : {};
+  const profileInvalidFields = Object.keys(profileFieldErrors);
   const conflicts =
     data && baselineConfig ? detectConflicts(baselineConfig, data, editableFields) : [];
   const sharedChanged = diffRows.length > 0 || invalidFields.length > 0;
@@ -490,6 +496,7 @@ export const SettingsScreenerPanel = ({
                     visibleFields={personalVisibleFields}
                     visibleGroupLabel={personalGroupLabel}
                     draft={profileDraft}
+                    errors={profileFieldErrors}
                     idPrefix={`${baseId}-profile`}
                     onChange={setProfileFieldOverride}
                     personal
@@ -547,6 +554,7 @@ export const SettingsScreenerPanel = ({
                         <SplitFieldEditor
                           editableFields={editableFields}
                           draft={draft}
+                          errors={fieldErrors}
                           idPrefix={baseId}
                           onChange={setFieldOverride}
                         />

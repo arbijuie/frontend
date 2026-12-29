@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { hasInvalidDraftValues, type Draft } from "../../lib/configDraft";
+import type { Draft } from "../../lib/configDraft";
+import { draftErrors } from "../../lib/settingsValidation";
 import {
   FIELD_CHOICES,
   fieldHelp,
@@ -55,6 +56,8 @@ interface SettingsFieldGridProps {
   draft: Draft;
   idPrefix: string;
   onChange: (field: string, value: string | boolean) => void;
+  /** Validation errors by field. Defaults to checking the given fields. */
+  errors?: Record<string, string>;
   /** Include the raw runbook key in the help tooltip (Shared defaults). */
   showTechnicalName?: boolean;
 }
@@ -65,118 +68,130 @@ export const SettingsFieldGrid = ({
   draft,
   idPrefix,
   onChange,
+  errors,
   showTechnicalName = false,
-}: SettingsFieldGridProps) => (
-  <div className={styles.grid}>
-    {fields.map((field) => {
-      const value = draft[field];
-      if (value === undefined) {
-        return null;
-      }
-      const inputId = `${idPrefix}-${field}`;
-      const labelText = fieldLabel(field);
-      const help = fieldHelp(field);
-      const unit = fieldUnit(field);
-      const zeroNote = fieldZeroNote(field);
-      const choices = FIELD_CHOICES[field];
-      const invalid = hasInvalidDraftValues(draft, [field]).length > 0;
-      const tooltipText = showTechnicalName ? `${help ?? labelText} Key: ${field}` : help;
-      const unitText = unit?.prefix ?? unit?.suffix;
+}: SettingsFieldGridProps) => {
+  const fieldErrors =
+    errors ??
+    draftErrors(
+      draft,
+      fields.filter((field) => draft[field] !== undefined)
+    );
+  return (
+    <div className={styles.grid}>
+      {fields.map((field) => {
+        const value = draft[field];
+        if (value === undefined) {
+          return null;
+        }
+        const inputId = `${idPrefix}-${field}`;
+        const labelText = fieldLabel(field);
+        const help = fieldHelp(field);
+        const unit = fieldUnit(field);
+        const zeroNote = fieldZeroNote(field);
+        const choices = FIELD_CHOICES[field];
+        const error = fieldErrors[field];
+        const invalid = Boolean(error);
+        const tooltipText = showTechnicalName ? `${help ?? labelText} Key: ${field}` : help;
+        const unitText = unit?.prefix ?? unit?.suffix;
 
-      const descriptionId = `${inputId}-help`;
-      const noteId = `${inputId}-note`;
-      const errorId = `${inputId}-error`;
-      const describedBy =
-        [
-          invalid ? errorId : null,
-          unitText || help ? descriptionId : null,
-          zeroNote ? noteId : null,
-        ]
-          .filter(Boolean)
-          .join(" ") || undefined;
+        const descriptionId = `${inputId}-help`;
+        const noteId = `${inputId}-note`;
+        const errorId = `${inputId}-error`;
+        const describedBy =
+          [
+            invalid ? errorId : null,
+            unitText || help ? descriptionId : null,
+            zeroNote ? noteId : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined;
 
-      const tooltip = tooltipText ? (
-        <HelpTooltip label={labelText} text={tooltipText} placement="field" />
-      ) : null;
+        const tooltip = tooltipText ? (
+          <HelpTooltip label={labelText} text={tooltipText} placement="field" />
+        ) : null;
 
-      return (
-        <div key={inputId} className={styles.field}>
-          {typeof value === "boolean" ? (
-            <div className={`${styles.labelRow} ${styles.booleanRow}`}>
-              <Switch
-                id={inputId}
-                checked={value}
-                aria-describedby={describedBy}
-                onChange={(e) => onChange(field, e.target.checked)}
-              />
-              <label htmlFor={inputId}>{labelText}</label>
-              {tooltip}
-            </div>
-          ) : (
-            <>
-              <div className={styles.labelRow}>
+        return (
+          <div key={inputId} className={styles.field}>
+            {typeof value === "boolean" ? (
+              <div className={`${styles.labelRow} ${styles.booleanRow}`}>
+                <Switch
+                  id={inputId}
+                  checked={value}
+                  aria-describedby={describedBy}
+                  onChange={(e) => onChange(field, e.target.checked)}
+                />
                 <label htmlFor={inputId}>{labelText}</label>
                 {tooltip}
               </div>
-              {choices ? (
-                <select
-                  id={inputId}
-                  className={styles.select}
-                  value={value}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid || undefined}
-                  onChange={(e) => onChange(field, e.target.value)}
-                >
-                  {(choices.includes(value) ? choices : [value, ...choices]).map((choice) => (
-                    <option key={choice} value={choice}>
-                      {choice}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className={invalid ? `${styles.inputBox} ${styles.invalid}` : styles.inputBox}>
-                  {unit?.prefix && (
-                    <span className={styles.affix} aria-hidden="true">
-                      {unit.prefix}
-                    </span>
-                  )}
-                  <NumberInput
-                    field={field}
-                    id={inputId}
-                    stored={value}
-                    describedBy={describedBy}
-                    invalid={invalid}
-                    onChange={onChange}
-                  />
-                  {unit?.suffix && (
-                    <span className={styles.affix} aria-hidden="true">
-                      {unit.suffix}
-                    </span>
-                  )}
+            ) : (
+              <>
+                <div className={styles.labelRow}>
+                  <label htmlFor={inputId}>{labelText}</label>
+                  {tooltip}
                 </div>
-              )}
-            </>
-          )}
-          {invalid && (
-            <p id={errorId} className={styles.error}>
-              Enter a valid number.
-            </p>
-          )}
-          {(unitText || help) && (
-            <span id={descriptionId} className={styles.srOnly}>
-              {[unitText ? `Unit: ${unitText}.` : null, help].filter(Boolean).join(" ")}
-            </span>
-          )}
-          {zeroNote && (
-            <p id={noteId} className={styles.note}>
-              {zeroNote}
-            </p>
-          )}
-        </div>
-      );
-    })}
-  </div>
-);
+                {choices ? (
+                  <select
+                    id={inputId}
+                    className={styles.select}
+                    value={value}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
+                    onChange={(e) => onChange(field, e.target.value)}
+                  >
+                    {(choices.includes(value) ? choices : [value, ...choices]).map((choice) => (
+                      <option key={choice} value={choice}>
+                        {choice}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div
+                    className={invalid ? `${styles.inputBox} ${styles.invalid}` : styles.inputBox}
+                  >
+                    {unit?.prefix && (
+                      <span className={styles.affix} aria-hidden="true">
+                        {unit.prefix}
+                      </span>
+                    )}
+                    <NumberInput
+                      field={field}
+                      id={inputId}
+                      stored={value}
+                      describedBy={describedBy}
+                      invalid={invalid}
+                      onChange={onChange}
+                    />
+                    {unit?.suffix && (
+                      <span className={styles.affix} aria-hidden="true">
+                        {unit.suffix}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+            {invalid && (
+              <p id={errorId} className={styles.error}>
+                {error}
+              </p>
+            )}
+            {(unitText || help) && (
+              <span id={descriptionId} className={styles.srOnly}>
+                {[unitText ? `Unit: ${unitText}.` : null, help].filter(Boolean).join(" ")}
+              </span>
+            )}
+            {zeroNote && (
+              <p id={noteId} className={styles.note}>
+                {zeroNote}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 interface SettingsDisclosureProps {
   title: string;
@@ -241,12 +256,7 @@ export const SettingsFieldGroups = ({
           key={section.id}
           title={`${section.title} (${section.fields.length})`}
           defaultOpen={index === 0}
-          invalid={
-            hasInvalidDraftValues(
-              gridProps.draft,
-              section.fields.filter((field) => gridProps.draft[field] !== undefined)
-            ).length > 0
-          }
+          invalid={section.fields.some((field) => Boolean(gridProps.errors?.[field]))}
         >
           <SettingsFieldGrid fields={section.fields} {...gridProps} />
         </SettingsDisclosure>

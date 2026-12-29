@@ -1,3 +1,4 @@
+import switchStyles from "../../components/Switch/Switch.module.scss";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AutomationPage from "./AutomationPage";
@@ -139,6 +140,7 @@ describe("AutomationPage", () => {
     renderPage();
 
     expect(autoSwitch().checked).toBe(true);
+    expect(autoSwitch().className).toBe(switchStyles.switch);
     expect(screen.queryByRole("heading", { level: 2, name: "Auto-entry" })).toBeNull();
     expect(screen.queryByRole("heading", { level: 2, name: "Auto-exit" })).toBeNull();
     expect(screen.getByText("Test mode. No real money is used.")).toBeTruthy();

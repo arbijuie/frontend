@@ -158,6 +158,33 @@ describe("RuntimeKnobsCard", () => {
     });
   });
 
+  it("keeps hidden stored values when applying a style preset", async () => {
+    const preferences = makePreferences({
+      runbook_overrides: { min_volume_24h: 250_000, anti_churn_cooldown_s: 1800 },
+    });
+    render(<RuntimeKnobsCard config={makeConfig()} mePreferences={preferences} editable />);
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    expect(mutateAsync).toHaveBeenCalledWith({
+      preset: "aggressive",
+      runbook_overrides: { anti_churn_cooldown_s: 1800 },
+    });
+  });
+
+  it("rejects an out-of-range knob value next to the knob", () => {
+    render(
+      <RuntimeKnobsCard config={makeConfig()} mePreferences={makePreferences()} editable />
+    );
+    const score = screen.getByLabelText("Minimum expected profit");
+    fireEvent.change(score, { target: { value: "1500" } });
+    fireEvent.blur(score);
+
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("Enter at least 0 and at most 1000.");
+    expect(score.getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("shows an ungrouped order size in the editable number input", () => {
     const preferences = makePreferences({
       effective_runbook_values: {
