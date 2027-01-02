@@ -26,6 +26,10 @@ on:
         description: Frontend API base URL override
         required: false
         default: ""
+      frontend_telegram_session_header_name:
+        description: Frontend Telegram session header override (optional)
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -67,6 +71,8 @@ jobs:
           VAR_REPO_DIR: ${{ vars.PRODUCTION_FRONTEND_REPO_DIR }}
           VAR_EDGE_HOST: ${{ vars.PRODUCTION_EDGE_HOST }}
           VAR_FRONTEND_API_URL: ${{ vars.PRODUCTION_FRONTEND_API_URL }}
+          INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ inputs.frontend_telegram_session_header_name }}
+          VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ vars.PRODUCTION_FRONTEND_TELEGRAM_SESSION_HEADER_NAME }}
         run: |
           set -euo pipefail
           host="${INPUT_HOST:-${VAR_HOST:-}}"
@@ -74,6 +80,7 @@ jobs:
           repo_dir="${INPUT_REPO_DIR:-${VAR_REPO_DIR:-~/arbitrage/frontend}}"
           edge_host="${INPUT_EDGE_HOST:-${VAR_EDGE_HOST:-}}"
           frontend_api_url="${INPUT_FRONTEND_API_URL:-${VAR_FRONTEND_API_URL:-}}"
+          frontend_telegram_session_header_name="${INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME:-${VAR_FRONTEND_TELEGRAM_SESSION_HEADER_NAME:-}}"
 
           missing=()
           [[ -z "$host" ]] && missing+=("host / vars.PRODUCTION_HOST")
@@ -84,20 +91,158 @@ jobs:
             exit 1
           fi
 
+          if [[ "$edge_host" == *.slip.io ]]; then
+            edge_host="${edge_host%.slip.io}.sslip.io"
+            echo "Normalized edge_host to $edge_host" >&2
+          fi
+
+          # Production is HTTPS only: refuse anything else before touching the host.
+          label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+          host_pattern="${label}(\\.${label})*(:[0-9]{1,5})?"
+          if [[ ! "$edge_host" =~ ^${host_pattern}$ ]]; then
+            echo "edge_host must be a hostname, optionally with a port" >&2
+            exit 1
+          fi
+          frontend_api_url="${frontend_api_url:-https://$edge_host}"
+          if [[ ! "$frontend_api_url" =~ ^https://${host_pattern}(/[A-Za-z0-9._~/-]*)?$ ]]; then
+            echo "frontend_api_url must be an https:// URL" >&2
+            exit 1
+          fi
+          api_host="${frontend_api_url#https://}"
+          for authority in "$edge_host" "${api_host%%/*}"; do
+            hostname="${authority%%:*}"
+            if (( ${#hostname} > 253 )); then
+              echo "Hostname is too long: $authority" >&2
+              exit 1
+            fi
+            if [[ "$authority" == *:* ]]; then
+              port=$((10#${authority##*:}))
+              if (( port < 1 || port > 65535 )); then
+                echo "Port must be between 1 and 65535: $authority" >&2
+                exit 1
+              fi
+            fi
+          done
+          if [[ -n "$frontend_telegram_session_header_name" &&
+            ! "$frontend_telegram_session_header_name" =~ ^[A-Za-z0-9-]+$ ]]; then
+            echo "frontend_telegram_session_header_name must be a plain header name" >&2
+            exit 1
+          fi
+          # The app appends "/path" to this URL, and the probe uses the same value.
+          while [[ "$frontend_api_url" == */ ]]; do
+            frontend_api_url="${frontend_api_url%/}"
+          done
+
           {
             echo "host=$host"
             echo "user=$user"
             echo "repo_dir=$repo_dir"
             echo "edge_host=$edge_host"
             echo "frontend_api_url=$frontend_api_url"
+            echo "frontend_telegram_session_header_name=$frontend_telegram_session_header_name"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Expand repository directory
+        # A leading ~/ is not expanded inside quotes, and rsync expands it on the host while the
+        # other steps would not. Resolve it on the host so every step uses one absolute path.
+        id: path
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          repo_dir="$PROD_REPO_DIR"
+          # shellcheck disable=SC2088
+          if [[ "$repo_dir" == "~" || "$repo_dir" == "~/"* ]]; then
+            remote_home="$(ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" 'printf %s "$HOME"')"
+            if [[ ! "$remote_home" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+              echo "Remote home directory is not an absolute path" >&2
+              exit 1
+            fi
+            if [[ "$repo_dir" == "~" ]]; then
+              repo_dir="$remote_home"
+            else
+              repo_dir="$remote_home/${repo_dir#"~/"}"
+            fi
+          fi
+          if [[ "$repo_dir" != /* || "$repo_dir" == *..* || ! "$repo_dir" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "repo_dir must be an absolute path or start with ~/" >&2
+            exit 1
+          fi
+          echo "repo_dir=$repo_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Acquire host deploy lock
+        # Shared by deploy and rollback, and taken before any change to the host tree.
+        id: lock
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT' rollback" <<'REMOTE'
+          set -euo pipefail
+          mkdir -p "$1"
+          cd "$1"
+          owner="$2"
+          source="$3"
+          tmp="$(mktemp .deploy.lock.tmp.XXXXXX)"
+          trap 'rm -f "$tmp"' EXIT
+          printf 'owner=%s\nsource=%s\nstarted_at=%s\n' "$owner" "$source" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+          # link(2) fails when the lock exists, so only one run can create it.
+          for attempt in $(seq 1 150); do
+            if ln "$tmp" .deploy.lock 2>/dev/null; then
+              echo "Acquired frontend deploy lock in $PWD"
+              exit 0
+            fi
+            if [[ ! -e .deploy.lock && ! -L .deploy.lock ]]; then
+              ln "$tmp" .deploy.lock 2>/dev/null && exit 0
+              [[ -e .deploy.lock || -L .deploy.lock ]] || { echo "Cannot create .deploy.lock in $PWD" >&2; exit 1; }
+            fi
+            if grep -qx "owner=$owner" .deploy.lock 2>/dev/null; then
+              exit 0
+            fi
+            if (( attempt == 1 )); then
+              echo "Waiting for frontend deploy lock: $(tr '\n' ' ' < .deploy.lock || true)"
+            fi
+            sleep 2
+          done
+          echo "::error::Frontend deploy lock in $PWD is still held: $(tr '\n' ' ' < .deploy.lock || true)" >&2
+          exit 1
+          REMOTE
+
+      - name: Set rollback hold
+        # Before the sync, so even a partial rollback keeps later deploys off the host.
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          target_sha="$(git rev-parse HEAD)"
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID' '$target_sha'" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          tmp="$(mktemp .rollback.hold.tmp.XXXXXX)"
+          trap 'rm -f "$tmp"' EXIT
+          printf 'run_id=%s\ntarget_sha=%s\nheld_at=%s\n' "$2" "$3" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp"
+          mv -fT "$tmp" .rollback.hold
+          echo "Rollback hold set in $PWD"
+          REMOTE
+          echo "Rollback hold set. Deploys stay blocked until a manual Deploy Production run with dry_run=false and release_rollback_hold=true succeeds." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Sync repository to target ref
         shell: bash
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
         run: |
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "mkdir -p '$PROD_REPO_DIR'"
           rsync -az --delete \
@@ -105,6 +250,8 @@ jobs:
             --exclude 'node_modules/' \
             --exclude 'dist/' \
             --exclude '.env.local' \
+            --exclude '/.deploy.lock' \
+            --exclude '/.rollback.hold' \
             ./ "$PROD_USER@$PROD_HOST:$PROD_REPO_DIR/"
 
       - name: Build and deploy frontend assets
@@ -112,12 +259,35 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
-          EDGE_HOST: ${{ steps.cfg.outputs.edge_host }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
           FRONTEND_API_URL: ${{ steps.cfg.outputs.frontend_api_url }}
+          FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ steps.cfg.outputs.frontend_telegram_session_header_name }}
         run: |
-          API_URL="$FRONTEND_API_URL"
-          if [[ -z "$API_URL" ]]; then
-            API_URL="https://$EDGE_HOST"
+          set -euo pipefail
+          # Both values were validated in "Resolve rollback settings"; quote them for the remote shell.
+          BUILD_ENV="VITE_ARB_API_URL=$(printf '%q' "$FRONTEND_API_URL")"
+          if [[ -n "$FRONTEND_TELEGRAM_SESSION_HEADER_NAME" ]]; then
+            BUILD_ENV="$BUILD_ENV VITE_ARB_TELEGRAM_SESSION_HEADER_NAME=$(printf '%q' "$FRONTEND_TELEGRAM_SESSION_HEADER_NAME")"
           fi
-          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && VITE_ARB_API_URL='$API_URL' pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "cd '$PROD_REPO_DIR' && corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && $BUILD_ENV pnpm build && sudo mkdir -p /var/www/arbitrage-frontend && sudo rsync -a --delete dist/ /var/www/arbitrage-frontend/"
+
+      - name: Release host deploy lock
+        if: ${{ always() && steps.lock.outcome == 'success' }}
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
+            "bash -s -- '$PROD_REPO_DIR' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          if grep -qx "owner=$2" .deploy.lock 2>/dev/null; then
+            rm -f .deploy.lock
+            echo "Released frontend deploy lock"
+          else
+            echo "::warning::Frontend deploy lock is not held by this run; leaving it alone"
+          fi
+          REMOTE

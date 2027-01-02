@@ -271,6 +271,26 @@ pnpm test:e2e
 pnpm test:e2e:local
 ```
 
+## Production Deploy
+
+[deploy-production.yml](../.github/workflows/deploy-production.yml) deploys automatically only
+after a successful CI run for a push to this repository's own `main`. Pull request runs, forks,
+the nightly CI run and manual CI runs never deploy.
+
+[rollback-production.yml](../.github/workflows/rollback-production.yml) writes
+`<repo_dir>/.rollback.hold` on the host before it syncs the target. While that file exists, every
+deploy, dry runs included, fails before syncing. To resume, run Deploy Production manually with
+`dry_run=false` and `release_rollback_hold=true`, usually with `ref=main`. The hold is removed
+only after that deploy's probe passes.
+
+Deploy and rollback share the host lock `<repo_dir>/.deploy.lock`. A run waits up to five minutes
+for it and then fails. If a lost runner leaves the lock behind, confirm that no frontend deploy or
+rollback is running and delete the file on the host.
+
+The API URL must use `https://`. The post-deploy probe uses verified HTTPS only: the SPA root
+must answer `200`, and anonymous `GET /status` and `GET /opportunities` must answer a JSON `401`.
+`node --test scripts/deploy-workflow.test.mjs` checks these rules.
+
 ## Accessibility and E2E
 
 Primary suites:

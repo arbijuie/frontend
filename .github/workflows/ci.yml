@@ -54,6 +54,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Check deploy workflow guards
+        run: node --test scripts/deploy-workflow.test.mjs
+
       # Exclude Markdown so docs-only PRs skip the lint/test/e2e job. `predicate-quantifier: every`
       # is required so a file must match the include and not the negated markdown pattern.
       - name: Detect frontend changes (Markdown excluded)
