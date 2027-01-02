@@ -176,6 +176,7 @@ function runStep(name, env, source = workflow) {
     encoding: "utf8",
     env: {
       PATH: `${dir}:${process.env.PATH}`,
+      HOME: process.env.HOME,
       GITHUB_OUTPUT: output,
       GITHUB_STEP_SUMMARY: path.join(dir, "summary"),
       GITHUB_RUN_ID: "100",
@@ -347,8 +348,10 @@ test("lock and hold steps wrap the host changes and survive the sync", () => {
   const sync = "Sync repository to target ref";
   const before = (steps, first, second) => assert.ok(steps.indexOf(first) < steps.indexOf(second));
   before(deploySteps, "Acquire host deploy lock", "Refuse deploy while a rollback hold is active");
+  before(deploySteps, "Expand repository directory", "Acquire host deploy lock");
   before(deploySteps, "Refuse deploy while a rollback hold is active", sync);
   before(deploySteps, "Post-deploy SPA and API auth probe", "Release rollback hold");
+  before(rollbackSteps, "Expand repository directory", "Acquire host deploy lock");
   before(rollbackSteps, "Acquire host deploy lock", "Set rollback hold");
   before(rollbackSteps, "Set rollback hold", sync);
   assert.match(
@@ -383,6 +386,29 @@ test("rollback validates its URLs and keeps the configured session header", () =
   assert.notEqual(settings({ INPUT_EDGE_HOST: "edge.example'" }).status, 0);
   assert.notEqual(settings({ INPUT_FRONTEND_TELEGRAM_SESSION_HEADER_NAME: "X'" }).status, 0);
   assert.notEqual(settings({ INPUT_FRONTEND_API_URL: "https://api..example" }).status, 0);
+  assert.notEqual(settings({ INPUT_FRONTEND_API_URL: "http://edge.example" }).status, 0);
+});
+
+test("home-relative repository paths are expanded on the host", () => {
+  const home = process.env.HOME;
+  assert.ok(home?.startsWith("/"));
+  for (const source of [workflow, rollback]) {
+    const expand = (repoDir) =>
+      runStep(
+        "Expand repository directory",
+        { PROD_HOST: "host", PROD_USER: "deploy", PROD_REPO_DIR: repoDir },
+        source
+      );
+    const expanded = expand("~/arbitrage/frontend");
+    assert.equal(expanded.status, 0, expanded.stderr);
+    assert.match(expanded.output, new RegExp(`^repo_dir=${home}/arbitrage/frontend$`, "m"));
+    assert.match(
+      expand("/home/ubuntu/arbitrage/frontend").output,
+      /^repo_dir=\/home\/ubuntu\/arbitrage\/frontend$/m
+    );
+    assert.notEqual(expand("arbitrage/frontend").status, 0);
+    assert.notEqual(expand("~/../etc").status, 0);
+  }
 });
 
 test("deploy refuses malformed hostnames and header names", () => {

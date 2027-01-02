@@ -225,6 +225,37 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      - name: Expand repository directory
+        # A leading ~/ is not expanded inside quotes, and rsync expands it on the host while the
+        # other steps would not. Resolve it on the host so every step uses one absolute path.
+        id: path
+        shell: bash
+        env:
+          PROD_HOST: ${{ steps.cfg.outputs.host }}
+          PROD_USER: ${{ steps.cfg.outputs.user }}
+          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+        run: |
+          set -euo pipefail
+          repo_dir="$PROD_REPO_DIR"
+          # shellcheck disable=SC2088
+          if [[ "$repo_dir" == "~" || "$repo_dir" == "~/"* ]]; then
+            remote_home="$(ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" 'printf %s "$HOME"')"
+            if [[ ! "$remote_home" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+              echo "Remote home directory is not an absolute path" >&2
+              exit 1
+            fi
+            if [[ "$repo_dir" == "~" ]]; then
+              repo_dir="$remote_home"
+            else
+              repo_dir="$remote_home/${repo_dir#"~/"}"
+            fi
+          fi
+          if [[ "$repo_dir" != /* || "$repo_dir" == *..* || ! "$repo_dir" =~ ^/[A-Za-z0-9._/-]+$ ]]; then
+            echo "repo_dir must be an absolute path or start with ~/" >&2
+            exit 1
+          fi
+          echo "repo_dir=$repo_dir" >> "$GITHUB_OUTPUT"
+
       - name: Acquire host deploy lock
         # Shared by deploy and rollback, and taken before any change to the host tree.
         id: lock
@@ -232,7 +263,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
@@ -272,7 +303,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
           RELEASE_ROLLBACK_HOLD: ${{ steps.cfg.outputs.release_rollback_hold }}
         run: |
           set -euo pipefail
@@ -302,7 +333,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
         run: |
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "mkdir -p '$PROD_REPO_DIR'"
           rsync -az --delete \
@@ -320,7 +351,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
           EDGE_HOST: ${{ steps.cfg.outputs.edge_host }}
           FRONTEND_API_URL: ${{ steps.cfg.outputs.frontend_api_url }}
           FRONTEND_TELEGRAM_SESSION_HEADER_NAME: ${{ steps.cfg.outputs.frontend_telegram_session_header_name }}
@@ -382,7 +413,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" "bash -s -- '$PROD_REPO_DIR'" <<'REMOTE'
@@ -398,7 +429,7 @@ jobs:
         env:
           PROD_HOST: ${{ steps.cfg.outputs.host }}
           PROD_USER: ${{ steps.cfg.outputs.user }}
-          PROD_REPO_DIR: ${{ steps.cfg.outputs.repo_dir }}
+          PROD_REPO_DIR: ${{ steps.path.outputs.repo_dir }}
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes "$PROD_USER@$PROD_HOST" \
